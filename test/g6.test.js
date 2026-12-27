@@ -35,3 +35,8 @@ void BUYUK;
 test('her hatanın kendi olayı vardır: kaba el hepsini çağırır, sapan sözü hep yön söyler, görev biter', async () => {
   const s = await oynat(G, el({ kaba: true })), c = s.d.cagrilan; assert.ok(s.bitti, s.g.simdi?.ad + ' ' + s.hedefler.slice(-3)); for (const ad of ['sikis', 'egri', 'yer', 'alt', 'yarim', 'ray', 'salla', 'birak', 'it']) assert.ok(c.has(ad), 'çağrılmadı: ' + ad + ' / ' + [...c]); assert.ok(s.d.barisan.size >= 3, [...s.d.barisan].join()); const S = (await bizden('js/hikaye/soz/g6.js')).default; for (const [ad, r] of [['sapan-kok', /[Kk]ök/], ['sapan-az', /Kök|kök|Köke/], ['sapan-uc', /[Uu]ca/]]) for (const m of S.olay[ad].kademe.flat()) assert.ok(r.test(m), ad + ': ' + m);
 });
+
+test('6. görevin sahneleri kurulmadan bırakılınca hata vermez', async () => {
+  const { default: s } = await import('../public/js/hikaye/sahne/g6acilis.js').then(m => ({ default: m.default || m.sahne || Object.values(m).find(x => x?.topla) }));
+  const bos = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => 0 : bos, apply: () => bos, set: () => true }); assert.doesNotThrow(() => s.topla({ v: {}, hik: bos, farBirak() {}, sokak() {}, su() {}, e: bos }));
+});
