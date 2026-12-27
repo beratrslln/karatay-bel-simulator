@@ -114,7 +114,7 @@ export default {
     'dolu-bardak': { bek: 0, kademe: [[[['', 'Bu dolu. Bir yudum bile içmemiş.'], ['', 'En çok da o gülüyordu.']]]] },
     'anahtar-gor': { bek: 0, kademe: [[[['', 'Künyesinde “hurdalık” yazıyor.'], ['', 'Düşmemiş bu. Konmuş.']]]] },
     // ---- duvardaki Karatay haritası ----
-    harita: { bek: 0, kademe: [[[[A, 'Usta, Karatay’ın hepsi bu mu?'], [C, 'Seksen mahalle var len, sen yedi konteyner sayıyon.']]]] },
+    harita: { bek: 0, kademe: [[[[A, 'Usta, Karatay’ın hepsi bu mu?'], [C, 'Seksen mahalle var len, sen beş konteyner sayıyon.']]]] },
     'harita-2': { bek: 0, kademe: [[[[A, 'Yavşankuyu nerde? Listede var, haritada yok.'], [C, 'Çerçeveye sığmamış. İsmil de sığmaz, Kızören de. Ova büyük.'], ['', 'Sığmayanı kenara yazmışlar. Küçücük.']]]] },
     'cay-ses': { bek: 0, kademe: [[[['', 'Kaşık sesi buradan duyuluyor. Bir de Müdür’ün sesi.']]]] },
     // ---- her yerde ----

@@ -1,5 +1,5 @@
 // "npm run liste" üretir, elle değiştirme.
-self.SURUM = '26d461a89eae';
+self.SURUM = '4b1dad6c6962';
 self.DOSYALAR = [
  "./",
  "arayuz.css",

@@ -46,7 +46,7 @@ export default {
     /* kamyon geri gelirken öter: ölçerin tohumu (tasarim/hikaye-bag.md, Bip) */
     'bip-1': { bek: 0, kademe: [[[['', 'Yaklaştıkça sık ötüyor. Gözü de yok hâlbuki.'], [A, 'Usta, arkayı nerden biliyor bu?'], [C, 'Sensör o. Sesi yollar, çarpıp dönünce sayar.'], [C, 'Yarasa gibi. Benden de çok söylenir.']]]] },
     'bip-2': { bek: 0, kademe: [[[['', 'Bip… bip bip. Boşluğu sayıyor demek.']]]] },
-    ilk: { bek: 0, kademe: [['Hah. Eli yatkın bunun. Ama şımarma.', 'Oldu işte. Altı tane daha böyle.']] },
+    ilk: { bek: 0, kademe: [['Hah. Eli yatkın bunun. Ama şımarma.', 'Oldu işte. Dört tane daha böyle.']] },
     /* entrika (tasarim/entrika.md): 1998'in ilk izi */
     'eski-acemi': { bek: 0, kademe: [[[[C, 'Senden önce de bi Acemi vardı. O da çok sorardı.'], [A, 'Ne oldu ona?'], [C, '…Sormaz oldu.'], ['', 'Bunu dedikten sonra hiç bağırmadı. Garip.']]]] },
     seri: { bek: 40, kademe: [['Ses yok, iş var. Böylesini severim.', 'İyi gidiyon Acemi. Nazar değmesin.'], ['Bu hızla çaya erken varırız.']] }

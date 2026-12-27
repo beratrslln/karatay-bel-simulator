@@ -1,12 +1,12 @@
 // 1. görevin kapanışı, 34 saniye: kamyon susar, çay gelir. Kamera yükselir; defterdeki işaretler bu kez caddenin kendisine çizilir.
-import * as THREE from 'three'; import { araciKoy, sik } from '../yonetmen.js'; import { Buhar } from '../buhar.js'; import { rota, DUR, KAP, tur } from '../gorev/g1.js';
+import * as THREE from 'three'; import { araciKoy, sik } from '../yonetmen.js'; import { Buhar } from '../buhar.js'; import { rota, DUR, KAP, tur } from '../gorev/g1.js'; const SON = DUR.at(-1);
 
 const V = new THREE.Vector3(), yum = (a, b, v) => { const t = sik((v - a) / (b - a)); return t * t * (3 - 2 * t); }, kar = (a, b, t) => a + (b - a) * t;
 const yolda = (s, yan = 0) => { const y = rota.yol(s); return { x: y.x + Math.cos(y.bas) * yan, z: y.z + Math.sin(y.bas) * yan, bas: y.bas }; };
-const OTUR = yolda(DUR[4] - 6.3, 4.75), YON = OTUR.bas - Math.PI / 2;           // kaldırımın kenarı, kamyonun hemen arkası; yüzü caddeye dönük
+const OTUR = yolda(SON - 6.3, 4.75), YON = OTUR.bas - Math.PI / 2;           // kaldırımın kenarı, kamyonun hemen arkası; yüzü caddeye dönük
 /** Oturana göre yer: ön (caddeye doğru), sağ, yukarı */
 export const goz = (on, sag, y) => [OTUR.x + Math.sin(YON) * on + Math.cos(YON) * sag, y, OTUR.z - Math.cos(YON) * on + Math.sin(YON) * sag];
-const ISARET = KAP.filter(k => tur(k) !== 'dolu').sort((a, b) => b.no - a.no).map((k, i, l) => ({ ...k, s: DUR[k.durak] - (k.durak === 4 ? 34 : 0) - (l[i - 1]?.durak === k.durak ? 23 : 0) }));    // yakından uzağa çizilir; aynı duraktakiler cadde boyunca aralıklı
+const ISARET = KAP.filter(k => tur(k) !== 'dolu').sort((a, b) => b.no - a.no).map((k, i, l) => ({ ...k, s: DUR[k.durak] - (k.durak === DUR.length - 1 ? 34 : 0) - (l[i - 1]?.durak === k.durak ? 23 : 0) }));    // yakından uzağa çizilir; aynı duraktakiler cadde boyunca aralıklı
 
 /** Tebeşirle çizilmiş gibi duran işaret: çarpı boş, dolu nokta taşan. ciz(p) 0…1 */
 class Isaret {
@@ -24,11 +24,11 @@ class Isaret {
 }
 
 // 3. çekim: oturanın omzundan caddenin üstüne yükselir, geri açılır; batıya, gelinen yola bakar
-const DOG = (b => ({ x: Math.sin(b), z: -Math.cos(b) }))(rota.yol(DUR[4] - 20).bas), SURE3 = 19, kam3 = (() => { const l = []; for (let t = 0; t <= SURE3 + 1e-6; t += 0.5) { const w = yum(0.6, 16.5, t), q = yolda(DUR[4] - 3.4, kar(6.1, -1, yum(0.5, 9, t))), geri = 92 * w, h = yolda(kar(DUR[4] - 11, DUR[4] - 122, yum(0.4, 12, t)), kar(3.4, -1, yum(0, 7, t))); l.push([t, q.x + DOG.x * geri, 1.05 + 76 * Math.pow(w, 1.5), q.z + DOG.z * geri, h.x, kar(0.75, 0.5, w), h.z, kar(30, 28, w)]); } return l; })();
+const DOG = (b => ({ x: Math.sin(b), z: -Math.cos(b) }))(rota.yol(SON - 20).bas), SURE3 = 19, kam3 = (() => { const l = []; for (let t = 0; t <= SURE3 + 1e-6; t += 0.5) { const w = yum(0.6, 16.5, t), q = yolda(SON - 3.4, kar(6.1, -1, yum(0.5, 9, t))), geri = 92 * w, h = yolda(kar(SON - 11, SON - 122, yum(0.4, 12, t)), kar(3.4, -1, yum(0, 7, t))); l.push([t, q.x + DOG.x * geri, 1.05 + 76 * Math.pow(w, 1.5), q.z + DOG.z * geri, h.x, kar(0.75, 0.5, w), h.z, kar(30, 28, w)]); } return l; })();
 
 export default {
   ad: 'g1son', muzik: false,
-  async kur(d) { const v = d.v, h = d.hik; await h.hazirla(1); v.kamyon = h.arac('cop'); v.isci = h.isci; v.isci.grup.visible = true; v.isci.elHedef('sag', null).elHedef('sol', null); v.isaret = ISARET.map(k => { const i = new Isaret(d, k); d.ekle(i.m); return i; }); v.son = -1; const k = v.kamyon; araciKoy(d, k, rota, DUR[4], {}); k.isik({ park: 1, far: 0, tepe: 0, calisma: 0, fren: 0 }); d.farBirak(); k.sus = true; h.muzik?.guc(0); },
+  async kur(d) { const v = d.v, h = d.hik; await h.hazirla(1); v.kamyon = h.arac('cop'); v.isci = h.isci; v.isci.grup.visible = true; v.isci.elHedef('sag', null).elHedef('sol', null); v.isaret = ISARET.map(k => { const i = new Isaret(d, k); d.ekle(i.m); return i; }); v.son = -1; const k = v.kamyon; araciKoy(d, k, rota, SON, {}); k.isik({ park: 1, far: 0, tepe: 0, calisma: 0, fren: 0 }); d.farBirak(); k.sus = true; h.muzik?.guc(0); },
   topla(d) { if (d.v.kamyon) d.v.kamyon.sus = false; for (const i of d.v.isaret || []) i.boz(); d.v.buhar?.boz(); d.v.buhar = null; d.farBirak(); },
   cekim: [
     { sure: 8, zemin: true, yakin: 0.04, el: 0.3, kam: [[0, ...goz(1.55, 1.25, 0.62), ...goz(0.1, -0.1, 0.62), 34], [8, ...goz(1.35, 1.4, 0.7), ...goz(0.12, -0.05, 0.64), 38]],

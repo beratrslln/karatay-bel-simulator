@@ -2,7 +2,7 @@
 const DEFTERLE = s => s.kar !== 'liste';
 /** no → satırlar | (seçimler) → satırlar */
 export const KOPRU = {
-  2: ['Yedi konteyner. Üçü boş, ikisi taşmış.', 'Listeyi kim yazdı, soramadım.', 'Zehra Teyze yine arıyormuş. Aynı çukur.'],
+  2: ['Beş konteyner. Üçü boş, ikisi taşmış.', 'Listeyi kim yazdı, soramadım.', 'Zehra Teyze yine arıyormuş. Aynı çukur.'],
   3: ['Gece yağmur yağdı. Yama durdu.', 'Zehra Teyze ilk kez aramadı.', 'Müdür sormuş: “Kim yapmış onu?” Çaya geliyor.'],
   4: ['“Kapağını açmadan nerden bileceksin?” dedi Müdür.', 'Güldüler. Biri çayını içmedi, o da güldü.', 'Cevabı biliyorum aslında. Kamyon geri gelirken ötüyor ya… ordan.'],
   5: ['Ölçerler Nermin’in açtığı yedinci kanaldan sesleniyor.', 'Defterin resmini telefona koydum, noktalar üstünde yanıyor.', '“Canlı bu” dedi Nermin. Adı öyle kaldı: Canlı Karatay.', 'Dün gece kanalda biri daha vardı. Dinliyordu.', 'Kar başladı. Rampaya astırdığım sekizinci, eksi altı yazıyor.'],

@@ -33,7 +33,7 @@ export class Gorevler {
   get simdi() { return this.g?.adim[this.i] || null; }
 
   /** adim verilmezse baştan. Dönüş: başladı mı */
-  basla(no, { adim = 0, veri = null, sure = 0 } = {}) { const g = this.gorevler.find(q => q.no === no); if (!g || !this.kayit.acikMi(no)) return false; this.birak(); this.g = g; this.v = veri || g.veri?.() || {}; this.sure = sure; this._gec(Math.min(Math.max(0, adim | 0), g.adim.length - 1)); return true; }
+  basla(no, { adim = 0, veri = null, sure = 0 } = {}) { const g = this.gorevler.find(q => q.no === no); if (!g || !this.kayit.acikMi(no)) return false; this.birak(); if (g.duzen && veri && veri.duzen !== g.duzen) { veri = null; adim = 0; } /* görevin adımları değişti: eski yarım kayıt baştan açılır */ this.g = g; this.v = veri || g.veri?.() || {}; this.sure = sure; this._gec(Math.min(Math.max(0, adim | 0), g.adim.length - 1)); return true; }
   /** Yarım kalan görevi sürdürür (sayfa yenilenince ya da Devam et denince) */
   surdur() { const a = this.kayit.k.acik; return a && this.gorevler.some(q => q.no === a.no) ? this.basla(a.no, { adim: a.adim, veri: a.veri && structuredClone(a.veri), sure: a.sure || 0 }) : false; }
   /** Son kontrol noktasına döner (düşünce, araç devrilince) */
