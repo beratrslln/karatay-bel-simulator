@@ -1,6 +1,6 @@
 // Telefona yükleme ve internetsiz açılış: tanım dosyası, simgeler, dosya listesi, bağlantı kopunca kopyadan açılış
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync, existsSync } from 'node:fs'; import vm from 'node:vm';
-import { metin, dosyalar } from '../araclar/dosya-listesi.mjs'; import { kurYolu } from '../public/js/kurulum.js';
+import { metin, dosyalar, dunyaDosyalari, yuklemeKodu } from '../araclar/dosya-listesi.mjs'; import { kurYolu } from '../public/js/kurulum.js';
 const yer = y => new URL('../public/' + y, import.meta.url), oku = y => readFileSync(yer(y), 'utf8');
 test('dosya listesi güncel (değilse: npm run liste)', () => { assert.equal(oku('dosyalar.js').replace(/\r/g, ''), metin()); for (const d of ['js/oyun.js', 'veri/bina.bin', 'vendor/three/three.module.js', 'oyun.css', 'js/yapilar/akyokus.js']) assert.ok(dosyalar().includes(d), d); });
 test('uygulama tanımı: tam ekran, yatay, simgeler gerçek boyutunda', () => { const w = JSON.parse(oku('uygulama.webmanifest')); assert.equal(w.display, 'fullscreen'); assert.equal(w.orientation, 'landscape'); for (const s of w.icons.filter(s => s.type === 'image/png')) { const b = readFileSync(yer(s.src)); assert.equal(`${b.readUInt32BE(16)}x${b.readUInt32BE(20)}`, s.sizes); } assert.ok(w.icons.some(s => s.sizes === '192x192') && w.icons.some(s => s.purpose === 'maskable')); const h = oku('index.html'); assert.ok(h.includes('apple-mobile-web-app-capable')); assert.ok(existsSync(yer(h.match(/apple-touch-icon" href="([^"]+)/)[1]))); });
@@ -15,4 +15,8 @@ test('bağlantı kopunca sayfa ve dosyalar son kopyadan gelir, yarım kalan yeni
   ag = 'var'; bozuk = null; await bekle('message', { data: 'tazele' }); ag = 'yok'; assert.match(await iste('', 'navigate'), /s2/); assert.match(await iste('b.bin'), /s2/); assert.equal(await bekle('fetch', { request: { method: 'GET', url: 'http://o/baska.js', mode: 'cors' } }), undefined);
   // büyük dosyalar açılışta inmez, ilk kullanımda saklanır ve sonra ötekilerle birlikte yenilenir
   const D = depolar.get('konya-dosyalar-v1'), G = 'http://o/model/x.glb'; assert.ok(!D.has(G) && !D.has('http://o/ses/y.ogg')); ag = 'var'; assert.match(await iste('', 'navigate'), /s2/); assert.match(await iste('model/x.glb'), /s2/); await new Promise(r => setTimeout(r, 20)); assert.ok(D.has(G) && !D.has('http://o/ses/y.ogg')); surum = 3; await bekle('message', { data: 'tazele' }); ag = 'yok'; assert.match(await iste('', 'navigate'), /s3/); assert.match(await iste('model/x.glb'), /s3/); await assert.rejects(iste('ses/y.ogg'));
+});
+test('saklanan yapılar yalnız şehrin dosyaları değişince atılır: hikâye, müzik ve menü değişen sürüm yapıları baştan kurdurmaz', () => {
+  const l = dunyaDosyalari(); for (const f of ['js/simgeler.js', 'js/yapi-liste.js', 'js/sehir-isci.js', 'js/cephe-katman.js', 'js/yerleske-plan.js', 'js/jet-kokpit.js', 'js/ortak.js', 'veri/bina.bin', 'veri/zemin_merkez.jpg']) assert.ok(l.includes(f), f + ' damgada yok'); assert.ok(dosyalar().filter(f => f.startsWith('js/yapilar/')).every(f => l.includes(f)));
+  assert.deepEqual(l.filter(f => /^(js\/hikaye|ses|medya)\/|\.css$|js\/(oyun|menu|ses|muzik|oda)/.test(f)), []); assert.match(yuklemeKodu(), /hazir = new Hazir\(self\.DUNYA/); assert.match(oku('dosyalar.js'), /self\.DUNYA = '\w{12}'/);
 });

@@ -1,5 +1,5 @@
 // Hazır dokular: ilk açılışta çizilip sıkıştırılan dokular tarayıcıda (IndexedDB) saklanır, sonraki açılışlarda yeniden üretilmeden karta gider.
-// Kayıtlar oyunun sürüm damgasına bağlıdır; oyun değişince eskiler silinir. Depo açılamazsa oyun her zamanki gibi kendisi üretir.
+// Kayıtlar şehrin damgasına (DUNYA) bağlıdır; şehrin, yapıların ya da jetin dosyaları değişince eskiler silinir, hikâye ya da menü değişince kalır. Depo açılamazsa oyun her zamanki gibi kendisi üretir.
 const AD = 'konya-hazir', KUTU = 'doku', soz = i => new Promise((t, h) => { i.onsuccess = () => t(i.result); i.onerror = () => h(i.error); });
 export class Hazir {
   /** damga: sürüm ve ekran kartı bilgisi; değişince bütün kayıtlar geçersizdir. alan: indexedDB (testte sahtesi) */

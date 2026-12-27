@@ -38,7 +38,7 @@ test('STUN sunucusu gerçek UDP: IPv4, IPv6, sınırlar, kapanan soruyu soran d�
 test('oyun sunucusu STUN kapısını kendi numarasıyla açar; açamazsa null', async t => {
   const { sunucu, oda } = sunucuKur(); assert.equal(oda.stun, null); sunucu.listen(0, '127.0.0.1'); await once(sunucu, 'listening'); const kapi = sunucu.address().port, a = await new Sor().ac(); t.after(() => a.s.close()); for (let n = 0; n < 100 && !oda.stun; n++) await bekle(5);
   assert.equal(oda.stun, kapi); const i = istek(); assert.equal(coz(await a.sor(i, kapi), i).kapi, a.kapi); oda.kapat(); sunucu.close(); await once(sunucu, 'close'); assert.equal(oda.stun, null); assert.equal(await a.sor(istek(), kapi, 100), null);
-  const dolu = createSocket('udp4'); dolu.bind({ port: 0, address: '127.0.0.1', exclusive: true }); await once(dolu, 'listening'); const y = sunucuKur(); y.sunucu.listen(dolu.address().port, '127.0.0.1'); await once(y.sunucu, 'listening'); await bekle(60); assert.equal(y.oda.stun, null); y.oda.kapat(); y.sunucu.close(); dolu.close();
+  let dolu, y; for (let n = 0; ; n++) { dolu = createSocket('udp4'); dolu.bind({ port: 0, address: '127.0.0.1', exclusive: true }); await once(dolu, 'listening'); y = sunucuKur(); y.sunucu.listen(dolu.address().port, '127.0.0.1'); try { await once(y.sunucu, 'listening'); break; } catch (h) { /* Windows bazı TCP kapılarını kendine ayırır: başka kapı denenir */ y.oda.kapat(); dolu.close(); if (h.code !== 'EACCES' && h.code !== 'EADDRINUSE' || n > 8) throw h; } } await bekle(60); assert.equal(y.oda.stun, null); y.oda.kapat(); y.sunucu.close(); dolu.close();
 });
 
 // ---- pazarlık: sahte tarayıcı ----
