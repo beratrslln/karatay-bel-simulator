@@ -1,0 +1,12 @@
+// İtilen konteyner: ağırlık, savrulma, durma, çarpma ve çatala oturma.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { Itilen, oturmaPayi, KON } from '../public/js/hikaye/cisim.js';
+const it = (k, sn, ileri, yan = 0, guc) => { for (let i = 0; i < sn * 60; i++) k.adim(1 / 60, ileri, yan, guc); return k; };
+
+test('boş kap çabuk, dolu kap ağır kalkar; ikisi de itenin yürüyüşünü geçmez', () => {
+  const b = it(new Itilen({ x: 0, z: 0 }), 0.6, 1), d = it(new Itilen({ x: 0, z: 0, doluluk: 1 }), 0.6, 1); assert.ok(b.hiz > d.hiz * 1.8, `${b.hiz} ${d.hiz}`); it(b, 6, 1); it(d, 9, 1); assert.ok(b.hiz < 1.56 && d.hiz < 1.56 && d.hiz > 0.9, `${b.hiz} ${d.hiz}`); assert.ok(d.z < -5 && Math.abs(d.x) < 0.01, 'kuzeye gider');
+});
+test('bırakınca durur; dolu olan daha uzun yürür', () => { const yol = q => { const k = it(new Itilen({ x: 0, z: 0, doluluk: q }), 8, 1), z = k.z; it(k, 14, 0); assert.equal(k.hiz, 0); return z - k.z; }; const a = yol(0), b = yol(1); assert.ok(a > 0.1 && b > a, `${a} ${b}`); assert.ok(b < 9); });
+test('döner; dönerken dolu kap dışa savrulur ve yavaş toparlanır', () => { const b = it(new Itilen({ x: 0, z: 0 }), 1, 0.4, 1), d = it(new Itilen({ x: 0, z: 0, doluluk: 1 }), 1, 0.4, 1); assert.ok(b.bas > d.bas && d.bas > 0.05, `${b.bas} ${d.bas}`); it(d, 3, 0, 0); assert.ok(Math.abs(d.w) < 0.02); });
+test('duvara girmez, çarpınca haber verir, duvar boyunca kayar', () => { const k = new Itilen({ x: 0, z: 0, doluluk: 0.5, bas: 0.5, dolu: (x, z) => z < -3 }); let en = 0; for (let i = 0; i < 60 * 7; i++) { k.adim(1 / 60, 1, 0); en = Math.max(en, k.carpti); for (const [, z] of k.koseler()) assert.ok(z >= -3.001, 'duvarın içinde'); } assert.ok(en > 0.2); assert.ok(k.x > 0.8, 'kaymadı ' + k.x); });
+test('kare hızı sonucu değiştirmez', () => { const a = new Itilen({ x: 0, z: 0, doluluk: 0.7 }), b = new Itilen({ x: 0, z: 0, doluluk: 0.7 }); for (let i = 0; i < 240; i++) a.adim(1 / 60, 1, 0.3); for (let i = 0; i < 100; i++) b.adim(1 / 25, 1, 0.3); assert.ok(Math.hypot(a.x - b.x, a.z - b.z) < 0.12, Math.hypot(a.x - b.x, a.z - b.z)); });
+test('çatala yalnız yakın ve düz gelince oturur', () => { const h = { x: 5, z: 5, bas: 1 }; assert.equal(oturmaPayi({ x: 5.1, z: 5, bas: 1.1 }, h), 1); assert.ok(oturmaPayi({ x: 5.1, z: 5, bas: 2.2 }, h) < 1); assert.ok(oturmaPayi({ x: 6, z: 5, bas: 1 }, h) < 1); assert.equal(oturmaPayi({ x: 15, z: 5, bas: 1 }, h), 0); assert.ok(KON.dolu > KON.bos); });

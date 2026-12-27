@@ -1,0 +1,17 @@
+// Döşeme sınamasının dünyası: oyun.js'in kurduğu yürüyüşün aynısı. Gerçek arazi, gerçek yapılar ve çarpışma kutuları, gerçek yol yüzeyi, gerçek bina tabanları; yalnız çizici ve tuval taklittir.
+import fs from 'node:fs'; import { registerHooks } from 'node:module'; import { fileURLToPath, pathToFileURL } from 'node:url'; import { homedir } from 'node:os';
+export const BEN = fileURLToPath(new URL('..', import.meta.url)).replaceAll('\\', '/'), OYUN = fs.existsSync(BEN + 'public/js/paket.js') ? BEN : (process.env.OYUN || homedir().replaceAll('\\', '/') + '/OneDrive/Masaüstü/konya-ucus').replace(/\/?$/, '/');
+const kok = pathToFileURL(OYUN + 'public/').href, oy = y => import(kok + 'js/' + y), G = globalThis, eski = G.fetch; registerHooks({ resolve: (ad, b, s) => ad === 'three' ? { url: kok + 'vendor/three/three.module.js', shortCircuit: true } : s(ad, b) });
+G.fetch = async (u, o) => { const h = String(u?.href || u); if (!h.startsWith('file:')) return eski(u, o); const b = fs.readFileSync(fileURLToPath(h)); return { ok: true, arrayBuffer: async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), json: async () => JSON.parse(b), text: async () => b.toString() }; };
+const bos = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => 0 : k === 'data' ? new Uint8ClampedArray(4) : k === 'width' ? 10 : bos, apply: () => bos, set: () => true }); G.document ??= { createElement: () => ({ width: 1, height: 1, style: {}, getContext: () => bos, toDataURL: () => '', addEventListener() {} }), fonts: { load: async () => [] } }; G.Path2D ??= class {};
+const oku = y => { const b = fs.readFileSync(y); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); }, al = async (ad, tur) => tur === 'json' ? JSON.parse(fs.readFileSync(OYUN + 'public/veri/' + ad)) : oku(OYUN + 'public/veri/' + ad);
+const { paketAc } = await oy('paket.js'), { yukseklikci } = await oy('izgara.js'), { Simgeler } = await oy('simgeler.js'), { Meydan } = await oy('meydan.js'), { Yaya, Tabanlar } = await oy('yaya.js'), { yuzeyYukle, yolluZemin } = await oy('yolyuzey.js'), { Doseme, doseliZemin } = await import('../public/js/doseme.js');
+export const THREE = await import('three');
+/** Oyun açılışı: arazi → yapılar → yürüyen kişi → yol yüzeyi → döşeme (oyun.js 47, 83 ve 84. satırlar) */
+export async function dunyaKur({ yalniz = null } = {}) {
+  const arazi = yukseklikci(paketAc(await al('arazi.bin'))), simgeler = new Simgeler(), uyar = console.warn; console.warn = () => {}; try { await simgeler.yukle(); if (yalniz) simgeler.liste = simgeler.liste.filter(y => yalniz.includes(y.ad)); await simgeler.kur(arazi, []); } finally { console.warn = uyar; }
+  const taban = (x, z) => Math.max(arazi(x, z), simgeler.tepeOku?.(x, z) ?? -1e9), ucus = taban, D = new Doseme(paketAc(oku(BEN + 'public/veri/doseme.bin'))), tabanlar = new Tabanlar(paketAc(await al('bina.bin')), simgeler.haric), kutular = (x, z) => simgeler.kutu.get(Math.floor(x / 60) + ',' + Math.floor(z / 60)) || [];
+  const Y = await yuzeyYukle({ al, D: tabanlar.D, arazi, zemin: ucus, yolYok: simgeler.yolYok, nefes: async () => {} }), eskiZemin = yolluZemin(Y, ucus), zemin = doseliZemin(D, eskiZemin, taban);
+  const meydan = new Meydan(arazi, { insan: 6 }); meydan.grup.updateMatrixWorld(true);
+  return { arazi, meydan, simgeler, taban, D, Y, eskiZemin, zemin, kutular, kisi: (z = zemin) => new Yaya({ zemin: z, tabanlar, kutular }) };
+}

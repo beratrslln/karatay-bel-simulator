@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#101214">
+<title>Konya Simülasyonu</title>
+<meta name="description" content="Konya'da hikâye, online ve uçak: şehrin tamamı gerçek ölçüsünde.">
+<link rel="icon" href="simge.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="simge/simge-apple-180.png">
+<link rel="manifest" href="uygulama.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Konya Simülasyonu">
+<script>addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__kur = e; });</script>
+<link rel="preload" href="vendor/sofia-sans/sofia-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="vendor/sofia-sans/sofia-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="vendor/sofia-sans/sofia-sans.css">
+<link rel="stylesheet" href="vendor/open-props/open-props.min.css">
+<link rel="stylesheet" href="arayuz.css">
+<link rel="stylesheet" href="oyun.css">
+<link rel="stylesheet" href="hikaye.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js"}}</script>
+</head>
+<body class="yukleniyor">
+<canvas id="sahne" aria-label="Konya üzerinde uçuş"></canvas>
+<canvas id="gosterge" aria-hidden="true"></canvas>
+
+<section id="yukle">
+  <div id="kareler" aria-hidden="true"></div>
+  <h1>Konya Simülasyonu</h1>
+  <div id="yukleDurum"><p id="yukleYazi" role="status">Arazi açılıyor</p><i aria-hidden="true"><b id="yukleCizgi"></b></i></div>
+</section>
+<script>try { const r = sessionStorage.getItem('konya-devam') && sessionStorage.getItem('konya-devam-resim'); if (r && r.startsWith('data:image/jpeg;base64,')) { const y = document.getElementById('yukle'); y.style.setProperty('--son', 'url(' + r + ')'); y.classList.add('donus'); document.getElementById('yukleYazi').textContent = 'Kaldığın yere dönülüyor'; } } catch { /* depo kapalı */ }</script>
+<script type="module" src="js/acilis.js"></script>
+
+<div id="bildirim" role="status"></div>
+
+<div id="resim" class="yok" aria-hidden="true"></div>
+<main id="menu" data-ekran="ana" hidden>
+  <header>
+    <h1>Konya Simülasyonu</h1><button type="button" id="menuGeri" hidden>Geri</button>
+    <nav id="menuUst" aria-label="Oyun"><button type="button" id="menuHarita">Harita</button><button type="button" data-ac="ayarlar">Ayarlar</button><button type="button" data-ac="yardim">Tuşlar</button><button type="button" data-ac="kaynaklar">Kaynaklar</button><button type="button" data-tam hidden>Tam ekran</button><button type="button" data-kur hidden>Telefona yükle</button></nav>
+  </header>
+  <div id="paneller">
+    <section class="panel" data-kip="hikaye"><div class="panelResim" aria-hidden="true"></div><div class="panelYazi"><h2>Hikâye</h2><p id="hikayeNot"></p><div class="satir"><button type="button" class="ana" id="hikayeSur">Başla</button><button type="button" class="cizgili" id="hikayeListe">Görevler</button></div></div></section>
+    <section class="panel" data-kip="online"><div class="panelResim" aria-hidden="true"></div><div class="panelYazi"><h2>Online</h2><p>Aynı şehirde birlikte uç, sür, yürü</p><div class="satir"><button type="button" class="ana" id="menuOda">Arkadaşınla oyna</button></div></div></section>
+    <section class="panel" data-kip="ucak"><div class="panelResim" aria-hidden="true"></div><div class="panelYazi"><h2>Uçak</h2><p>Şehir turu, serbest uçuş, yarış, iniş</p><div class="satir"><button type="button" class="ana" id="ucakAc">Uçuş seç</button></div></div></section>
+  </div>
+  <section class="liste" id="hikayeEkran" aria-label="Hikâye" hidden>
+    <div class="sutun"><h2>Hikâye</h2><ol id="isler"></ol></div>
+    <div class="ayrinti"><h3></h3><p></p><div class="satir"></div></div>
+  </section>
+  <section class="liste" id="ucakEkran" aria-label="Uçak" hidden>
+    <div class="sutun"><h2>Uçak</h2><nav id="gorevler" aria-label="Uçuşlar"></nav>
+      <div id="ucusAyar"><div id="gunes"></div><div class="secim" id="havaSec" role="group" aria-label="Hava"></div><div class="secim" id="zorSec" role="group" aria-label="Uçuş kipi"></div></div></div>
+    <div class="ayrinti"><h3></h3><p></p><div class="satir"></div></div>
+  </section>
+  <section id="bitti" aria-label="Görev bitti" hidden><div class="bant"><p>Görev bitti</p><h2></h2><p class="sure"></p><div class="satir"></div></div></section>
+  <p id="menuHata" role="alert"></p><p id="menuBekle">Hazırlanıyor</p>
+</main>
+
+<div id="ucusArayuz" hidden>
+  <canvas id="harita" role="button" aria-label="Haritayı aç"></canvas>
+  <div id="ustBilgi" aria-live="off"></div>
+  <div id="yerAdi" aria-hidden="true"></div>
+  <div id="odaListe" hidden><p role="status" hidden></p><ul aria-label="Odadaki oyuncular"></ul><button type="button" id="odaListeAc" aria-label="Oyuncuların yanına git" aria-expanded="false" hidden></button></div>
+  <div id="mesaj" role="status"></div>
+  <div id="ustDugme"><p id="radyoYazi" role="status"></p><button type="button" id="dRadyo" aria-label="Radyo kanalını değiştir"><svg viewBox="0 0 24 24"><path d="M4 9h16v10H4zM7 9l9-5M7 13h5M7 16h5M16 14.5h.01"/></svg></button><button type="button" id="dTam" data-tam aria-label="Tam ekran" hidden><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button type="button" id="dKamera" aria-label="Kamerayı değiştir"><svg viewBox="0 0 24 24"><path d="M4 7h11v10H4zM15 11l5-3v8l-5-3z"/></svg></button><button type="button" id="dDur" aria-label="Duraklat"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></div>
+  <button type="button" id="dIn" class="ana" hidden></button>
+  <div id="dokunma">
+    <div id="lovye" aria-label="Lövye"><i></i></div>
+    <div id="dugmeler"><button type="button" id="daski" aria-pressed="false">Asılı kal</button><button type="button" id="dduman">Duman</button><button type="button" id="dtakim">Takım</button><button type="button" id="dfren">Fren</button><button type="button" id="doto">Oto</button></div>
+    <div id="yayaDugme" hidden><button type="button" id="dKos" aria-pressed="false">Koş</button><button type="button" id="dZipla">Zıpla</button></div>
+    <div id="gazkol" aria-label="Gaz kolu"><i></i><b>Gaz</b></div>
+    <div id="arabaDugme"><button type="button" id="dKorna">Korna</button><button type="button" id="dElFren">El freni</button></div>
+    <div id="pedallar" role="group" aria-label="Pedallar"><button type="button" aria-pressed="false">Fren</button><button type="button" aria-pressed="false">Gaz</button></div>
+  </div>
+</div>
+
+<article id="kart" hidden><h2></h2><p></p><div class="satir"><button type="button" id="kartGez">Etrafını gez</button></div></article>
+
+<div id="gezArayuz" hidden>
+  <div id="gezListe" role="listbox" aria-label="Yapılar"></div>
+  <div id="gezMetin"><h2></h2><p></p></div>
+  <button type="button" id="gezCik" class="ana">Menüye dön</button>
+</div>
+
+<section id="haritaArayuz" aria-label="Harita" hidden>
+  <canvas tabindex="0" aria-label="Konya haritası. Sürükleyerek gez, başlamak istediğin yere dokun."></canvas>
+  <div id="haritaDugme"><button type="button" id="hYakin" aria-label="Yakınlaştır"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" id="hUzak" aria-label="Uzaklaştır"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button type="button" id="hUcak" aria-label="Uçağımı göster"><svg viewBox="0 0 24 24"><path d="M12 2l2 7.5 8 6-8-.8 1.6 5.3L12 18.4 8.4 20 10 14.7l-8 .8 8-6z"/></svg></button></div>
+  <div id="haritaKart" hidden><h2></h2><p></p><div class="satir"><button type="button" id="hGit" class="ana"></button><button type="button" id="hYuru" class="cizgili">Burada yürü</button><button type="button" id="hBak" class="cizgili">Yakından bak</button></div></div>
+  <p id="haritaIpucu">Başlamak istediğin yere dokun</p>
+  <p id="haritaKaynak">Harita verisi: © OpenStreetMap katkıcıları</p>
+  <button type="button" id="haritaKapat" class="ana">Haritayı kapat</button>
+</section>
+
+<div id="perde" hidden>
+  <section class="pencere" id="p-dur" hidden><h2>Duraklatıldı</h2><button type="button" class="ana" data-is="devam">Devam et</button><div id="durOda" hidden><button type="button" id="durOdaAc">Oda <b></b></button><button type="button" id="durOdaCik">Odadan çık</button></div><button type="button" data-is="ucaga" id="durUcak" hidden>Uçağa dön</button><button type="button" data-is="harita">Harita</button><button type="button" data-is="yeniden">Baştan başla</button><button type="button" data-tam hidden>Tam ekran</button><button type="button" data-ac="ayarlar">Ayarlar</button><button type="button" data-ac="yardim">Tuşlar</button><button type="button" data-is="menu">Menüye dön</button></section>
+  <section class="pencere" id="p-sonuc" hidden><div id="sonucYildiz" aria-hidden="true"></div><h2></h2><p></p><button type="button" class="ana" data-is="yeniden">Yeniden uç</button><button type="button" data-is="menu">Menüye dön</button></section>
+  <section class="pencere" id="p-oda" role="dialog" aria-labelledby="odaBaslik" hidden>
+    <header><h2 id="odaBaslik">Arkadaşınla oyna</h2><button type="button" class="ikincil" data-is="kapat">Kapat</button></header>
+    <div id="odaDis">
+      <div class="odaBen">
+        <label for="odaAd">Adın</label><input id="odaAd" type="text" maxlength="16" placeholder="Pilot" autocomplete="nickname" spellcheck="false" enterkeyhint="go">
+        <fieldset id="odaRenk"><legend>Uçağının rengi</legend></fieldset>
+      </div>
+      <div class="odaGiris">
+        <button type="button" class="ana" id="odaKur">Oda kur</button>
+        <label for="odaKod">Arkadaşının oda kodu</label>
+        <div class="satir"><input id="odaKod" type="text" lang="en" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go"><button type="button" class="cizgili" id="odaGir" disabled>Odaya gir</button></div>
+        <p id="odaHata" role="alert"></p>
+      </div>
+    </div>
+    <div id="odaIc" hidden>
+      <div class="odaKunye">
+        <p id="odaKodu"></p>
+        <button type="button" class="cizgili" id="odaGonder" aria-live="polite">Bağlantıyı gönder</button>
+        <p id="odaYerel" hidden></p>
+        <input id="odaBag" type="text" readonly aria-label="Oda bağlantısı" hidden>
+        <button type="button" class="ikincil" id="odaCik">Odadan çık</button>
+      </div>
+      <div class="odaKisi">
+        <p id="odaBagNot" role="status" hidden></p>
+        <ul id="odaKisiler" aria-label="Odadaki oyuncular" aria-live="polite"></ul>
+        <button type="button" class="ana" id="odaOyna">Oyuna gir</button>
+      </div>
+    </div>
+  </section>
+  <section class="pencere" id="p-kur" hidden><h2></h2><ol></ol><button type="button" class="ana" data-is="kapat">Tamam</button></section>
+  <section class="pencere genis" id="p-ayarlar" hidden><h2>Ayarlar</h2><div id="ayarAlan"></div><button type="button" class="ana" data-is="kapat">Tamam</button></section>
+  <section class="pencere genis" id="p-yardim" hidden><h2>Tuşlar</h2><dl id="tuslar"></dl><button type="button" class="ana" data-is="kapat">Tamam</button></section>
+  <section class="pencere genis" id="p-kaynaklar" hidden><h2>Kaynaklar</h2><div id="kaynakAlan"></div><button type="button" class="ana" data-is="kapat">Tamam</button></section>
+</div>
+<section id="cevir" role="alertdialog" aria-labelledby="cevirAd" hidden>
+  <svg viewBox="0 0 120 120" aria-hidden="true"><g class="tel"><rect x="37" y="16" width="46" height="88" rx="8"/><path d="M54 95h12"/></g><path class="ok" d="M96 34a46 46 0 0 1 8 30m0 0-7-7m7 7 8-6"/></svg>
+  <h2 id="cevirAd">Telefonu yan çevir</h2><p></p><button type="button" class="ana">Tam ekran yatay aç</button>
+</section>
+<noscript>Bu oyun için JavaScript açık olmalı.</noscript>
+<script defer src="dosyalar.js"></script>
+<script type="module" src="js/oyun.js"></script>
+</body>
+</html>

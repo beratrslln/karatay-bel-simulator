@@ -1,0 +1,6 @@
+Toyota Prius Hybrid modeli: Ian Chen, Open Robotics. Creative Commons Zero v1.0 Universal (CC0).
+https://fuel.gazebosim.org/1.0/OpenRobotics/models/Prius%20Hybrid
+
+Bu klasördeki prius.glb, özgün dosyadan araclar/araba-hazirla.mjs ile üretildi. Değişiklikler: eksen ve ölçek, kavisli yüzeye bölme, direksiyon ve
+tekerleğin ayrılması, tekerlek göbeği ve direksiyondaki amblemin silinmesi, boş plaka, orta ekranın sadeleştirilmesi,
+yeni tekerlek ağı (delikli jant), kapı kolları, çamurluk kenarının yumuşatılması, boya maskesi, kapı ve kaput aralıkları dokusu.

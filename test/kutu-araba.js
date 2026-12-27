@@ -1,0 +1,10 @@
+// Testlerde gerçek araba modelinin yerine geçen kutu: ağ dosyası ve ekran kartı istemez. Sözleşmesi araba-model.js ile aynıdır.
+import * as THREE from 'three';
+export const SPOR_YERLER = [];
+export async function arabaModeli(tur, { isle = () => {} } = {}) {
+  const s = tur === 'spor', en = s ? 2.06 : 1.824, boy = s ? 4.36 : 4.66, yuk = s ? 1.15 : 1.545, r = s ? 0.3843 : 0.31265, dz = s ? 1.3994 : 1.4324, ix = s ? 0.9025 : 0.7685, grup = new THREE.Group(), ku = (a, b, c, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(a, b, c), m); o.position.set(x, y, z); grup.add(o); return o; };
+  const boya = new THREE.MeshStandardMaterial({ color: '#888', roughness: 0.35, metalness: 0.3 }), koyu = new THREE.MeshStandardMaterial({ color: '#14161a', roughness: 0.4 }), on = new THREE.MeshStandardMaterial({ color: '#fff', emissive: '#fff', emissiveIntensity: 0 }), ar = new THREE.MeshStandardMaterial({ color: '#500', emissive: '#f00', emissiveIntensity: 0 });
+  const alt = ku(en, yuk * 0.42, boy, boya, 0, yuk * 0.37, 0), ust = ku(en * 0.84, yuk * 0.4, boy * 0.5, koyu, 0, yuk * 0.77, 0.15); void alt; for (const x of [-0.6, 0.6]) { ku(0.3, 0.12, 0.05, on, x, 0.62, -boy / 2 - 0.01); ku(0.3, 0.12, 0.05, ar, x, 0.75, boy / 2 + 0.01); }
+  const tg = new THREE.CylinderGeometry(r, r, 0.2, 20).rotateZ(Math.PI / 2), yer = [[-ix, r, -dz], [ix, r, -dz], [-ix, r, dz], [ix, r, dz]], tekerler = yer.map(p => { const o = new THREE.Mesh(tg, koyu); o.rotation.order = 'YXZ'; o.position.set(...p); grup.add(o); return o; }), direksiyon = new THREE.Object3D(); grup.add(direksiyon); isle(grup);
+  return { grup, tekerler, direksiyon, olcu: { en, boy, yukseklik: yuk, dingil: dz * 2, iz: ix * 2, yaricap: r, tekerYerleri: yer, goz: [-0.36, yuk * 0.8, 0.1], kaput: [0, yuk * 0.72, -1] }, boya: r1 => boya.color.setRGB((r1[0] / 255) ** 2, (r1[1] / 255) ** 2, (r1[2] / 255) ** 2), isik: ({ far, fren }) => { on.emissiveIntensity = far ? 2 : 0; ar.emissiveIntensity = fren ? 2 : far ? 0.4 : 0; }, ic: v => { ust.visible = !v; } };
+}

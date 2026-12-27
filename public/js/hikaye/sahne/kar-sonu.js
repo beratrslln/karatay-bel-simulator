@@ -1,0 +1,36 @@
+// 5. görevin kapanışı, 50 saniye: evin önü, telsizde iyi haber ve uzayan sessizlik; Cemal'in iki şekerli çayı ve deftere uzanan eli. Sonra kamera yükselir: bembeyaz şehirde tek bir koyu çizgi kalmıştır; kâğıttaki kurşun kalem gibi.
+import * as THREE from 'three'; import { seritKur } from '../yer-kar.js'; import { EV, karsiz } from '../kar-dunya.js'; import { sahneKur5, sahneTopla5, yurut, nefes } from './kar-gecesi.js'; import { ham, mutlak } from '../yuzey/ham-zemin.js'; import { ikinci } from '../alet/usta.js'; import { Ikram } from '../alet/ikram.js';
+const S = seritKur('sol'), V = new THREE.Vector3(), A3 = new THREE.Vector3(), B3 = new THREE.Vector3(), sik = v => Math.min(1, Math.max(0, v)), yum = (a, b, v) => { const t = sik((v - a) / (b - a)); return t * t * (3 - 2 * t); }, at = (s, y, h) => { const p = S.yer(s, y); return [p.x, h, p.z]; };
+const KISI = S.yer(EV - 11.6, 2.5), YON = KISI.bas - Math.PI / 2, SX = Math.sin(YON), CX = Math.cos(YON), goz = (on, sag, y) => [KISI.x + SX * on + CX * sag, y, KISI.z - CX * on + SX * sag];
+const S1 = 14.4, S2 = 13.6, SURE3 = 23, SON = S1 + S2 + SURE3, kam3 = (() => { const l = []; for (let t = 0; t <= SURE3 + 1e-6; t += 0.5) { const w = yum(0, 19, t), u = Math.pow(w, 1.35), p = S.yer(EV - 3 - 40 * w, 2), X = p.x + (690 - p.x) * u * 0.55, Z = p.z + (3010 - p.z) * u * 0.6, q = S.yer(EV - 22 - 520 * yum(0.5, 17, t), 0); l.push([t, X, 3.4 + 372 * Math.pow(w, 1.75), Z, q.x, 1.2 * (1 - w), q.z, 25 + 3 * w]); } return l; })();
+const N = 'Nermin', C_ = 'Cemal Usta', A = 'Acemi', ORTAK = (iki, uc, dort) => [[1.6, 4.3, 'Kız olmuş. Üç kilo iki yüz.', N], [4.8, 7.6, iki, N], [8.3, 10.0, 'Bir şey demeyecek misin?', N], [11.7, 14.1, '…İyi. Ben hattı kapatıyorum.', N], [15.4, 18.0, 'Açtığın yoldan geldim. Al, ısın.', C_], [18.7, 21.3, uc, C_], [21.8, 23.7, dort, A], [24.6, 27.3, 'Defterini… bir daha göster.', C_], [31.4, 34.6, 'Çaya iki şeker atmış. Usta hiç atmazdı.']];
+const LISTE = ORTAK('Doktor “son dakikada” dedi. Son dakikada.', 'Liste o rampaya açık diyordu.', 'Defter buz diyordu.'), DEFTER = ORTAK('Doktor “tam vaktinde” dedi.', 'O yol listede yoktu. Nerden bildin?', 'Defterde vardı.');
+/** Cemal kahramanın yanına çömelir; e: ne kadar eğik */
+function yanina(d, e) { const u = d.v.u, [x, , z] = goz(0.42, -0.86, 0); u.git(x, d.hik.K.ayak(x, z), z, YON + Math.PI * 0.5 + 0.12); u.durus('dur'); u.B.iste('comel', 1, {}, 0.01).iste('egil', 1, { a: e, m: 0, don: 0 }, 0.01); }
+const sahne = {
+  ad: 'kar-sonu', muzik: false, /** 'defter' | 'liste'; görev verir. Menüden izlenirken boştur, kayıttaki seçim okunur */ secim: null, /** oyundaki son kamera [x, y, z, hx, hy, hz, mercek], y'ler yerden; verilirse sahne oradan başlar */ ilk: null, get yazi() { return this.secim === 'liste' ? LISTE : DEFTER; },
+  async kur(d) {
+    if (!sahne.secim && d.hik.kayit?.k?.secim?.kar === 'liste') this.yazi?.forEach((y, i) => { y.metin = LISTE[i][2]; }); const K = await sahneKur5(d, EV - 1, EV - 19); d.v.yag = 1; K.tak.durum = 'dur'; K.amb.durum.far = 0.3; karsiz(d.hik.isci.grup, true); const h = ham(d)(KISI.x, KISI.z), y = d.v.y = K.ayak(KISI.x, KISI.z) - h;
+    // sayfa, dizin dibindeki tabak ve uzanan el aynı karede; yüz karenin üstünde kalır
+    mutlak(d, { 1: [[0, ...goz(1.02, -0.02, 0.98 + y), ...goz(0.33, -0.24, 0.5 + y), 38], [4.6, ...goz(0.98, 0, 0.98 + y), ...goz(0.32, -0.22, 0.52 + y), 40], [S2, ...goz(0.76, 0.07, 0.98 + y), ...goz(0.28, -0.07, 0.59 + y), 50]] }); d.v.u = ikinci(d.hik, 'usta'); karsiz(d.v.u.grup, true); d.v.u.grup.visible = false; d.v.cay = new Ikram(d.hik); d.v.cay.grup.visible = false; d.hik.muzik?.cal?.('kar', { gecis: 3, guc: 0.9 });
+  },
+  topla(d) { sahne.ilk = sahne.secim = null; const K = d.hik.K; d.v.u?.kalk(); d.v.cay?.boz(); d.v.u = d.v.cay = null; d.hik.isci.elHedef('sag', null).elHedef('sol', null); K?.kar.kar(1); if (K) { K.kar.guc = 1; K.maviGuc = 1; K.kar.parla = 0.085; K.amb.durum.far = 1; } sahneTopla5(d); },
+  get cekim() { const l = this.ilk; if (l) C[0].kam = [[0, ...l], [1.1, ...l.map((v, i) => v + (ILK[i] - v) * 0.12)], [4.6, ...goz(-2.1, 1.75, 1.6), ...goz(2.6, -3.3, 1.0), 25], [S1, ...goz(-1.35, 1.3, 1.16), ...goz(2.6, -3.1, 1.05), 32]]; else C[0].kam = KAM0; return C; },
+  iz: { perde: [[0, 0], [SON - 2.6, 0], [SON, 1]], serit: [[0, 0], [1.4, 1], [SON, 1]], akis: [[0, 1], [SON, 1]], ses: [[0, 1], [3, 0.35], [12, 0.1], [28, 0], [SON, 0]] }
+};
+const KAM0 = [[0, ...goz(-1.75, 1.5, 1.28), ...goz(2.6, -3.4, 1.0), 27], [S1, ...goz(-1.35, 1.3, 1.16), ...goz(2.6, -3.1, 1.05), 32]], ILK = KAM0[0].slice(1), C = [
+    // telsiz omuzda: el gider, düğmeye basmadan durur, iner
+    { sure: S1, zemin: true, yakin: 0.05, el: 0.25, kam: KAM0, gir(d) { const i = d.hik.isci; i.durus('otur', { gecis: 0 }); i.git(KISI.x, d.hik.K.ayak(KISI.x, KISI.z), KISI.z, YON); },
+      her(d, t, dt) { const i = d.hik.isci; yurut(d, dt); if (t > 8.9 && t < 11.6) { i.kemik('gogus').getWorldPosition(V); i.elHedef('sag', V.add(A3.set(SX * 0.2 + CX * 0.1, 0.1, -CX * 0.2 + SX * 0.1)), { sik: 0.55 }); } else i.elHedef('sag', null); i.adim(dt); nefes(d.hik.K, i, dt, 0.8); d.isciGor(i); } },
+    { sure: S2, zemin: true, yakin: 0.04, el: 0.2, kam: [[0, ...goz(-0.42, 1.0, 1.02), ...goz(0.22, -0.08, 0.5), 34], [S2, ...goz(-0.06, 0.92, 0.96), ...goz(0.18, -0.1, 0.48), 45]], gir(d) { d.hik.isci.durus('defter', { gecis: 0 }); d.hik.isci.elHedef('sag', null); d.v.u.grup.visible = d.v.cay.grup.visible = true; const K = d.hik.K; d.v.kar = Math.max(...[[0.36, -0.36], [0.44, -0.36], [0.4, -0.32], [0.4, -0.4]].map(([o, g]) => { const q = goz(o, g, 0); return K.ust(q[0], q[2]); })) + 0.008; },
+      her(d, t, dt) {
+        const i = d.hik.isci, u = d.v.u, c = d.v.cay, y0 = d.hik.K.ayak(KISI.x, KISI.z), in_ = yum(0.3, 2.3, t), geri = yum(2.9, 4.2, t), uz = yum(9.0, 10.6, t), cek = yum(12.0, 13.4, t); yurut(d, dt);
+        // Cemal: yanına çömelir; tabağı karın üstüne bırakır, sonra eli sayfaya gider, bir an orada kalır
+        yanina(d, 0.42 - 0.2 * geri + 0.24 * uz - 0.1 * cek); const T = goz(0.4, -0.36, d.v.kar + 0.42 * (1 - in_)); c.koy(T[0], T[1], T[2], YON); c.adim(dt);
+        if (geri < 0.6) u.elHedef('sag', V.set(...goz(0.4, -0.44, d.v.kar + 0.015 + 0.42 * (1 - in_) + geri * 0.3)), { avuc: A3.set(0, 0.8, 0).addScaledVector(B3.set(CX, 0, SX), 0.5), boru: B3.set(SX, 0, -CX), sik: 0.42 - 0.3 * geri, r: 0.004 }); else if (uz > 0) { i.kemik('defter').getWorldPosition(V); V.y += 0.035 + 0.1 * (1 - uz) + 0.12 * cek; V.addScaledVector(B3.set(CX, 0, SX), -0.07 - 0.2 * (1 - uz) - 0.22 * cek); u.elHedef('sag', V, { avuc: A3.set(0, -1, 0).addScaledVector(B3, 0.25), boru: B3.set(SX, 0, -CX), sik: 0.22, r: 0.01 }); } else u.elHedef('sag', null);
+        u.adim(dt); d.isciGor(u); i.adim(dt); d.isciGor(i);
+      } },
+    // kamera yükselirken ikisi hâlâ yan yanadır
+    { sure: SURE3, zemin: true, kam: kam3, gir(d) { const u = d.v.u; u.grup.visible = d.v.cay.grup.visible = true; u.elHedef('sag', null); yanina(d, 0.3); }, her(d, t, dt) { d.v.u.adim(dt); d.isciGor(d.v.u); const K = d.hik.K; K.kar.kar(1, { yagis: 1 - 0.85 * yum(1, 12, t) }); K.kar.guc = 1 - 0.8 * yum(2, 14, t); yurut(d, dt); K.maviGuc = 1 - 0.75 * yum(8, 16, t); K.kar.parla = 0.085 + 0.24 * yum(3, 15, t); d.hik.isci.adim(dt); d.isciGor(d.hik.isci); d.v.cay.adim(dt); } }
+];
+export default sahne;

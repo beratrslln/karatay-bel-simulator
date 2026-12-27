@@ -1,0 +1,78 @@
+// Oyunu yayınlar. Güncelleme: node araclar/yayinla.mjs "ne değişti" · yalnız depoya: --yalniz-gonder · Azure'u ilk kez kurmak: --kur
+import { spawnSync } from 'node:child_process'; import { mkdtempSync, readFileSync, rmSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url';
+const KOK = fileURLToPath(new URL('..', import.meta.url)), DEPO = 'beratrslln/karatay-bel-simulator', IMAJ = 'ghcr.io/' + DEPO;
+const GRUP = 'konya-simulasyon', ORTAM = 'konya-ortam', UYG = 'konya-simulasyon', BOLGE = 'austriaeast';   // öğrenci aboneliğinin izin verdiği bölgelerden
+const GIRER = ['public', 'test', 'araclar', '.github', 'oda.mjs', 'stun.mjs', 'sunucu.mjs', 'package.json', 'README.md', '.gitignore', 'Dockerfile', '.dockerignore'];
+const YASAK = [
+  ['anahtar', /AIza[\w-]{30}|gh[pousr]_\w{30}|github_pat_\w{20}|sk-[\w-]{30}|\bAKIA[A-Z0-9]{16}\b|AccountKey=\w|-----BEGIN [A-Z ]*PRIVATE/],
+  ['parola', /\b(api[_-]?key|parola|password|passwd|secret|şifre)["']?\s*[:=]\s*["'][^"'\s]{6,}["']/i],
+  ['bilgisayar yolu', /[a-z]:[\\/]+Users[\\/]+\w/i],
+  ['e-posta', /[\w.%+-]+@(?!users\.noreply\.github\.com)[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}\b/i]
+];
+const dur = m => { console.error('DURDU: ' + m); process.exit(1); }, bekle = ms => new Promise(r => setTimeout(r, ms));
+// giriş penceresi açılmaz: kayıtlı giriş yoksa komut hatayla döner
+const ORTAMI = { ...process.env, GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never' };
+const git = (...a) => { const s = spawnSync('git', ['-c', 'core.quotepath=false', ...a], { cwd: KOK, encoding: 'utf8', env: ORTAMI, maxBuffer: 1 << 26 }); if (s.status) dur(`git ${a[0]}: ${s.stderr || s.stdout}`); return s.stdout.trim(); };
+const az = (komut, olabilir) => { const s = spawnSync('az ' + komut + ' -o tsv', { shell: true, encoding: 'utf8' }); if (s.status && !olabilir) dur(`az ${komut}\n${s.stderr}`); return s.status ? null : s.stdout.trim(); };
+
+// Gönderilecek dosyaların birebir kopyası üstünde çalışır: o sırada klasörde süren iş sonucu etkilemez
+async function kopyada(is) { const d = mkdtempSync(join(tmpdir(), 'konya-yayin-')); try { git('checkout-index', '-a', '-f', '--prefix=' + d.replaceAll('\\', '/') + '/'); return await is(d); } finally { rmSync(d, { recursive: true, force: true }); } }
+const surumu = d => import(pathToFileURL(join(d, 'araclar/dosya-listesi.mjs'))).then(m => m.surum());
+function tara(d) {
+  const bulunan = [];
+  for (const f of git('ls-files').split('\n')) {
+    if (!GIRER.includes(f.split('/')[0])) { bulunan.push(f + ': listede olmayan dosya'); continue; }
+    const b = readFileSync(join(d, f)), ikili = b.subarray(0, 8000).includes(0), m = b.toString(ikili ? 'latin1' : 'utf8');
+    // hazır kitaplıklarda yazarın e-postası, ikili dosyada rastgele harf olur
+    for (const [ad, k] of YASAK) if (k.test(m) && !(ad === 'e-posta' && (ikili || f.startsWith('public/vendor/')))) bulunan.push(f + ': ' + ad);
+  }
+  return bulunan;
+}
+
+// İmaj herkese açıksa parolasız okunur; Azure da aynı yoldan çeker
+async function imajVar(etiket) {
+  try {
+    const j = await (await fetch(`https://ghcr.io/token?service=ghcr.io&scope=repository:${DEPO}:pull`)).json(); if (!j.token) return false;
+    return (await fetch(`https://ghcr.io/v2/${DEPO}/manifests/${etiket}`, { method: 'HEAD', headers: { Authorization: 'Bearer ' + j.token, Accept: 'application/vnd.oci.image.index.v1+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json' } })).ok;
+  } catch { return false; }
+}
+async function imajBekle(etiket) {
+  console.log('İmaj bekleniyor (en çok 12 dk)');
+  for (const son = Date.now() + 720000; Date.now() < son; await bekle(15000)) if (await imajVar(etiket)) return;
+  dur(`imaj görünmedi. Ya Actions hata verdi (https://github.com/${DEPO}/actions) ya da imaj paketi hâlâ gizli.`);
+}
+async function canliBak(surum) {
+  const alan = az(`containerapp show -g ${GRUP} -n ${UYG} --query properties.configuration.ingress.fqdn`); let canli = null;
+  for (const son = Date.now() + 300000; Date.now() < son; await bekle(5000)) {
+    try { canli = (await (await fetch(`https://${alan}/dosyalar.js`, { cache: 'no-store' })).text()).match(/SURUM = '(\w+)'/)?.[1]; } catch { /* yeni kopya açılıyor */ }
+    if (canli === surum) { console.log(`YAYINDA: https://${alan}  sürüm ${surum}`); return; }
+  }
+  dur(`canlı sürüm ${canli}, beklenen ${surum}: https://${alan}`);
+}
+
+const arg = process.argv.slice(2), KUR = arg.includes('--kur'), YALNIZ = arg.includes('--yalniz-gonder'), ileti = arg.filter(a => !a.startsWith('--')).join(' ').trim();
+if (!KUR && !ileti) dur('ne değiştiğini yaz: node araclar/yayinla.mjs "ne değişti"');
+if (git('branch', '--show-current') !== 'main') dur('dal main değil');
+let surum;
+if (KUR) {
+  if (az('provider show -n Microsoft.App --query registrationState') !== 'Registered') dur('önce şu çalıştırılmalı: az provider register --namespace Microsoft.App --wait');
+  if (git('status', '--porcelain')) console.log('Not: gönderilmemiş değişiklik var, son gönderilen sürüm kurulacak');
+} else {
+  git('add', '-A', '--', ...GIRER);
+  const kotu = await kopyada(async d => { surum = await surumu(d); return tara(d); });
+  if (kotu.length) dur('gönderilmedi, önce bunlara bak:\n' + kotu.join('\n'));
+  if (git('diff', '--cached', '--name-only')) git('commit', '-m', ileti, '-m', 'Co-Authored-By: Claude Opus 5.6 <noreply@' + 'anthropic.com>'); else console.log('Yeni değişiklik yok');
+  git('push', '-u', 'origin', 'main'); console.log('Gönderildi: ' + git('rev-parse', '--short', 'HEAD') + '  sürüm ' + surum);
+  if (YALNIZ) process.exit(0);
+}
+const etiket = git('rev-parse', 'HEAD');
+if (KUR) {
+  surum = await kopyada(surumu); await imajBekle(etiket);
+  if (az(`group show -n ${GRUP} --query name`, true) === null) az(`group create -n ${GRUP} -l ${BOLGE}`);
+  if (az(`containerapp env show -g ${GRUP} -n ${ORTAM} --query name`, true) === null) az(`containerapp env create -g ${GRUP} -n ${ORTAM} -l ${BOLGE} --logs-destination none`);
+  az(`containerapp create -g ${GRUP} -n ${UYG} --environment ${ORTAM} --image ${IMAJ}:${etiket} --ingress external --target-port 8080 --cpu 0.25 --memory 0.5Gi --min-replicas 0 --max-replicas 1 --env-vars YAYIN=deneme`);
+} else {
+  if (az(`containerapp show -g ${GRUP} -n ${UYG} --query name`, true) === null) dur('depoya gönderildi ama Azure kurulu değil ya da az girişi kapalı. İlk kurulum: node araclar/yayinla.mjs --kur');
+  await imajBekle(etiket); az(`containerapp update -g ${GRUP} -n ${UYG} --image ${IMAJ}:${etiket}`);
+}
+await canliBak(surum);

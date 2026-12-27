@@ -1,0 +1,33 @@
+// Şantiye kabının duvarındaki Karatay haritası: yollar gerçek yol verisinden basılır (defterinkiyle aynı veri), adlar tasarim/karatay.md'dendir.
+// Çerçeve şehre yeter, ovaya yetmez: sığmayan mahalleler sağ kenara küçücük yazılmıştır, en altındaki sonradan tükenmezle eklenmiştir.
+import * as THREE from 'three'; import { defterVeri } from '../defter-ekran.js';
+export const PANO = { en: 1.18, boy: 0.84, y: 1.42 };
+const W = 1180, H = 840, OLCEK = 0.1082, X0 = -560, Z0 = -2950, KX = 26, KY = 84, KW = 850, KH = 728;      // 1 mm = 1 piksel; harita penceresi KW × KH
+const px = (x, z) => [KX + (x - X0) * OLCEK, KY + (z - Z0) * OLCEK];
+/** Caddeler ve yerler: [ad, x, z] (karatay.md'deki konumlar) */
+const YER = [['Sedirler', 1745, -933], ['Fetih', 2509, 41], ['Araplar', 599, -1236], ['Keçeciler', 1493, -1448], ['Çimenlik', 1848, 871], ['Topraklık', 1307, 639], ['Mengene', 1018, 1544], ['Büyük Kumköprü', 2438, 2751], ['Sarıyakup', 1603, 1604], ['Köprübaşı', 572, -237], ['Karaman Cd.', 700, 2500], ['Büyük Sinan', 647, -2237], ['Sebze Meyve Hali', 2640, 3560], ['Adana Çevre Yolu', 4352, 620]];
+const OVA = ['İsmil', 'Hayıroğlu', 'Ovakavağı', 'Yarma', 'Sakyatan', 'Tatlıcak', 'Obruk', 'Kızören', 'Yağlıbayat', 'Göçü', 'Akörenkışla', 'Akbaş', 'Başgötüren', 'Beşağıl', 'Divanlar', 'Karakaya', 'Katrancı', 'Köseali', 'Sürüç', 'Yenikent', 'Zincirli'];
+let sayi = 9; const r = () => (sayi = (sayi * 16807) % 2147483647) / 2147483647;
+export class DuvarHarita {
+  /** d: hikâye (al, isle). Yollar veri gelince basılır; o ana dek adlar ve kâğıt görünür */
+  constructor(d) {
+    const c = this.t = document.createElement('canvas'); c.width = W; c.height = H; const g = this.g = c.getContext('2d'), k = this.doku = new THREE.CanvasTexture(c); k.colorSpace = THREE.SRGBColorSpace; k.anisotropy = 8; k.userData.canli = true; if (g) this._bas(null);
+    const m = this.mal = new THREE.MeshStandardMaterial({ map: k, roughness: 0.42, metalness: 0 }), a = this.grup = new THREE.Mesh(new THREE.PlaneGeometry(PANO.en, PANO.boy, 12, 6), m), p = a.geometry.attributes.position; a.name = 'duvar-harita'; for (let i = 0; i < p.count; i++) { const x = p.getX(i) / PANO.en * 2, y = p.getY(i) / PANO.boy * 2; p.setZ(i, 0.0035 * Math.sin(x * 5 + y * 2) * (1 - x * x) * (1 - y * y)); } a.geometry.computeVertexNormals(); a.receiveShadow = true;
+    if (g && d.al) defterVeri(d.al).then(v => { if (!this.bitti) { this._bas(v); k.needsUpdate = true; } }).catch(() => {});
+  }
+  _bas(v) {
+    const g = this.g; sayi = 9; g.globalAlpha = 1; g.fillStyle = '#cfc7ae'; g.fillRect(0, 0, W, H); g.fillStyle = '#d9d2bb'; g.fillRect(KX, KY, KW, KH);
+    if (v) { g.save(); g.beginPath(); g.rect(KX, KY, KW, KH); g.clip(); g.lineCap = g.lineJoin = 'round'; for (const [en, renk, sin] of [[1.1, '#a99f86', 9], [2.6, '#8d7f62', 2], [5.4, '#6e4a2c', 0], [3.4, '#c98f4a', 0]]) { g.strokeStyle = renk; g.lineWidth = en; g.beginPath(); for (const l of v.yol.values()) for (const y of l) if (sin === 9 ? y.s > 1 && y.s < 4 : y.s <= sin) { const [a, b] = px(y.p[0], y.p[1]); if (a < KX - 80 || a > KX + KW + 80 || b < KY - 80 || b > KY + KH + 80) continue; g.moveTo(a, b); for (let i = 2; i < y.p.length; i += 2) g.lineTo(...px(y.p[i], y.p[i + 1])); } g.stroke(); } g.restore(); }
+    g.strokeStyle = '#4b4636'; g.lineWidth = 2.5; g.strokeRect(KX, KY, KW, KH); g.lineWidth = 1; g.strokeRect(KX - 6, KY - 6, KW + 12, KH + 12); g.fillStyle = '#33403d'; g.fillRect(0, 0, W, 62); g.fillStyle = '#e4dcc4'; g.textBaseline = 'middle'; g.font = '700 40px "Arial Narrow", Arial, sans-serif'; g.textAlign = 'left'; g.fillText('KARATAY', 28, 33); g.font = '600 24px "Arial Narrow", Arial, sans-serif'; g.fillText('80 MAHALLE', 226, 35); g.textAlign = 'right'; g.fillText('SAHA HARİTASI', W - 28, 35);
+    g.textAlign = 'center'; g.font = '700 21px "Arial Narrow", Arial, sans-serif'; for (const [ad, x, z] of YER) { const [a, b] = px(x, z); g.lineWidth = 5; g.strokeStyle = 'rgba(217,210,187,.88)'; g.strokeText(ad, a, b); g.fillStyle = '#2d2a22'; g.fillText(ad, a, b); }
+    { const [a, b] = px(571, 144); g.fillStyle = '#1f5a4c'; g.beginPath(); g.moveTo(a, b - 11); g.lineTo(a + 8, b + 7); g.lineTo(a - 8, b + 7); g.fill(); g.font = '700 17px "Arial Narrow", Arial, sans-serif'; g.textAlign = 'left'; g.lineWidth = 4; g.strokeText('Mevlana', a + 13, b); g.fillText('Mevlana', a + 13, b); }
+    // sağ kenar: sığmayanlar
+    const x = KX + KW + 34; g.textAlign = 'left'; g.fillStyle = '#4b4636'; g.font = '700 17px "Arial Narrow", Arial, sans-serif'; g.fillText('OVA', x, KY + 14); g.font = '400 14px "Arial Narrow", Arial, sans-serif'; g.fillText('(ölçek dışı)', x + 44, KY + 15); g.fillRect(x, KY + 28, 220, 1.5); g.font = '400 18px "Arial Narrow", Arial, sans-serif'; OVA.forEach((ad, i) => { const y = KY + 50 + i * 28; g.fillText(ad, x + 16, y); g.beginPath(); g.moveTo(x + 9, y - 4); g.lineTo(x + 9, y + 4); g.lineTo(x + 2, y); g.fill(); });
+    g.save(); g.translate(x + 15, KY + 54 + OVA.length * 28); g.rotate(-0.055); g.fillStyle = '#24407c'; g.font = 'italic 600 21px "Segoe Print", "Comic Sans MS", cursive'; g.fillText('Yavşankuyu', 0, 2); g.restore();
+    // kullanılmış kâğıt: kat yerleri, parmak kiri, güneşte solan kenar, iki yağ lekesi, köşede bant
+    for (const [a, b, c, e] of [[W * 0.335, 0, 3, H], [W * 0.668, 0, 3, H], [0, H * 0.5, W, 3]]) { const s = g.createLinearGradient(a, b, a + (c < 9 ? 14 : 0), b + (e < 9 ? 14 : 0)); s.addColorStop(0, 'rgba(255,250,232,.30)'); s.addColorStop(0.35, 'rgba(60,52,34,.26)'); s.addColorStop(1, 'rgba(60,52,34,0)'); g.fillStyle = s; g.fillRect(a, b, c < 9 ? 14 : c, e < 9 ? 14 : e); }
+    for (let i = 0; i < 900; i++) { const a = r() * W, b = r() * H, k = 1 + r() * r() * 16; g.globalAlpha = 0.02 + 0.05 * r(); g.fillStyle = r() > 0.4 ? '#5a4a30' : '#f0e8d2'; g.beginPath(); g.ellipse(a, b, k, k * (0.4 + r() * 0.6), r() * 3, 0, 7); g.fill(); } for (const [a, b, k] of [[640, 430, 66], [300, 640, 40], [980, 700, 52]]) { const s = g.createRadialGradient(a, b, 0, a, b, k); s.addColorStop(0, 'rgba(84,66,34,.20)'); s.addColorStop(0.8, 'rgba(84,66,34,.13)'); s.addColorStop(1, 'rgba(84,66,34,0)'); g.globalAlpha = 1; g.fillStyle = s; g.fillRect(a - k, b - k, k * 2, k * 2); }
+    { const s = g.createLinearGradient(0, H, 0, H - 190); s.addColorStop(0, 'rgba(120,98,62,.34)'); s.addColorStop(1, 'rgba(120,98,62,0)'); g.fillStyle = s; g.fillRect(0, H - 190, W, 190); } g.globalAlpha = 1; for (const [a, b, q] of [[8, 4, -0.7], [W - 8, 4, 0.7]]) { g.save(); g.translate(a, b); g.rotate(q); g.fillStyle = 'rgba(214,196,142,.72)'; g.fillRect(-46, -15, 92, 30); g.restore(); }
+  }
+  boz() { this.bitti = true; this.grup.removeFromParent(); this.grup.geometry.dispose(); this.mal.dispose(); this.doku.dispose(); }
+}

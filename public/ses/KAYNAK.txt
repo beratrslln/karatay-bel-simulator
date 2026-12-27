@@ -1,0 +1,53 @@
+Konya Simülasyonu - ses kayıtları
+
+Additional sounds: Joseph SARDIN - BigSoundBank.com
+Lisans: CC0 1.0 (kamu malı). Aşağıdaki numaralar sitedeki kayıt numaralarıdır.
+Dosyalar yeniden sıkıştırılmadı; yalnız gereken bölümü kesildi (araclar/ses-kirp.mjs).
+
+sehir.ogg             0608  cadde (42-61. sn)
+meydan.ogg            0526  yaya meydanı (14-42. sn)
+pazar.ogg             2728  açık pazar (76.5-104.5. sn)
+kuslar.ogg            3575  şehirde kuşlar (44-72. sn)
+kirlangic.ogg         3572  kırlangıç (5.5-29.5. sn)
+agac-ruzgar.ogg       0659  ağaçta rüzgâr (69-97. sn)
+circir.ogg            1020  cırcır böceği (0-14.2. sn)
+araba-gecis-1.ogg     0388  50 km/sa araba geçişi (13-16.4. sn)
+araba-gecis-2.ogg     2986  50 km/sa araba geçişi (7.5-10.8. sn)
+kamyon-gecis.ogg      1255  kamyon geçişi (3.2-5.8. sn)
+dizel.ogg             0967  büyük dizel motor (15.5-24.5. sn)
+tram-gecis.ogg        3372  tramvay geçişi (3-8.6. sn)
+tram-kalkis.ogg       3538  tramvay durağı ve kalkış (4.4-12.4. sn)
+tram-ici.ogg          3525  tramvay içi (105-131. sn)
+kapi-zili.ogg         2153  metro kapı uyarısı (0-1.6. sn)
+kabin.ogg             0505  araba içi, 80 km/sa (28.5-48.5. sn)
+mars.ogg              0189  arabanın çalışması (0-3.8. sn)
+araba-kapi-1.ogg      0655  araba kapısı (6.6-11. sn)
+araba-kapi-2.ogg      1524  araba kapısı (2-2.85. sn)
+lastik-1.ogg          2368  lastik çığlığı
+lastik-2.ogg          2369  lastik çığlığı
+korna-1.ogg           0257  korna
+korna-2.ogg           0850  korna (0-2.5. sn)
+korna-3.ogg           0968  korna (0-4.4. sn)
+kanat-1.ogg           0476  güvercin kanadı
+kanat-2.ogg           0840  güvercin kanadı (0-1.3. sn)
+adim-tas.ogg          0514  taşta adım
+adim-cim.ogg          1253  çimde adım (10.6-17.2. sn)
+
+racing-game (https://github.com/pmndrs/racing-game) sesleri, MIT lisansı, aşağıdadır; dosyalar değiştirilmedi.
+
+motor.mp3             engine.mp3  motor
+gaz.mp3               accelerate.mp3  gaz
+korna-araba.mp3       honk.mp3  korna
+fren.mp3              tire-brake.mp3  fren ve kayma
+carpma.mp3            crash.mp3  çarpma
+
+----------------------------------------------------------------
+# The MIT License
+
+Copyright 2021 pmdrs, contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the 'Software'), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

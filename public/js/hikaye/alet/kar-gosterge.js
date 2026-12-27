@@ -1,0 +1,18 @@
+// Kar aracının küçük göstergesi: bıçağın yerden yüksekliği, açısı ve arkadaki ambulansın uzaklığı. Tuvale çizilir, değişmedikçe yeniden çizilmez.
+const sin = (v, a, b) => Math.min(b, Math.max(a, v));
+export class KarGosterge {
+  constructor(kok) { const c = this.c = document.createElement('canvas'); c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'Bıçak yüksekliği, açısı ve ambulansın uzaklığı'); c.style.cssText = 'position:absolute;left:50%;top:calc(env(safe-area-inset-top) + clamp(10px,2vh,24px));translate:-50% 0;width:clamp(210px,21vw,300px);aspect-ratio:300/92;pointer-events:none'; this.p = Math.min(2, devicePixelRatio || 1) * 1.1; c.width = 300 * this.p; c.height = 92 * this.p; this.g = c.getContext('2d'); kok.append(c); this.son = ''; }
+  /** kesim m, aci rad (+ sağa), bosluk m | null, mavi 0…1, uyari: 'yuksek' | 'alcak' | null */
+  ciz({ kesim, aci, bosluk, mavi = 0, vurus = 0 }) {
+    const an = [Math.round(kesim * 200), Math.round(aci * 40), bosluk === null ? 'x' : Math.round(bosluk), Math.round(mavi * 4), Math.round(vurus * 5)].join(); if (an === this.son) return; this.son = an; const g = this.g, p = this.p, K = '#f2efe8', S = '#ffb347', A = 'rgba(242,239,232,.34)'; g.setTransform(p, 0, 0, p, 0, 0); g.clearRect(0, 0, 300, 92); g.lineCap = 'round'; g.shadowColor = 'rgba(0,0,0,.85)'; g.shadowBlur = 5;
+    const iyi = kesim > 0.012 && kesim < 0.038, renk = vurus > 0.2 || kesim < 0.008 ? '#ff6a4a' : iyi ? K : kesim < 0.16 ? S : A;
+    // yükseklik: yol çizgisi ve üstündeki ağız (ilk 10 cm geniş ölçekte)
+    const yy = h => 54 - (h < 0.1 ? h / 0.1 * 26 : 26 + (h - 0.1) / 0.22 * 12); g.strokeStyle = A; g.lineWidth = 2; g.beginPath(); g.moveTo(14, 56); g.lineTo(76, 56); g.stroke(); g.fillStyle = 'rgba(242,239,232,.16)'; g.fillRect(14, yy(0.036), 62, yy(0.014) - yy(0.036)); g.strokeStyle = renk; g.lineWidth = 4; g.beginPath(); g.moveTo(22, yy(kesim) - 1); g.lineTo(68, yy(kesim) - 1); g.stroke(); g.fillStyle = K; g.font = '600 14px system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(`${Math.round(kesim * 100)} cm`, 45, 78);
+    // açı: yukarıdan bıçak, karın gittiği yan
+    g.save(); g.translate(150, 34); g.strokeStyle = A; g.lineWidth = 1.5; g.strokeRect(-9, 8, 18, 26); g.rotate(aci); g.strokeStyle = renk; g.lineWidth = 5; g.beginPath(); g.moveTo(-27, 0); g.lineTo(27, 0); g.stroke(); g.restore(); const y = Math.sign(aci), u = Math.abs(aci) / 0.52; if (u > 0.12) { g.strokeStyle = K; g.globalAlpha = 0.35 + 0.65 * u; g.lineWidth = 2.5; const x = 150 + y * (36 + 6 * u); g.beginPath(); g.moveTo(x, 40); g.lineTo(x + y * 13, 40); g.moveTo(x + y * 8, 35); g.lineTo(x + y * 13, 40); g.lineTo(x + y * 8, 45); g.stroke(); g.globalAlpha = 1; }
+    // ambulans: iki işaret arası; ortası iyi uzaklık
+    if (bosluk !== null) { const t = sin(bosluk / 50, 0, 1), x0 = 214, x1 = 286, ok = bosluk > 7 && bosluk < 32; g.strokeStyle = A; g.lineWidth = 2; g.beginPath(); g.moveTo(x0, 40); g.lineTo(x1, 40); g.stroke(); g.fillStyle = 'rgba(242,239,232,.16)'; g.fillRect(x1 - 72 * 0.64, 34, 72 * 0.5, 12); g.fillStyle = K; g.fillRect(x1 - 1, 32, 5, 16); g.fillStyle = `rgb(${70 + 60 * mavi | 0},${130 + 60 * mavi | 0},255)`; g.shadowColor = `rgba(60,130,255,${0.4 + mavi * 0.6})`; g.shadowBlur = 6 + 12 * mavi; g.beginPath(); g.arc(x1 - 72 * t, 40, 6, 0, 7); g.fill(); g.shadowColor = 'rgba(0,0,0,.85)'; g.shadowBlur = 5; g.fillStyle = ok ? K : S; g.fillText(`${Math.round(bosluk)} m`, 250, 78); }
+  }
+  /** Araçtayken telefondaki "Koş" düğmesi işe yaramaz, gizlenir */
+  gor(v) { this.c.hidden = !v; const b = globalThis.document?.querySelector?.('#dKos'); if (b?.style) { b.style.display = v ? 'none' : ''; if (v) b.setAttribute('aria-pressed', 'false'); } } birak() { this.gor(false); this.c.remove(); }
+}

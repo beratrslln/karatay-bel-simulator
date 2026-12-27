@@ -1,0 +1,34 @@
+# main dalına her gönderimde oyunun imajını kurar, dener ve GHCR'ye koyar. Etiket: commit numarası
+name: imaj
+on:
+  push:
+    branches: [main]
+concurrency:
+  group: imaj
+  cancel-in-progress: false
+jobs:
+  imaj:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAJ: ghcr.io/${{ github.repository }}:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Kur
+        run: docker build -t "$IMAJ" .
+      - name: Dene
+        run: |
+          docker run -d --name deneme -p 8080:8080 -e YAYIN=deneme "$IMAJ"
+          for i in $(seq 20); do curl -fs -o /dev/null http://localhost:8080/ && break; sleep 1; done
+          curl -fsSI http://localhost:8080/ | grep -i 'x-robots-tag: noindex'
+          curl -fsS http://localhost:8080/dosyalar.js | grep SURUM
+          test "$(docker exec deneme id -u)" != 0
+      - name: Gönder
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GITHUB_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker push "$IMAJ"

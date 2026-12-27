@@ -1,0 +1,10 @@
+// Asfalt bir yükseklik alanıdır: atılan yığılır ve kaybolmaz, tırmık yayar, silindir yalnız sıcakken sıkıştırır, soğuyan sıkışmaz.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { AsfaltAlan, SICAK, HAVA, kivam } from '../public/js/hikaye/yuzey/asfalt-alan.js';
+const HACIM = 0.0215; const hacim = a => a.k.reduce((t, v) => t + v, 0) * a.d * a.d, sicaklik = a => { let t = 0, n = 0; for (let c = 0; c < a.k.length; c++) if (a.k[c] > 1e-4) { t += a.T[c]; n++; } return n ? t / n : HAVA; };
+const dolu = () => { const a = new AsfaltAlan(); a.toz.fill(0); for (const [u, v] of [[-0.3, -0.15], [0.3, -0.15], [-0.3, 0.2], [0.3, 0.2]]) a.dok(u, v, HACIM); for (let i = 0; i < 60; i++) a.yigil(1 / 30); return a; };
+test('kürekle atılan asfalt düştüğü yerde yığılır, hacmi korunur', () => { const a = new AsfaltAlan(), once = a.yuk(0.2, 0.1), uzak = a.yuk(-0.4, -0.2), h0 = hacim(a); a.dok(0.2, 0.1, HACIM); for (let i = 0; i < 60; i++) a.yigil(1 / 30); assert.ok(a.yuk(0.2, 0.1) - once > 0.02); assert.ok(Math.abs(a.yuk(-0.4, -0.2) - uzak) < 0.002); assert.ok(Math.abs(hacim(a) - h0 - HACIM / 1.28) < HACIM * 0.03, 'hacim ' + (hacim(a) - h0)); });
+test('ısı düşer; soğuyan asfalt sıkışmaz', () => {
+  const sik = bekle => { const a = dolu(), t = {}; for (let y = -0.4; y <= 0.4; y += 0.2) { a.tirmik(t, -0.6, y, 0.6, y); a.tirmikKalk(t, 0.6, y); } for (let i = 0; i < bekle * 5; i++) a.sogu(0.2); const T = sicaklik(a); for (let g = 0; g < 4; g++) for (let u = -0.9; u <= 0.9; u += 0.03) a.silindir(u, 0, 0, 1 / 30, { titre: true }); return [T, a.sikisma]; }, [sicak, s1] = sik(5), [soguk, s2] = sik(3600);
+  assert.ok(sicak > 110 && sicak <= SICAK, 'sıcak ' + sicak); assert.ok(soguk < 60, 'soğuk ' + soguk); assert.ok(s1 > s2 + 0.25, s1 + ' ' + s2); assert.ok(kivam(30) < 0.01 && kivam(115) > 0.8);
+});
+test('yama kayda sığar ve geri okunur', () => { const a = dolu(), y = a.yaz(), b = new AsfaltAlan().oku(y); assert.ok((typeof y === 'string' ? y : JSON.stringify(y)).length < 9000); for (const [u, v] of [[0, 0], [0.3, 0.2], [-0.3, -0.1], [0.8, 0.8]]) assert.ok(Math.abs(a.yuk(u, v) - b.yuk(u, v)) < 0.012, u + ',' + v); });

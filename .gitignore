@@ -1,0 +1,14 @@
+ham/
+node_modules/
+cekim/
+yarim-is/
+taslak/
+tasarim/
+.claude/
+MODELLEME.md
+# içinde e-posta ya da kişi adı geçenler gönderilmez
+public/veri/referans/alaeddin.json
+public/veri/referans/mevlana.json
+public/veri/referans/selimiye.json
+public/veri/referans/serafettin.json
+test/oda-ekran.test.js

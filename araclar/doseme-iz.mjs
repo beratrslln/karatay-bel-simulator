@@ -1,0 +1,3 @@
+// Döşeme haritasının dayandığı dosyaların özeti: yapı modelleri değişip harita yenilenmezse test uyarır (npm run doseme)
+import fs from 'node:fs'; import { createHash } from 'node:crypto'; import { join } from 'node:path';
+export function iz(oyun) { const J = join(oyun, 'public/js'), h = createHash('sha256'), l = [...fs.readdirSync(join(J, 'yapilar')).filter(f => f.endsWith('.js')).sort().map(f => 'yapilar/' + f), 'yapi-liste.js', 'yerleske.js', 'yerleske-plan.js', 'meydan.js', 'cografya.js']; for (const f of l) h.update(f).update(fs.readFileSync(join(J, f), 'utf8').replace(/\r/g, '')); h.update(fs.readFileSync(join(oyun, 'public/veri/arazi.bin'))); return h.digest('hex').slice(0, 16); }

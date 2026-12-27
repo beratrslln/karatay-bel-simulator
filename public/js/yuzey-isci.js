@@ -1,0 +1,21 @@
+// Yüzey dokularını ana iş parçacığını durdurmadan üretir (yuzey.js çağırır).
+const N = 1024;
+const rastgele = t => { let a = t >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let k = Math.imul(a ^ (a >>> 15), 1 | a); k = (k + Math.imul(k ^ (k >>> 7), 61 | k)) ^ k; return ((k ^ (k >>> 14)) >>> 0) / 4294967296; }; };
+/** Döşenebilir değer gürültüsü */
+function gur(r, f) { const g = new Float32Array(f * f); for (let i = 0; i < g.length; i++) g[i] = r(); return (x, y) => { x *= f; y *= f; const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, s = u * u * (3 - 2 * u), t = v * v * (3 - 2 * v), a = i % f, b = (i + 1) % f, c = (j % f) * f, e = ((j + 1) % f) * f; return (g[c + a] * (1 - s) + g[c + b] * s) * (1 - t) + (g[e + a] * (1 - s) + g[e + b] * s) * t; }; }
+/** Döşenebilir hücre gürültüsü: en yakın ve ikinci yakın noktaya uzaklık farkı (çatlak, çakıl) */
+function hucre(r, f) { const p = new Float32Array(f * f * 2); for (let i = 0; i < p.length; i++) p[i] = r(); return (x, y) => { x *= f; y *= f; const i = Math.floor(x), j = Math.floor(y); let a = 9, b = 9; for (let m = -1; m < 2; m++) for (let n = -1; n < 2; n++) { const k = (((j + m) % f + f) % f * f + ((i + n) % f + f) % f) * 2, dx = i + n + p[k] - x, dy = j + m + p[k + 1] - y, d = dx * dx + dy * dy; if (d < a) { b = a; a = d; } else if (d < b) b = d; } a = Math.sqrt(a); b = Math.sqrt(b); return [a, b - a]; }; }
+
+/** Katman: 0 çimen, 1 bozkır, 2 sıkışmış zemin / beton, 3 asfalt. R açıklık (0.5 orta), G ve B eğim (0.5 düz), A renk kayması */
+function uret() {
+  const veri = new Uint8Array(N * N * 4 * 4), Y = new Float32Array(N * N), yaz = (k, f, guc) => {
+    const o = k * N * N * 4; let top = 0; const A = new Float32Array(N * N), T = new Float32Array(N * N); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x, v = f(x / N, y / N, x, y); Y[i] = v[1]; A[i] = v[0]; T[i] = v[2]; top += v[0]; } top /= N * N;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x, dx = (Y[y * N + (x + N - 1) % N] - Y[y * N + (x + 1) % N]) * guc, dy = (Y[((y + N - 1) % N) * N + x] - Y[((y + 1) % N) * N + x]) * guc; veri[o + i * 4] = Math.max(0, Math.min(255, (A[i] - top + 0.5) * 255)); veri[o + i * 4 + 1] = Math.max(0, Math.min(255, 127.5 + dx * 127)); veri[o + i * 4 + 2] = Math.max(0, Math.min(255, 127.5 + dy * 127)); veri[o + i * 4 + 3] = Math.max(0, Math.min(255, T[i] * 255)); }
+  };
+  { const r = rastgele(31), a = gur(r, 256), b = gur(r, 96), c = gur(r, 24), d = gur(r, 7), e = gur(r, 512); yaz(0, (u, v) => { const n = e(u, v) * 0.5 + a(u, v) * 0.5, t = b(u, v), k = c(u, v), g = d(u, v); return [n * 0.42 + t * 0.26 + k * 0.2 + g * 0.12, n * 0.6 + t * 0.5, k * 0.45 + g * 0.55]; }, 2.6); }
+  { const r = rastgele(47), a = gur(r, 256), b = gur(r, 64), c = gur(r, 14), d = gur(r, 5), h = hucre(r, 90), q = gur(r, 180); yaz(1, (u, v) => { const [m, f] = h(u, v), t = q(u, v) > 0.74 && c(u, v) > 0.42 ? 1 : 0, cak = m < 0.2 ? 1 - m / 0.2 : 0, n = a(u, v); return [n * 0.22 + b(u, v) * 0.22 + c(u, v) * 0.24 + d(u, v) * 0.14 + cak * 0.1 - t * 0.2 - (f < 0.05 ? 0.07 : 0), n * 0.35 + b(u, v) * 0.4 + cak * 0.5 + t * 0.5, t * 0.7 + c(u, v) * 0.3]; }, 2.4); }
+  { const r = rastgele(59), a = gur(r, 512), b = gur(r, 48), c = gur(r, 11), d = gur(r, 4), h = hucre(r, 9); yaz(2, (u, v) => { const f = h(u, v)[1], cat = f < 0.018 ? 1 - f / 0.018 : 0, leke = Math.max(0, c(u, v) - 0.6) * 1.1; return [a(u, v) * 0.2 + b(u, v) * 0.16 + c(u, v) * 0.14 + d(u, v) * 0.16 - cat * 0.12 - leke * 0.32, a(u, v) * 0.18 - cat * 0.6, d(u, v) * 0.5 + b(u, v) * 0.3]; }, 1.5); }
+  { const r = rastgele(73), a = gur(r, 512), b = gur(r, 256), c = gur(r, 18), d = gur(r, 5), h = hucre(r, 7), yama = Array.from({ length: 9 }, () => [r(), r(), 0.05 + r() * 0.12, 0.03 + r() * 0.07, (r() - 0.5) * 0.22]); yaz(3, (u, v) => { const f = h(u + (c(u, v) - 0.5) * 0.05, v + (b(u, v) - 0.5) * 0.012)[1], cat = f < 0.012 ? 1 - f / 0.012 : 0; let y = 0; for (const p of yama) { const dx = Math.abs(((u - p[0] + 1.5) % 1) - 0.5), dy = Math.abs(((v - p[1] + 1.5) % 1) - 0.5); if (dx < p[2] && dy < p[3]) y = p[4]; } return [a(u, v) * 0.3 + b(u, v) * 0.18 + c(u, v) * 0.14 + d(u, v) * 0.14 - cat * 0.3 + y, a(u, v) * 0.5 + b(u, v) * 0.3 - cat * 0.9, 0.5]; }, 1.1); }
+  return veri;
+}
+const v = uret(); postMessage(v, [v.buffer]);

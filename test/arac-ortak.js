@@ -1,0 +1,4 @@
+// Testlerin ortak kurulumu: 'three' adını çözer, tuval yerine boş bir taklit koyar (damga dokusu yalnız resimdir, denenen şey ağ ve hareket)
+import fs from 'node:fs'; import { registerHooks } from 'node:module';
+const UC = ['../../three/three.module.js', '../vendor/three/three.module.js', '../public/vendor/three/three.module.js'].map(y => new URL(y, import.meta.url)).find(u => fs.existsSync(u)); registerHooks({ resolve(ad, b, s) { return ad === 'three' ? { url: UC.href, shortCircuit: true } : s(ad, b); } });
+const cizer = new Proxy({}, { get: (h, ad) => h[ad] ?? (ad === 'getImageData' ? (x, y, w, b) => ({ data: new Uint8ClampedArray(w * b * 4), width: w, height: b }) : ad === 'measureText' ? () => ({ width: 10 }) : () => cizer), set: (h, ad, v) => { h[ad] = v; return true; } }); globalThis.OffscreenCanvas ??= class { constructor(w, h) { this.width = w; this.height = h; } getContext() { return cizer; } };

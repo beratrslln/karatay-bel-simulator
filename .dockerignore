@@ -1,0 +1,11 @@
+# önce her şey dışarıda, sonra yalnız gerekenler
+*
+!package.json
+!sunucu.mjs
+!oda.mjs
+!stun.mjs
+!public
+!araclar
+araclar/*
+!araclar/dosya-listesi.mjs
+public/veri/referans

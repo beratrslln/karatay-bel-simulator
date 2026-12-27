@@ -1,0 +1,73 @@
+// Büronun "KIŞ PLANI" dosyası: karton kapak, içinde yazıcıdan çıkmış plan, arkasında bir yere sıkışmış el yazısı dilekçe.
+// Plan, kahramanın 3. görevdeki defter sayfasının fotokopisidir: kareleri, kurşun çizgileri, hatta Mevlana Meydanı'ndaki çay halkası bile çıkmıştır. Dosyayı yapan halkayı çizim sanıp göstergeye "Öncelikli bölge" diye yazmıştır.
+// Takım: +x sayfanın sağı, +y sayfadan yukarı, −z sayfanın üst kenarı (okuyan +z'dedir). Ölçüler metre.
+import * as THREE from 'three'; import { DefterSayfa } from '../defter.js'; import { defterVeri } from '../defter-ekran.js';
+const { sin, cos, PI, abs, max } = Math, V = new THREE.Vector3(), V2 = new THREE.Vector3(), V3 = new THREE.Vector3(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ');
+export const SAYFA = [0.297, 0.210], KAP = [0.325, 0.236], DILEKCE = [0.148, 0.210], HALKA = [488, 146, 118];
+const W = 2048, H = 1448, ORTA = [516, 122], OLCEK = 1.82, DEFTER_YAZI = '"Playpen Sans", "Segoe Print", cursive', BASKI = 'Arial, Helvetica, sans-serif';
+/** Halkanın sayfadaki yeri (m, sayfanın ortasından) */
+export const HALKA_YER = [(HALKA[0] - ORTA[0]) * OLCEK / W * SAYFA[0], (HALKA[1] - ORTA[1]) * OLCEK / H * SAYFA[1]], HALKA_R = HALKA[2] * OLCEK / W * SAYFA[0];
+const tuval = (w, h) => { const t = document.createElement('canvas'); t.width = w; t.height = h; return t; }, rast = s => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+/** Planın yeri belli noktaları: 3. görevde deftere ne işlendiyse o. Defter boşsa hikâyenin kendi yerleri */
+const TEMEL = [[452, -30, 'cukur'], [297, -20, 'dolu'], [640, 60, 'bos'], [271, 195, 'bos'], [520, 288, 'cukur'], [606, -9, 'dolu'], [360, 50, 'dolu'], [720, 230, 'bos'], [240, 404, 'dolu']];
+
+/** Fotokopi: sayfanın rengi gider, çizgisi koyulaşır, kenarında tonerin izi kalır; halka renkli yazıcıda kahverengi çıkmıştır */
+async function planCiz(d, ad) {
+  const t = tuval(W, H), g = t.getContext('2d'), veri = await defterVeri(d.al), s = new DefterSayfa(veri, W, H, { x: ORTA[0], z: ORTA[1], olcek: OLCEK, tohum: 23 }); s.ilerlet(1); const L = [...(d.kayit?.k.defter || [])].filter(n => n.g <= 3).map(n => [n.x, n.z, n.tur]); for (const [x, z, tur] of L.length > 4 ? L : [...L, ...TEMEL]) s.noktaKoy({ x, z, tur, v: 1, boy: 1.05 });
+  s.birlestir(); g.drawImage(s.t, 0, 0); g.globalCompositeOperation = 'saturation'; g.fillStyle = '#7d7d7d'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'overlay'; g.fillStyle = 'rgba(255,255,255,.42)'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; s._cay(g, [HALKA[0], HALKA[1], HALKA[2] * OLCEK / W]); s._cay(g, [HALKA[0], HALKA[1], HALKA[2] * OLCEK / W]);
+  // yazıcı: beyaz pay, kapkara ince çerçeve, silindirin boydan boya soluk şeridi, birkaç toz
+  g.fillStyle = '#e9e8e4'; const P = 74; g.fillRect(0, 0, W, P + 96); g.fillRect(0, H - P, W, P); g.fillRect(0, 0, P, H); g.fillRect(W - P, 0, P, H); g.strokeStyle = '#26282b'; g.lineWidth = 3; g.strokeRect(P, P + 96, W - 2 * P, H - 2 * P - 96); const r = rast(77); g.fillStyle = 'rgba(255,255,255,.16)'; for (const x of [0.31, 0.67]) g.fillRect(x * W, 0, 9, H); g.fillStyle = 'rgba(30,30,32,.5)'; for (let i = 0; i < 40; i++) { const q = r() * 2.6 + 0.5; g.fillRect(r() * W, r() * H, q, q); }
+  // başlık ve gösterge
+  g.fillStyle = '#1d1f22'; g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.font = `700 70px ${BASKI}`; g.fillText('KIŞ PLANI', P, 126); g.font = `400 34px ${BASKI}`; g.fillText('Karatay, toplama ve kar yolları', P + 420, 124); g.textAlign = 'right'; g.fillText('17 Eylül', W - P, 124); const kw = 470, kh = 236, kx = W - P - kw - 24, ky = H - P - kh - 24; g.fillStyle = '#efeeea'; g.fillRect(kx, ky, kw, kh); g.strokeRect(kx, ky, kw, kh); g.fillStyle = '#1d1f22'; g.textAlign = 'left'; g.font = `400 31px ${BASKI}`;
+  g.beginPath(); g.arc(kx + 44, ky + 44, 9, 0, 7); g.fill(); g.fillText('Toplama noktası', kx + 84, ky + 55); g.lineWidth = 5; g.strokeStyle = '#8a5a2c'; g.beginPath(); g.arc(kx + 44, ky + 98, 17, 0, 7); g.stroke(); g.fillText('Öncelikli bölge', kx + 84, ky + 109); g.fillText('Hazırlayan: Tuncay', kx + 28, ky + 180);
+  if (ad) { // dosyayı yapan kendi adının üstünü tükenmezle çizmiş, altına doğrusunu yazmış
+    g.strokeStyle = '#24407e'; g.lineCap = 'round'; for (const [y, k] of [[169, 6], [172, -5], [166, 2]]) { g.lineWidth = 5; g.beginPath(); g.moveTo(kx + 204, ky + y); g.quadraticCurveTo(kx + 262, ky + y + k, kx + 330, ky + y - k * 0.4); g.stroke(); } g.fillStyle = '#24407e'; g.font = `600 44px ${DEFTER_YAZI}`; g.save(); g.translate(kx + 196, ky + 224); g.rotate(-0.045); g.fillText(ad, 0, 0, kw - 220); g.restore(); }
+  s.boz(); return t;
+}
+/** Dilekçe: defterden koparılmış yaprak, düzgün yazmaya uğraşan bir el, köşede küçük kroki. Altındaki kayıt kutusu boştur: hiçbir masaya uğramamıştır */
+export function dilekceCiz(ad = '') {
+  const w = 1024, h = 1452, t = tuval(w, h), g = t.getContext('2d'), r = rast(31); g.fillStyle = '#e6dfcd'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(96,132,170,.34)'; g.lineWidth = 2; g.beginPath(); for (let x = 30; x < w; x += 46) { g.moveTo(x, 0); g.lineTo(x, h); } for (let y = 26; y < h; y += 46) { g.moveTo(0, y); g.lineTo(w, y); } g.stroke(); g.fillStyle = '#2c2e35'; g.textBaseline = 'alphabetic';
+  const yaz = (m, x, y, b = 50, a = 0) => { g.save(); g.translate(x, y); g.rotate(a); g.font = `500 ${b}px ${DEFTER_YAZI}`; g.fillText(m, 0, 0); g.restore(); }; yaz('Müdürlüğe,', 86, 168, 56, -0.012); [['Tramvay yolunun kenarında', 0], ['bir ağaç raya eğilmiş.', 0], ['Üstüne kar binerse düşer.', 0], ['Yerini aşağıya çizdim.', 0], ['Bağlansın istiyorum.', 0]].forEach(([m], i) => yaz(m, 86 + r() * 8, 292 + i * 92, 51, (r() - 0.5) * 0.02)); yaz(ad || 'Üç Yedi', 640, 826, 54, -0.04); if (ad) yaz('Üç Yedi', 676, 892, 40, -0.03); /* imza sağ başparmağın üstünde kalır */
+  // kroki: iki ray, üstüne yatan gövde, üçgen
+  g.strokeStyle = '#2c2e35'; g.lineCap = 'round'; g.lineWidth = 6; const c = (...p) => { g.beginPath(); p.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x + (r() - 0.5) * 5, y + (r() - 0.5) * 5)); g.stroke(); }; c([110, 1100], [560, 980]); c([128, 1160], [580, 1038]); for (let i = 0; i < 7; i++) c([140 + i * 62, 1088 - i * 16.5], [164 + i * 62, 1152 - i * 16.5]); c([250, 850], [262, 930], [330, 1010]); c([262, 930], [214, 900]); c([300, 975], [352, 936]); g.lineWidth = 8; c([400, 868], [446, 790], [492, 866], [398, 872]);
+  g.strokeStyle = 'rgba(40,42,48,.75)'; g.lineWidth = 3; g.strokeRect(86, 1262, 460, 118); g.fillStyle = 'rgba(40,42,48,.8)'; g.font = `400 27px ${BASKI}`; g.fillText('Kayıt no:', 106, 1310); g.fillText('Tarih:', 106, 1358);
+  for (const y of [0.335, 0.668]) { const q = g.createLinearGradient(0, y * h - 16, 0, y * h + 16); q.addColorStop(0, 'rgba(70,58,40,0)'); q.addColorStop(0.5, 'rgba(70,58,40,.30)'); q.addColorStop(0.56, 'rgba(255,252,240,.4)'); q.addColorStop(1, 'rgba(255,252,240,0)'); g.fillStyle = q; g.fillRect(0, y * h - 16, w, 32); } return t;
+}
+const doku = t => { const x = new THREE.CanvasTexture(t); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 8; x.userData.canli = true; return x; };
+const kagitMal = ad => { const m = new THREE.MeshStandardMaterial({ color: '#d8d4c8', roughness: 0.92, side: THREE.DoubleSide }); m.name = ad; m.defines = { ...m.defines, KARSIZ: 1 }; return m; };
+const ag = (g, m) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; return o; };
+/** Elde duran yaprak: hafif bombeli, sağ alt köşesi kalkık */
+function yaprak(en, boy, kat = 0) { const g = new THREE.PlaneGeometry(en, boy, 26, 30).rotateX(-PI / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const u = p.getX(i) / en, v = p.getZ(i) / boy, k = max(0, u + v - 0.62); p.setY(i, 0.0014 * cos(u * 5.2) + 0.09 * k * k + (kat ? 0.0055 * abs(((v + 0.5) * 3 % 1) - 0.5) * 2 : 0)); } g.computeVertexNormals(); return g; }
+/** Yırtılmış yaprağın parçaları: aynı resim, dişli kenar. Dönüş: [ağ, …] */
+function parcalar(m, alt) {
+  const [en, boy] = SAYFA, X = en / 2, Z = boy / 2, r = rast(9), cizgi = (a, b, n = 26) => Array.from({ length: n + 1 }, (_, i) => { const t = i / n, k = i && i < n ? (r() - 0.5) * 0.006 + 0.004 * sin(t * 9) : 0; return [a[0] + (b[0] - a[0]) * t + (a[0] === b[0] ? k : 0), a[1] + (b[1] - a[1]) * t + (a[1] === b[1] ? k : 0)]; }), o = [0.012, 0.008], U = cizgi([o[0], -Z], o), A = cizgi(o, [o[0], Z]), S = cizgi([-X, o[1]], o), G = cizgi(o, [X, o[1]]), ters = l => [...l].reverse(), P = [[[-X, -Z], ...U, ...ters(S)], [...U, ...G, [X, -Z]], [...S, ...A, [-X, Z]], [...G, [X, Z], ...ters(A)]];
+  return P.map((l, i) => { const s = new THREE.Shape(l.map(([x, z]) => new THREE.Vector2(x, -z))), g = new THREE.ShapeGeometry(s), p = g.attributes.position, uv = g.attributes.uv; for (let j = 0; j < p.count; j++) uv.setXY(j, p.getX(j) / en + 0.5, p.getY(j) / boy + 0.5); g.rotateX(-PI / 2); const k = new THREE.Group(), a = ag(g, m), b = ag(g, alt); b.position.set([0.0009, -0.0009, 0.001, -0.0008][i], -0.0003, [0.0008, 0.0009, -0.0009, -0.0008][i]); k.add(a, b); const m1 = [l.reduce((q, c) => q + c[0], 0) / l.length, l.reduce((q, c) => q + c[1], 0) / l.length]; a.position.x -= m1[0]; a.position.z -= m1[1]; b.position.x -= m1[0]; b.position.z -= m1[1]; k.position.set(m1[0], 0, m1[1]); k.userData.yer = m1; return k; });
+}
+
+/** Ayakta okuyan kişinin iki elinde bir kâğıt. yari: tutulan kenarın ortadan uzaklığı; on: göğüsten uzaklık, yuk: yerden yükseklik, eg: sayfanın yatıklığı; bas, k: başka bir yerden { p, q } eline geliyorsa ne kadar geldiği */
+export function elde(isci, g, yari, { on = 0.37, yuk = 1.13, eg = 0.66, yan = 0, sal = 0, bas = null, k: kat = 1, alt = 0.004, sik = 0.5, asagi = 0.036 } = {}) {
+  const s = sin(isci.bas), c = cos(isci.bas); g.position.set(isci.x + s * on + c * yan, isci.y + yuk + sin(sal) * 0.004, isci.z - c * on + s * yan); g.quaternion.setFromEuler(E.set(eg, -isci.bas, sin(sal * 0.7) * 0.012)); if (bas && kat < 1) { g.position.lerp(bas.p, 1 - kat); g.quaternion.slerp(bas.q, 1 - kat); } g.updateMatrixWorld(true); Q.copy(g.quaternion);
+  for (const [ad, k] of [['sol', -1], ['sag', 1]]) isci.elHedef(ad, g.localToWorld(V.set(k * yari, -alt, asagi)), { avuc: V2.set(-k, 0.35, 0).applyQuaternion(Q), boru: V3.set(-k * 0.15, 0.1, -1).applyQuaternion(Q), sik, r: 0.004 });
+}
+
+export class Dosya {
+  /** tur: 'tam' | 'cizili' (adı çizilmiş, altına ad yazılmış) | 'yirtik'. ad: oyuncunun adı. dilekce: içinde dilekçe de var */
+  constructor(d, { tur = 'tam', ad = '', dilekce = false } = {}) {
+    this.d = d; this.tur = tur; const g = this.grup = new THREE.Group(); g.name = 'kis-plani'; this.acik = 1; const [en, boy] = KAP;
+    const kt = this.kt = tuval(512, 372), k = kt.getContext('2d'), r = rast(5); k.fillStyle = '#4a5f73'; k.fillRect(0, 0, 512, 372); for (let i = 0; i < 2600; i++) { k.fillStyle = r() < 0.5 ? 'rgba(20,30,42,.10)' : 'rgba(190,205,215,.07)'; k.fillRect(r() * 512, r() * 372, 1 + r() * 9, 1); } k.fillStyle = 'rgba(205,200,180,.28)'; for (const [x, y, a, b] of [[0, 0, 512, 4], [0, 368, 512, 4], [0, 0, 4, 372], [508, 0, 4, 372]]) k.fillRect(x, y, a, b);
+    const kd = this.kd = doku(kt), km = this.km = new THREE.MeshStandardMaterial({ map: kd, roughness: 0.82, side: THREE.DoubleSide }); km.name = 'dosya-karton'; km.defines = { ...km.defines, KARSIZ: 1 }; const lv = () => new THREE.BoxGeometry(en, 0.0014, boy); this.alt = ag(lv(), km); this.alt.position.y = -0.0024; g.add(this.alt);
+    // kapak: üst kenardan menteşeli; dışında beyaz etiket
+    const mn = this.kapak = new THREE.Group(); mn.position.set(0, 0.0006, -boy / 2); const ky = ag(lv().translate(0, 0, boy / 2), km); mn.add(ky); const et = tuval(512, 200), q = et.getContext('2d'); q.fillStyle = '#dedbd0'; q.fillRect(0, 0, 512, 200); q.strokeStyle = '#2a2c30'; q.lineWidth = 4; q.strokeRect(12, 12, 488, 176); q.fillStyle = '#1d1f22'; q.textAlign = 'center'; q.font = `700 66px ${BASKI}`; q.fillText('KIŞ PLANI', 256, 98); q.font = `400 34px ${BASKI}`; q.fillText('Karatay', 256, 154); this.ed = doku(et); const em = this.em = kagitMal('dosya-etiket'); em.color.set('#ffffff'); em.map = this.ed; const el = ag(new THREE.PlaneGeometry(0.105, 0.041).rotateX(-PI / 2), em); el.position.set(0, 0.0009, boy * 0.44); mn.add(el); g.add(mn);
+    const pm = this.pm = kagitMal('dosya-plan'); this.kagitM = kagitMal('dosya-kagit'); if (tur === 'yirtik') { this.parca = parcalar(pm, this.kagitM); const Y = [[-0.022, 0.0012, -0.014, 0.10], [0.026, 0.0020, -0.006, -0.16], [-0.012, 0.0028, 0.016, -0.07], [0.030, 0.0036, 0.018, 0.24]]; this.parca.forEach((p, i) => { p.position.x += Y[i][0]; p.position.y += Y[i][1]; p.position.z += Y[i][2]; p.rotation.y = Y[i][3]; g.add(p); }); } else { this.sayfa = ag(yaprak(...SAYFA), pm); g.add(this.sayfa); const z = ag(new THREE.BoxGeometry(0.0125, 0.0007, 0.0007), this.zm = new THREE.MeshStandardMaterial({ color: '#b9bcc0', metalness: 0.9, roughness: 0.35 })); z.position.set(-SAYFA[0] / 2 + 0.017, 0.0024, -SAYFA[1] / 2 + 0.012); z.rotation.y = 0.5; g.add(z); }
+    if (dilekce) { this.dm = kagitMal('dilekce'); this.dm.color.set('#ffffff'); this.dil = new THREE.Group(); this.dil.add(ag(yaprak(...DILEKCE, 1), this.dm)); this.dil.position.set(0.052, -0.00155, 0.005); this.dil.rotation.y = 0.05; this.dil.scale.y = 0.04; /* planın altında ezilmiş: alttan bir parmak taşar */ g.add(this.dil); }
+    d.isle?.(g); d.grup.add(g); this.kapakAci(1); this.hazir = this._ciz(tur === 'cizili' ? ad || 'Üç Yedi' : '', ad).catch(h => console.warn('kış planı:', h.message));
+  }
+  async _ciz(cizili, ad) { try { await document.fonts?.load?.(`600 40px ${DEFTER_YAZI}`); } catch { /* yazı tipi yoksa sistem yazısı */ } if (this.dm) { this.dt = doku(dilekceCiz(ad)); this.dm.map = this.dt; this.dm.needsUpdate = true; } const t = await planCiz(this.d, cizili); if (this.bitti) return; this.pt = doku(t); this.pm.map = this.pt; this.pm.color.set('#ffffff'); this.pm.needsUpdate = true; }
+  /** 0 kapalı, 1 açık (kapak arkaya yatar) */
+  kapakAci(v) { this.acik = v; this.kapak.rotation.x = -v * 2.82; return this; }
+  /** Sayfadaki yer (m) → dünya */
+  nokta(x, z, y = 0, o = V) { return this.grup.localToWorld(o.set(x, y, z)); }
+  tut(isci, o) { elde(isci, this.grup, KAP[0] / 2 + 0.004, { alt: 0.017, sik: 0.3, ...o }); /* parmaklar kartonun altında kalır, sayfadan çıkmaz */ return this; }
+  gor(v) { this.grup.visible = v; return this; }
+  boz() { this.bitti = true; this.grup.removeFromParent(); this.grup.traverse(o => o.geometry?.dispose()); for (const m of [this.km, this.em, this.pm, this.kagitM, this.zm, this.dm]) m?.dispose(); for (const t of [this.kd, this.ed, this.pt, this.dt]) if (t) { t.image.width = 0; t.dispose(); } }
+}

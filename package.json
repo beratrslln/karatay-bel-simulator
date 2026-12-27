@@ -1,0 +1,13 @@
+{
+  "name": "konya-ucus",
+  "version": "1.0.0",
+  "description": "Konya üzerinde jet uçuşu (Three.js)",
+  "type": "module",
+  "scripts": {
+    "start": "node sunucu.mjs",
+    "veri": "node araclar/veri-hazirla.mjs",
+    "liste": "node araclar/dosya-listesi.mjs",
+    "doseme": "node --max-old-space-size=6000 araclar/doseme-uret.mjs",
+    "test": "node --test \"test/*.test.js\""
+  }
+}

@@ -1,0 +1,9 @@
+// Canlı Karatay'ın doğuşu, gerçek nesneyle: kare yürür, ekran gece kipine açılır, çekilen sayfa donuk kalır. (Görev sınamaları Dogus'un sahtesiyle oynanır; kare içindeki hatayı bu dosya yakalar.)
+import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import { bizden, OYUN } from './ortam.js'; import { dunya } from './sahte.js';
+const F = () => new Proxy(function () {}, { get: (_, k) => k === Symbol.toPrimitive ? () => 0 : k === 'width' ? 40 : F(), set: () => true, apply: () => F() }), oku = async ad => { const b = fs.readFileSync(OYUN + 'veri/' + ad); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); };
+test('gerçek doğuş nesnesinin karesi yürür; ekran kazancı kadrajda, fotoğrafta ve ışıklar yanınca doğru yere gider', async () => {
+  globalThis.document = { createElement: () => ({ width: 1, height: 1, style: {}, getContext: () => F() }) };
+  const { Dogus } = await bizden('js/hikaye/alet/dogus.js'), THREE = await import('three'), N = [{ no: 0, x: 130, z: 170 }, { no: 1, x: 140, z: 180 }], poz = { x: 0, y: 0, z: 0, b0: 0, bas: 0 }, kur = async () => { const d = dunya(); d.al = oku; const D = new Dogus(d); await D.hazirla(N); assert.equal(D.hata, undefined); D.koy(new THREE.Matrix4()); return D; }, yuru = (D, n = 150) => { for (let i = 0; i < n; i++) D.her(1 / 30); return D.tel.mal.uniforms.parla.value; };
+  const D = await kur(); D.basla(poz); assert.ok(Math.abs(yuru(D) - 2.4) < 0.1, 'kadraj'); D.cek(N); assert.ok(yuru(D) > 4, 'fotoğraf'); D.basla(poz, { foto: true }); D.yak(N[0], '#7fe0b0'); assert.ok(Math.abs(yuru(D) - 2.6) < 0.1, 'ışık'); assert.equal(D.tel.dondu, true); D.hal = 'yaz'; D.yaz(0.5, true); yuru(D); D.boz();
+  const E = await kur(); E.basla(poz, { foto: true }); assert.ok(E.yedek); assert.ok(yuru(E) < 0.8, 'kayıttan dönüş'); E.yak(N[1], '#7fe0b0'); assert.ok(yuru(E) < 0.5); E.boz();
+});

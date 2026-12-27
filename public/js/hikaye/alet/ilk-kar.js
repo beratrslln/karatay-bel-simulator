@@ -1,0 +1,19 @@
+// İlk kar taneleri: birkaç yüz tane, kameranın baktığı yerde, sokak lambasının ve farın ışığında ağır ağır iner. Şehri karlamaz (o iş hava/kar.js'indir); yalnız "başladı" der.
+//   const k = new IlkKar(d, { n, kutu });  k.merkez.set(…);  k.pay(0…1);  k.adim(dt);  k.boz()      k.tek(x, y, z, boy, guc): adı olan tek tane
+import * as THREE from 'three'; import { TANE_ISIK, taneDuzen } from '../hava/kar.js';
+export class IlkKar {
+  constructor(d, { n = 420, kutu = [9, 6, 9], boy = 0.013, dus = 0.62, yel = [0.18, 0.06], tohum = 11 } = {}) {
+    let r = tohum; const z = () => (r = (r * 16807) % 2147483647) / 2147483647, t = new Float32Array(n * 4); for (let i = 0; i < 9; i++) z(); for (let i = 0; i < n; i++) t.set([z(), z(), z(), (i + 0.5) / n], i * 4); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('tohum', new THREE.BufferAttribute(t, 4)); this.d = d; this.merkez = new THREE.Vector3(); this.tekU = new THREE.Vector4(0, 0, 0, 0);
+    const u = this.u = { ...taneDuzen(), mrk: { value: this.merkez }, kutu: { value: new THREE.Vector3(...kutu) }, t: { value: 40 }, pay: { value: 0 }, olcek: { value: 900 }, boy: { value: boy }, dus: { value: dus }, yel: { value: new THREE.Vector2(...yel) }, yer: { value: -1e4 }, tane: { value: this.tekU }, tekG: { value: 0 }, parlak: { value: 1 } };
+    this.ag = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: u, vertexShader: `${TANE_ISIK}
+      uniform vec3 mrk, kutu; uniform float t, pay, olcek, boy, dus, yer, tekG, parlak; uniform vec2 yel; uniform vec4 tane; attribute vec4 tohum; varying vec4 vR; varying float vD;
+      void main() { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 1.0; vR = vec4(0.0); vD = tohum.x; bool tek = gl_VertexID == 0; if (!tek && tohum.w > pay || tek && tekG <= 0.0) return;
+        float h = 0.7 + 0.6 * tohum.y; vec3 p = tohum.xyz * kutu; p.xz += yel * t * h + vec2(sin(t * (0.8 + tohum.x) + tohum.z * 40.0), cos(t * (0.6 + tohum.z) + tohum.x * 40.0)) * 0.16; p.y -= t * dus * h; p = mod(p - mrk, kutu) - kutu * 0.5 + mrk; float b = boy * (0.55 + 0.9 * tohum.x * tohum.x), a = 1.0; if (tek) { p = tane.xyz; b = tane.w; a = tekG; } else { vec3 e = abs(p - mrk) / kutu * 2.0; a = 1.0 - smoothstep(0.7, 1.0, max(e.x, max(e.y, e.z))); a *= smoothstep(yer, yer + 0.12, p.y); }
+        vec4 m = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * m; float s = olcek * b / max(-m.z, 0.05), g = max(s, 1.7); gl_PointSize = min(g, 90.0); vec3 l = p - vec3(tepeD[8], tepeD[9], tepeD[10]); float d = dot(l, l); vec3 I = taneIsik(p) + vec3(1.0, 0.78, 0.5) * tepeD[11] * evren[3] * 2.4 / (d + 0.7); vR = vec4(min(I * 1.15 * parlak, vec3(1.5)), a * min(1.0, s * s / (g * g) * 1.25) * smoothstep(0.1, 0.3, -m.z)); }`,
+      fragmentShader: 'varying vec4 vR; varying float vD; void main() { vec2 q = gl_PointCoord - 0.5; float d = length(q) * 2.0, k = 0.5 + 0.5 * cos(atan(q.y, q.x) * 6.0 + vD * 9.0), a = (1.0 - smoothstep(0.12, 1.0, d + 0.22 * k * d)); a *= a; if (a < 0.01) discard; gl_FragColor = vec4(vR.rgb, vR.a * a);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n }' })); this.ag.frustumCulled = false; this.ag.renderOrder = 19; this.ag.name = 'ilk-kar'; (d.ekle ? d.ekle(this.ag) : d.grup.add(this.ag));
+  }
+  pay(v) { this.u.pay.value = v; this.ag.visible = v > 0 || this.u.tekG.value > 0; return this; }
+  tek(x, y, z, boy = 0.006, guc = 1) { this.tekU.set(x, y, z, boy); this.u.tekG.value = guc; this.ag.visible = true; return this; }
+  adim(dt) { this.u.t.value += dt; const k = this.d.kam; if (k) this.u.olcek.value = (this.d.boy ? this.d.boy() : innerHeight) / (2 * Math.tan(k.fov * Math.PI / 360)); }
+  boz() { this.ag.removeFromParent(); this.ag.geometry.dispose(); this.ag.material.dispose(); }
+}
