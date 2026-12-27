@@ -1,4 +1,4 @@
-// Oyunu yayınlar. Güncelleme: node araclar/yayinla.mjs "ne değişti" · yalnız depoya: --yalniz-gonder · Azure'u ilk kez kurmak: --kur
+// Oyunu yayınlar. Güncelleme: node araclar/yayinla.mjs "ne değişti" · yalnız depoya: --yalniz-gonder · Azure'u ilk kez kurmak: --kur · bu ayki ücretsiz hak: --kota (sınıra yaklaşınca oyunu durdurur) · yeniden açmak: --ac
 import { spawnSync } from 'node:child_process'; import { mkdtempSync, readFileSync, rmSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url';
 const KOK = fileURLToPath(new URL('..', import.meta.url)), DEPO = 'beratrslln/karatay-bel-simulator', IMAJ = 'ghcr.io/' + DEPO;
 const GRUP = 'konya-simulasyon', ORTAM = 'konya-ortam', UYG = 'konya-simulasyon', BOLGE = 'austriaeast';   // öğrenci aboneliğinin izin verdiği bölgelerden
@@ -50,7 +50,20 @@ async function canliBak(surum) {
   dur(`canlı sürüm ${canli}, beklenen ${surum}: https://${alan}`);
 }
 
+// Ücretsiz hak ayda 180.000 vCPU-sn: çeyrek işlemciyle 200 saat. Çıkış hakkı 100 GB ve abonelikteki öbür uygulamayla ortaktır.
+// Ölçüm en çok bir saat geriden gelir ve yukarı yuvarlanır (açık görülen her 5 dakika tam sayılır).
+const SAAT_SINIR = 165, GB_SINIR = 50;
+function kota() {
+  const kimlik = az(`containerapp show -g ${GRUP} -n ${UYG} --query id`), b = new Date(), bas = new Date(Date.UTC(b.getUTCFullYear(), b.getUTCMonth(), 1)).toISOString().slice(0, 19) + 'Z', son = b.toISOString().slice(0, 19) + 'Z';
+  const olc = (ad, tur, ara) => (az(`monitor metrics list --resource ${kimlik} --metric ${ad} --aggregation ${tur} --interval ${ara} --start-time ${bas} --end-time ${son} --query "value[0].timeseries[0].data[].${tur.toLowerCase()}"`) || '').split(/\s+/).map(Number).filter(v => v > 0);
+  const saat = olc('Replicas', 'Maximum', 'PT5M').reduce((t, v) => t + v, 0) / 12, gb = olc('TxBytes', 'Total', 'PT1H').reduce((t, v) => t + v, 0) / 1e9;
+  console.log(`Bu ay: ${saat.toFixed(1)} / 200 saat açık, ${gb.toFixed(2)} / 100 GB çıkış`); if (saat < SAAT_SINIR && gb < GB_SINIR) return true;
+  az(`rest --method post --url https://management.azure.com${kimlik}/stop?api-version=2024-03-01`); console.log('SINIRA YAKLAŞILDI: canlı oyun durduruldu. Ay başında: node araclar/yayinla.mjs --ac'); return false;
+}
+
 const arg = process.argv.slice(2), KUR = arg.includes('--kur'), YALNIZ = arg.includes('--yalniz-gonder'), ileti = arg.filter(a => !a.startsWith('--')).join(' ').trim();
+if (arg.includes('--kota')) { kota(); process.exit(0); }
+if (arg.includes('--ac')) { if (kota()) az(`rest --method post --url https://management.azure.com${az(`containerapp show -g ${GRUP} -n ${UYG} --query id`)}/start?api-version=2024-03-01`); process.exit(0); }
 if (!KUR && !ileti) dur('ne değiştiğini yaz: node araclar/yayinla.mjs "ne değişti"');
 if (git('branch', '--show-current') !== 'main') dur('dal main değil');
 let surum;
@@ -73,6 +86,6 @@ if (KUR) {
   az(`containerapp create -g ${GRUP} -n ${UYG} --environment ${ORTAM} --image ${IMAJ}:${etiket} --ingress external --target-port 8080 --cpu 0.25 --memory 0.5Gi --min-replicas 0 --max-replicas 1 --env-vars YAYIN=deneme`);
 } else {
   if (az(`containerapp show -g ${GRUP} -n ${UYG} --query name`, true) === null) dur('depoya gönderildi ama Azure kurulu değil ya da az girişi kapalı. İlk kurulum: node araclar/yayinla.mjs --kur');
-  await imajBekle(etiket); az(`containerapp update -g ${GRUP} -n ${UYG} --image ${IMAJ}:${etiket}`);
+  if (!kota()) dur('ücretsiz hak bitmek üzere, canlıya geçilmedi'); await imajBekle(etiket); az(`containerapp update -g ${GRUP} -n ${UYG} --image ${IMAJ}:${etiket}`);
 }
 await canliBak(surum);

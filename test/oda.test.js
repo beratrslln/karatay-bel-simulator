@@ -187,3 +187,9 @@ test('paket: araba kullanan ve tramvaydaki oyuncu; bozuk binek geri çevrilir', 
   const s = await ac(t), a = await s.istemci(), b = await s.istemci(), o = await a.kur(); await b.gir(o.kod); const al = async y => { a.yolla(durumYaz(durum(1, { yaya: y }))); return (await b.al('durum')).liste[0].d; };
   assert.equal((await al({ ...Y, binek: A })).yaya.binek.b, 2); assert.equal((await al(Y)).yaya.binek, null); assert.equal((await al({ ...Y, binek: T })).yaya.binek.no, 11); assert.equal((await al(null)).yaya, null);
 });
+
+test('açık unutulan sekme odadan çıkar, gezen oyuncu kalır', async t => {
+  const { istemci } = await ac(t, { sessiz: 240, dalgin: 600 }); const a = await istemci(), o = await a.kur(), b = await istemci(), m = await b.gir(o.kod); let x = 0;
+  const z = setInterval(() => { a.yolla(durumYaz(durum(x += 5))); if (b.ws.readyState === 1) b.yolla(durumYaz(durum(40))); }, 60); t.after(() => clearInterval(z));
+  assert.equal(await Promise.race([b.kapandi, bekle(2500)]), 4000); assert.equal((await a.al('gitti')).no, m.no); await bekle(800); assert.equal(a.ws.readyState, 1, 'gezen oyuncu da atıldı');
+});

@@ -187,6 +187,8 @@ Tek komut: gizli bilgi taraması yapar, commit ve push eder, GitHub Actions'ın 
 
 Azure ilk kez şöyle kurulur: `az provider register --namespace Microsoft.App --wait`, ilk imaj paketi GitHub'da herkese açık yapılır (geri alınamaz), sonra `node araclar/yayinla.mjs --kur`. Bu, `konya-simulasyon` kaynak grubunu açar: en çok 1 kopya (odalar bellektedir), boşta 0 kopya, günlük kaydı yok. `YAYIN=deneme` iken arama motorlarına `noindex` denir.
 
+Ücretsiz hak ayda yaklaşık 200 saat açık kalma ve 100 GB çıkıştır (çıkış hakkı abonelikteki öbür uygulamayla ortak); aşılırsa krediden düşer. `node araclar/yayinla.mjs --kota` bu ayki kullanımı yazar, 165 saatte ya da 50 GB'ta canlı oyunu durdurur; `--ac` yeniden açar. Her güncelleme de önce buna bakar. Azure bu sınırda kendiliğinden durmaz. Odada 15 dakika yerinden kıpırdamayan oyuncu çıkarılır, unutulan sekme süreyi tüketmez.
+
 ## Yayın öncesi (Play Store)
 
 Yalnız ticari kullanıma ve değiştirmeye izin veren lisanslı dosya eklenir (CC0, CC BY, MIT, ISC, Apache-2.0, ODbL). Model, ses, harita ve kod bu kurala uyar; adları oyundaki "Kaynaklar" penceresindedir. Haritadan türetilen veri (`public/veri`) isteyene ODbL ile verilmek zorundadır.

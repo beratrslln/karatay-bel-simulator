@@ -1,7 +1,7 @@
 // Oda sunucusu: bağımlılıksız WebSocket (RFC 6455) ve bellekteki odalar. Kullanım: odaKur(httpSunucu)
 import { createHash, randomBytes, randomInt } from 'node:crypto';
 import { STATUS_CODES } from 'node:http';
-import { SURUM, KISI, RENKLER, DURUM_BOY, durumBoyu, paketYaz } from './public/js/oda-paket.js';
+import { SURUM, KISI, RENKLER, DURUM_BOY, durumBoyu, durumOku, paketYaz } from './public/js/oda-paket.js';
 
 const HARF = 'ABCDEFGHJKLMNPRSTUVYZ';               // I, O, Q, W, X yok: karışmasın, söylemesi kolay olsun
 const YAVAS = 256 * 1024, TIKALI = 1024 * 1024;     // bu kadar bayt birikince durum atlanır / bağlantı kesilir
@@ -97,7 +97,7 @@ class Baglanti {
   }
 }
 
-export function odaKur(sunucu, { yol = '/oda', yayin = 25, sessiz = 15000, sakla = 90000, bosSakla = 300000, enCokBag = 200, enCokOda = 200, enCokIleti = 4096, durumSn = 60, denetimSn = 30, isaretSn = 60 } = {}) {
+export function odaKur(sunucu, { yol = '/oda', yayin = 25, sessiz = 15000, sakla = 90000, dalgin = 900000, bosSakla = 300000, enCokBag = 200, enCokOda = 200, enCokIleti = 4096, durumSn = 60, denetimSn = 30, isaretSn = 60 } = {}) {
   const odalar = new Map(), baglar = new Set(), simdi = () => Math.round(performance.now());   // sunucu saati: açılıştan beri ms
   const yolla = (b, o) => b.yaz(jsonCerceve(o)), hata = (b, kod, metin = METIN[kod]) => yolla(b, { t: 'hata', kod, metin });
   const herkese = (oda, o, haric) => { const c = jsonCerceve(o); for (const x of oda.oyuncular.values()) if (x !== haric) x.bag?.yaz(c); };
@@ -106,7 +106,7 @@ export function odaKur(sunucu, { yol = '/oda', yayin = 25, sessiz = 15000, sakla
   const yeniKod = () => { let k; do { k = ''; for (let i = 0; i < 4; i++) k += HARF[randomInt(HARF.length)]; } while (odalar.has(k)); return k; };
   const yeniOyuncu = (oda, m) => {
     let no = 1; while (oda.oyuncular.has(no)) no++;
-    const u = new Uint8Array(DURUM_BOY), o = { no, ad: adDuzelt(m.ad), renk: renkDuzelt(m.renk), anahtar: '', onceki: '', bag: null, sure: null, yer: u, tampon: null, yeni: false, tumu: true };
+    const u = new Uint8Array(DURUM_BOY), o = { no, ad: adDuzelt(m.ad), renk: renkDuzelt(m.renk), anahtar: '', onceki: '', bag: null, sure: null, yer: u, tampon: null, yeni: false, tumu: true, yurAn: performance.now(), bakAn: 0, x: 0, z: 0 };
     oda.oyuncular.set(no, o); return o;
   };
   // Her girişte yeni anahtar verilir; öncekisi ancak oyuncu yenisini aldıktan (ilk iletisinden) sonra geçersiz olur.
@@ -131,6 +131,7 @@ export function odaKur(sunucu, { yol = '/oda', yayin = 25, sessiz = 15000, sakla
     b.hak = Math.min(3 * durumSn, b.hak + (b.son - b.hakAn) * durumSn / 1000); b.hakAn = b.son; if (b.hak < 1) return; b.hak--;
     const o = b.oyuncu; if (!o || !v.length || durumBoyu(new DataView(v.buffer, v.byteOffset, v.length)) !== v.length) return;
     if (o.tampon?.length !== v.length) o.tampon = o.yer.subarray(0, v.length); o.tampon.set(v); o.yeni = true; planla(b.oda);
+    if (b.son - o.bakAn > Math.min(1000, dalgin / 4)) { o.bakAn = b.son; const q = durumOku(new DataView(v.buffer, v.byteOffset, v.length)).d, k = q.yaya || q.jet; if (k && Math.hypot(k.x - o.x, k.z - o.z) > 1) { o.x = k.x; o.z = k.z; o.yurAn = b.son; } }
   };
   const denetim = (b, s) => {
     const isaret = s.startsWith('{"t":"isaret"'); if (isaret ? ++b.nIsaret > isaretSn : ++b.nDenetim > denetimSn) return;   // sayacı ayrı
@@ -181,7 +182,7 @@ export function odaKur(sunucu, { yol = '/oda', yayin = 25, sessiz = 15000, sakla
   };
   const yokla = setInterval(() => {
     const t = performance.now(), ping = cerceve(9, Buffer.alloc(0));
-    for (const b of baglar) { if (b.bitti) continue; if (!b.oyuncu && t - b.acilis > 30000) { b.kapat(1008); continue; }   /* odaya girmeyen bağ yer tutmaz */ if (b.pingAn) { if (t - b.pingAn >= sessiz / 2) b.kes(); } else if (t - b.son >= sessiz / 2) { b.pingAn = t; b.yaz(ping); } }
+    for (const b of baglar) { if (b.bitti) continue; if (!b.oyuncu && t - b.acilis > 30000) { b.kapat(1008); continue; }   /* odaya girmeyen bağ yer tutmaz */ if (b.oyuncu && t - b.oyuncu.yurAn > dalgin) { ayril(b.oda, b.oyuncu); b.kapat(4000); continue; }   /* açık unutulan sekme odayı ve sunucuyu uyanık tutmaz */ if (b.pingAn) { if (t - b.pingAn >= sessiz / 2) b.kes(); } else if (t - b.son >= sessiz / 2) { b.pingAn = t; b.yaz(ping); } }
   }, sessiz / 6); yokla.unref();
 
   const yukselt = (istek, soket, bas) => {
