@@ -1,12 +1,12 @@
 /* Konya Simülasyonu: internetsiz açılış (service worker).
    Bağlantı varken dosyalar hep sunucudan gelir, güncelleme hemen görünür. Bağlantı yokken son alınan kopyayla açılır.
    Kopya her açılıştan sonra topluca yenilenir; biri bile alınamazsa eskisi kalır, eski ve yeni dosyalar karışmaz.
-   Araba modelleri, fizik ve ses kayıtları büyüktür: açılışta indirilmez, ilk kullanıldıklarında kopyaya eklenir.
+   Araba ve insan modelleri, fizik ve ses kayıtları büyüktür: açılışta indirilmez, ilk kullanıldıklarında kopyaya eklenir.
    Dosya listesi dosyalar.js içindedir, "npm run liste" üretir. */
 'use strict';
 importScripts('dosyalar.js');
 const DEPO = 'konya-dosyalar-v1', ARA = 'konya-dosyalar-ara', BEKLE = 4000, LISTE = new Set(self.DOSYALAR), KOK = new URL('./', self.location.href).pathname;
-const AGIR = /^(model|ses|vendor\/rapier)\//;
+const AGIR = /^(model|ses|vendor\/rapier)\/|^veri\/sivil\.bin$/;
 let kopuk = false, suren = null; // kopuk: sayfa kopyadan açıldı, öteki dosyalar da kopyadan gelsin
 async function esitle() {
   const depo = await caches.open(DEPO); await caches.delete(ARA); const ara = await caches.open(ARA), sira = [...LISTE, 'dosyalar.js'], yeni = [];

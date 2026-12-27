@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node sunucu.mjs",
     "veri": "node araclar/veri-hazirla.mjs",
+    "kaldirim": "node araclar/kaldirim-uret.mjs",
     "liste": "node araclar/dosya-listesi.mjs",
     "doseme": "node --max-old-space-size=6000 araclar/doseme-uret.mjs",
     "test": "node --test \"test/*.test.js\""

@@ -1,5 +1,5 @@
 // "npm run liste" üretir, elle değiştirme.
-self.SURUM = '6e271061f4d8';
+self.SURUM = 'eb21be0a2b7d';
 self.DOSYALAR = [
  "./",
  "arayuz.css",
@@ -30,6 +30,7 @@ self.DOSYALAR = [
  "js/earcut.js",
  "js/ekran.js",
  "js/eleme.js",
+ "js/gezinti.js",
  "js/gok.js",
  "js/gorev.js",
  "js/goruntu.js",
@@ -266,6 +267,7 @@ self.DOSYALAR = [
  "js/hikaye/yuzey/su-alani.js",
  "js/hikaye/yuzey/su-ortu.js",
  "js/hikaye/yuzey/yol-kot.js",
+ "js/hiz.js",
  "js/insan.js",
  "js/isiklar.js",
  "js/izgara.js",
@@ -301,6 +303,10 @@ self.DOSYALAR = [
  "js/ses.js",
  "js/sikistir.js",
  "js/simgeler.js",
+ "js/sivil-davranis.js",
+ "js/sivil-golge.js",
+ "js/sivil-isci.js",
+ "js/sivil.js",
  "js/trafik.js",
  "js/tram-ic.js",
  "js/tram-oyun.js",
@@ -460,11 +466,13 @@ self.DOSYALAR = [
  "veri/bina.bin",
  "veri/cami.json",
  "veri/doseme.bin",
+ "veri/kaldirim.bin",
  "veri/mezar.json",
  "veri/otobus.bin",
  "veri/parsel.bin",
  "veri/pist.json",
  "veri/ray.bin",
+ "veri/sivil.bin",
  "veri/yol.bin",
  "veri/yol_uzak.bin",
  "veri/zemin_merkez.jpg",

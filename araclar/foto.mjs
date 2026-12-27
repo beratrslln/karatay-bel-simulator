@@ -53,6 +53,8 @@ try {
   };
   if (a.takil) { await g('Debugger.enable'); setTimeout(() => g('Debugger.pause'), Number(a.takil) * 1000).unref(); }
   await g('Runtime.enable'); await g('Page.enable'); if (a.gunluk) await g('Log.enable'); await g('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: a.mobil === '1' }); if (a.mobil === '1') await g('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+  const sesler = new Set(); if (a.sesyuk) { const eski = ws.onmessage; ws.onmessage = e => { const m = JSON.parse(e.data); if (m.method === 'WebAudio.contextCreated') sesler.add(m.params.context.contextId); eski(e); }; await g('WebAudio.enable'); }
+  if (+a.yavas > 1) await g('Emulation.setCPUThrottlingRate', { rate: +a.yavas });
   if (a.on) await g('Page.addScriptToEvaluateOnNewDocument', { source: readFileSync(a.on, 'utf8') });
   const adres = a.adres || `http://localhost:5190/inceleme.html?yapi=${a.yapi}&saat=${a.saat || 10}&taban=${a.taban || 0}`;
   await g('Page.navigate', { url: adres });
@@ -68,7 +70,9 @@ try {
     const by = kodlar[i].match(/^boyut:(\d+)x(\d+)$/); if (by) { await g('Emulation.setDeviceMetricsOverride', { width: +by[1], height: +by[2], deviceScaleFactor: 1, mobile: a.mobil === '1' }); await bekle(700); kodlar[i] = '1'; }
     if (kodlar[i] === 'yenile') { await calistir('window.__hazir = null'); await g('Page.reload'); for (let n = 0; n < 500; n++) { await bekle(200); if (await calistir('window.__hazir')) break; } kodlar[i] = "'yenilendi '+window.__hazir"; }
     const dk = kodlar[i].match(/^dokun:([\d.]+),([\d.]+)$/), nok = dk && [{ x: +dk[1], y: +dk[2] }]; if (dk) { await g('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: nok }); await g('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await bekle(900); }
+    const sesOlc = []; let sesZ = null; if (a.sesyuk) sesZ = setInterval(async () => { for (const id of sesler) { const r = (await g('WebAudio.getRealtimeData', { contextId: id })).result?.realtimeData; if (r) sesOlc.push(r); } }, 500);
     const d = dk ? 'dokunuldu' : await calistir(kodlar[i]); if (iz) await iz();
+    if (sesZ) { clearInterval(sesZ); const y = sesOlc.map(r => r.renderCapacity).sort((p, q) => p - q); if (y.length) console.log(`ses yükü: ortanca %${(y[y.length >> 1] * 100).toFixed(1)} en çok %${(y.at(-1) * 100).toFixed(1)} aralık ${(sesOlc.at(-1).callbackIntervalMean * 1000).toFixed(1)} ms ±${(Math.sqrt(sesOlc.at(-1).callbackIntervalVariance) * 1000).toFixed(1)}`); }
     if (pr) { const p = (await g('Profiler.stop')).result.profile; if (a.profilYaz) writeFileSync(a.profilYaz, JSON.stringify(p)); const T = new Map(), S = new Map(p.nodes.map(n => [n.id, n])); const top = p.samples.length; for (const n of p.samples) { const f = S.get(n).callFrame, k = `${f.functionName || '(adsız)'} ${f.url.split('/').pop()}:${f.lineNumber + 1}`; T.set(k, (T.get(k) || 0) + 1); } console.log('işlemci payı:\n' + [...T].sort((x, y) => y[1] - x[1]).slice(0, 22).map(([k, v]) => `  ${(v / top * 100).toFixed(1)}%  ${k}`).join('\n')); } if (a.js) console.log('js', i + 1, '->', typeof d === 'object' ? JSON.stringify(d) : d);
     await bekle(Number(a.bekle || 120));
     let r; for (let n = 0; n < 40 && !(r = await g('Page.captureScreenshot', { format: 'jpeg', quality: +a.jpg || 86 })).result?.data; n++) await bekle(250); const yol = join(a.cikti, `${a.ad || a.yapi || 'sayfa'}_${i + 1}.jpg`);

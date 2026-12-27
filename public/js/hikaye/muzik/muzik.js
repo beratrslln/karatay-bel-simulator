@@ -37,8 +37,8 @@ class Calan {
 
 export class Muzik {
   /** k: AudioContext, cikis: bağlanacağı düğüm. yanki verilmezse müzik kendi yankısını (taş avlu) kurar; filmdeki sessizlik ancak böyle gerçekten sessizdir, dışarıdan verilen yankının kuyruğu kesilemez. isci: false → Worker kullanma */
-  constructor({ k, cikis, yanki = null, isci = true }) {
-    this.k = k; this.isci = isci; this.L = []; this.g = 0; this.D = new Map(); this.tutulan = new Map(); this.bek = new Map(); this.say = {}; this.f = null; this.calinan = this.eksik = 0; this.enUzunDilim = 0; this.gecPay = 0; this.korunan = []; this.ger = {}; this.N = {}; this.Cz = {}; this.im = {}; this.cozum = new WeakMap(); this.ertelenen = null;
+  constructor({ k, cikis, yanki = null, isci = true, hafif = false }) {
+    this.hafif = hafif; /* telefon: yankı 1 saniyede söner, notalar daha erken dizilir */ this.k = k; this.isci = isci; this.L = []; this.g = 0; this.D = new Map(); this.tutulan = new Map(); this.bek = new Map(); this.say = {}; this.f = null; this.calinan = this.eksik = 0; this.enUzunDilim = 0; this.gecPay = 0; this.korunan = []; this.ger = {}; this.N = {}; this.Cz = {}; this.im = {}; this.cozum = new WeakMap(); this.ertelenen = null;
     const kz = v => { const g = k.createGain(); g.gain.value = v; return g; }; this.ana = kz(0.5); this.kapi = kz(1); const t = k.createWaveShaper(); t.curve = Float32Array.from({ length: 4097 }, (_, i) => tavan(i / 1024 - 2)); this.kisK = kz(1); this.kapi.connect(this.kisK); this.kisK.connect(this.ana); this.ana.connect(t); this.son = kz(1); t.connect(this.son); this.son.connect(cikis || k.destination); this.yGir = kz(1); if (yanki) this.yGir.connect(yanki); this.disYanki = yanki;
   }
   /** Müziğin genel düzeyi (ayarlardaki sürgü) */
@@ -66,7 +66,7 @@ export class Muzik {
     const p = PARCA[ad]; if (!p.dongu) this.N[ad] = p.adim ? await calis(p.adim()) : p.tur(0, this.Cz[ad]); this.vg ||= vurguGereken(); const L = this.ger[ad] ||= [...new Set([...await calis(gerekenAdim(ad, this.N[ad])), ...this.vg])]; if (yk) { await this._yankiKur(await calis(avlu({ hz: this.k.sampleRate }))); t0 = performance.now(); } for (const a of L) { if (this.D.has(a)) continue; const x = await calis(ORNEK[a].uret()); this._koy(a, sikistir(x)); }
   }
   /** Yankı birer saniyelik parçalarla kurulur: Chrome 3 saniyelik yankıyı tek seferde 17–27 ms'de hazırlıyor, o karede oyun takılırdı. Gecikmeler tam saniye olduğundan parçalar örneği örneğine birleşir */
-  async _yankiKur(X) { if (this.konv) return; const k = this.k, hz = k.sampleRate, L = X[0].length, d = k.createGain(); this.konv = []; d.gain.value = 0.9; d.connect(this.kapi); for (let i = 0; i * hz < L; i++) { if (i) await bosta(); const n = min(hz, L - i * hz), b = k.createBuffer(2, n, hz); X.forEach((x, j) => b.copyToChannel(x.subarray(i * hz, i * hz + n), j)); const c = k.createConvolver(); c.normalize = false; c.buffer = b; if (i) { const g = k.createDelay(i + 1); g.delayTime.value = i; this.yGir.connect(g); g.connect(c); } else this.yGir.connect(c); c.connect(d); this.konv.push(c); } }
+  async _yankiKur(X) { if (this.konv) return; const k = this.k, hz = k.sampleRate; if (this.hafif && X[0].length > hz) X = X.map(x => { const y = x.slice(0, hz), n = Math.round(hz * 0.35); for (let i = 0; i < n; i++) y[hz - n + i] *= 0.5 + 0.5 * Math.cos(Math.PI * i / n); return y; }); const L = X[0].length, d = k.createGain(); this.konv = []; d.gain.value = 0.9; d.connect(this.kapi); for (let i = 0; i * hz < L; i++) { if (i) await bosta(); const n = min(hz, L - i * hz), b = k.createBuffer(2, n, hz); X.forEach((x, j) => b.copyToChannel(x.subarray(i * hz, i * hz + n), j)); const c = k.createConvolver(); c.normalize = false; c.buffer = b; if (i) { const g = k.createDelay(i + 1); g.delayTime.value = i; this.yGir.connect(g); g.connect(c); } else this.yGir.connect(c); c.connect(d); this.konv.push(c); } }
   _koy(a, x) { this.D.set(a, { x, b: null }); this._yerAc(); }
   _tampon(a) { const o = this.D.get(a); if (!o) return null; if (!o.b) { const b = o.b = this.k.createBuffer(1, o.x.length, ORNEK[a].hz), y = b.getChannelData(0); for (let i = 0; i < y.length; i++) y[i] = o.x[i] / 32767; o.x = null; this._yerAc(); return b; } return o.b; }
   /** Açılmış örneği yeniden 16 bite indirir (gidiş dönüş kayıpsızdır); çalmakta olan kaynak kendi tamponunu tutar */
@@ -123,7 +123,7 @@ export class Muzik {
   _sus(sn) { this.no = (this.no || 0) + 1; this.istek = null; for (const c of this.L) if (!c.sonen) c.sondur(sn); this.f = null; this.simdiki = null; this.v = null; this._kapiAc(this.k.currentTime + sn); this._kisAc(); }
   /** Kendi saati: 90 ms'de bir önündeki notaları dizer; film() 0,3 sn çağrılmazsa filmi susturur */
   _bak() {
-    clearTimeout(this.z); if (!this.L.length) return; const an = this.k.currentTime; this.gecPay = globalThis.document?.hidden ? 1.2 : 0; if (this.f?.c && an - this.f.an > max(0.3, min(1.3, this.f.ara * 2.2))) { this.f.c.sondur(this.f.bit ? 1.4 : 0.05); this._kapiAc(an + 0.06); this._kisAc(); this.f.c = null; }
+    clearTimeout(this.z); if (!this.L.length) return; const an = this.k.currentTime; this.gecPay = globalThis.document?.hidden ? 1.2 : this.hafif ? 0.5 : 0; if (this.f?.c && an - this.f.an > max(0.3, min(1.3, this.f.ara * 2.2))) { this.f.c.sondur(this.f.bit ? 1.4 : 0.05); this._kapiAc(an + 0.06); this._kisAc(); this.f.c = null; }
     for (const c of this.L) if (c === this.simdiki || c.p.tur && c !== this.f?.c && !c.sonen) c.isle(an); if (this.simdiki?.bitti) { this.simdiki.topla(); this.simdiki = null; } this.z = setTimeout(() => this._bak(), 90);
   }
 }

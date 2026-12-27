@@ -81,6 +81,8 @@ Oyun duraklayınca görüntü ekranda kalır ama yeniden çizilmez; menünün ar
 | `js/zemin.js`, `yuzey.js`, `yuzey-isci.js` | Arazi; kaldırım, avlu, otopark, çim ve toprak yüzeyler |
 | `js/sehir.js`, `sehir-isci.js`, `uzakyol.js`, `altgecit.js` | Binalar, yollar, köprüler, alt geçitler, çevre yolları |
 | `js/kume.js`, `eleme.js`, `kalabalik.js` | Görünmeyeni çizmeme: üçgenler yerine ve yönüne göre kümelenir; görüş dışında, arkası dönük ya da bina arkasında kalan küme çizilmez. Meydandaki kişiler tek tek elenir |
+| `js/sivil.js`, `sivil-isci.js`, `sivil-davranis.js`, `sivil-golge.js`, `veri/sivil.bin` | Şehrin insanları: kışlık ve ılık giyimli 16 kişi, duruşları, yürüyüşleri ve yerdeki gölgeleri. Hepsi oyunun kendi üretimidir. Dosya işçide açılır, ekran kartına parça parça gider; gelene dek `insan.js` içindeki sade kişiler görünür |
+| `js/gezinti.js`, `veri/kaldirim.bin` | Meydanda ve çarşının kaldırımlarında yürüme: yalnız, ikili ve üçlü gezerler; birbirine, duvara ve arabaya girmezler. Yol verisi (`veri/yol.bin`) değişince `npm run kaldirim`, ardından `npm run liste` çalıştırılır |
 | `js/cephe.js`, `cephe-katman.js`, `cephe-isci.js` | Bina cepheleri (pencere, balkon, dükkân, çatı) |
 | `js/agac.js`, `mezar.js` | Ağaçlar, mezarlıklar |
 | `js/gok.js`, `bulut.js`, `atmosfer.js`, `goruntu.js` | Gökyüzü, bulut, ışık, sis, gölge ve görüntü işleme |

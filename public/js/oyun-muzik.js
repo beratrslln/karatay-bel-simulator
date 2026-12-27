@@ -13,7 +13,7 @@ export class OyunMuzik {
   /** Tek müzik örneği. Çıkışı ikiye ayrılır: düz yol ve arabanın hoparlörü (pes ve tiz ucu kesik, ortası hafif önde) */
   _kur(M) {
     const k = this.ses.k; if (this.m || !k || !M) return this.m; const kz = v => { const g = k.createGain(); g.gain.value = v; return g; }, sz = (type, f, Q, g = 0) => { const s = k.createBiquadFilter(); s.type = type; s.frequency.value = f; s.Q.value = Q; if (g) s.gain.value = g; return s; }, son = this.ses.muzKz;
-    const gir = kz(1), h = [sz('highpass', 130, 0.7), sz('peaking', 1500, 0.8, 3), sz('lowpass', 6800, 0.7)]; this.duz = kz(1); this.rad = kz(0); gir.connect(this.duz); this.duz.connect(son); gir.connect(h[0]); h[0].connect(h[1]); h[1].connect(h[2]); h[2].connect(this.rad); this.rad.connect(son); return this.m = new M({ k, cikis: gir });
+    const gir = kz(1), h = [sz('highpass', 130, 0.7), sz('peaking', 1500, 0.8, 3), sz('lowpass', 6800, 0.7)]; this.duz = kz(1); this.rad = kz(0); gir.connect(this.duz); this.duz.connect(son); gir.connect(h[0]); h[0].connect(h[1]); h[1].connect(h[2]); h[2].connect(this.rad); this.rad.connect(son); return this.m = new M({ k, cikis: gir, hafif: !!this.ses.hafif });
   }
   /** Çalıcıyı verir, daha kurulmadıysa kurar. Ses açılmadıysa null: ara sahne müziği beklemeden açılır */
   async al() { if (!this.ses.k) return null; this.Z ||= await this.yukle(); return this._kur(this.Z.Muzik); }
