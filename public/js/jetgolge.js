@@ -3,9 +3,9 @@
 import * as THREE from 'three';
 const N = 14, C = new THREE.Vector3(), SAG = new THREE.Vector3(), UST = new THREE.Vector3(), P = new THREE.Vector3(), M = new THREE.Matrix4(), RENK = new THREE.Color();
 export class JetGolge {
-  constructor(sahne, zemin, boy = 512, yaricap = 11, pay = 0.42) {
+  constructor(sahne, zemin, boy = 512, yaricap = 11, pay = 0.42, goz = N) {
     this.zemin = zemin; this.yaricap = yaricap; this.pay = pay; this.rt = new THREE.WebGLRenderTarget(boy, boy, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter }); this.kam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 400); this.kam.matrixAutoUpdate = false; this.sahne = new THREE.Scene(); this.sahne.matrixWorldAutoUpdate = false; this.es = new Map(); this.siluet = new THREE.MeshBasicMaterial({ color: '#fff', side: THREE.DoubleSide, fog: false, depthTest: false });
-    const g = new THREE.PlaneGeometry(2, 2, N, N); this.uv = g.attributes.uv; const m = this.ag = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, uniforms: { t: { value: this.rt.texture }, koyu: { value: 0 }, yum: { value: 0 } },
+    const g = new THREE.PlaneGeometry(2, 2, goz, goz); this.uv = g.attributes.uv; const m = this.ag = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, uniforms: { t: { value: this.rt.texture }, koyu: { value: 0 }, yum: { value: 0 } },
       vertexShader: 'varying vec2 vU; void main() { vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'varying vec2 vU; uniform sampler2D t; uniform float koyu, yum; void main() { float a = texture2D(t, vU, yum).r * koyu; if (a < 0.004) discard; gl_FragColor = vec4(0.012, 0.018, 0.035, a); }' }));
     m.frustumCulled = false; m.renderOrder = 7; m.visible = false; sahne.add(m);
   }

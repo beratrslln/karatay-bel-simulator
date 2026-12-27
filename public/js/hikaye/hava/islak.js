@@ -40,7 +40,7 @@ const TANIM = /* glsl */`
 
 /** Malzemeye ıslaklığı ekler; bir kez derlenir, islakD[0] sıfırken hiçbir şeyi değiştirmez */
 export function islakMalzeme(m, arazi = false) {
-  if (m.userData.islak) return m; m.userData.islak = true; const eski = m.onBeforeCompile, anahtar = m.customProgramCacheKey?.bind(m);
+  if (m.nemli) { m.uniforms.islakD.value = islakD; return m; } /* hafif düzeylerin yolu (hafif-dunya.js) */ if (m.userData.islak) return m; m.userData.islak = true; const eski = m.onBeforeCompile, anahtar = m.customProgramCacheKey?.bind(m);
   m.onBeforeCompile = function (s, r) {
     eski?.call(this, s, r); Object.assign(s.uniforms, U);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n#define ISLAK\n').replace('void main() {', TANIM + '\nvoid main() {')
@@ -48,6 +48,13 @@ export function islakMalzeme(m, arazi = false) {
       .replace('#include <opaque_fragment>', 'if (islakD[0] > 0.0) outgoingLight = iYap(outgoingLight, vSisIsin + cameraPosition, inverseTransformDirection(normal, viewMatrix));\n#include <opaque_fragment>');
   };
   m.customProgramCacheKey = () => (anahtar ? anahtar() : '') + '|islak' + (arazi ? 'A' : ''); m.needsUpdate = true; return m;
+}
+
+/** Hafif düzeylerin ıslak toprağı: yalnız koyulaşır */
+function hafifNem(m) {
+  if (m.userData.nemli) return m; m.userData.nemli = true; const eski = m.onBeforeCompile, anahtar = m.customProgramCacheKey?.bind(m);
+  m.onBeforeCompile = function (s, r) { eski?.call(this, s, r); s.uniforms.islakD = U.islakD; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float islakD[8];').replace('#include <lights_lambert_fragment>', 'diffuseColor.rgb *= mix(vec3(1.0), diffuseColor.rgb * 0.9 + 0.40, islakD[0] * 0.9);\n#include <lights_lambert_fragment>'); };
+  m.customProgramCacheKey = () => (anahtar ? anahtar() : '') + '|nem'; m.needsUpdate = true; return m;
 }
 
 const P = new THREE.Vector3(), Q = new THREE.Vector3(), H = new THREE.Vector3(), A = new THREE.Matrix4(), RENK = new THREE.Color();
@@ -59,11 +66,11 @@ export class IslakZemin {
     let sx = 0, sz = 0, sxx = 0, szz = 0, sxz = 0, sy = 0, sxy = 0, szy = 0, n = 0; for (let a = -40; a <= 40; a += 8) for (let b = -16; b <= 16; b += 8) { const y = o.zemin(yer[0] + a, yer[1] + b); if (!Number.isFinite(y)) continue; sx += a; sz += b; sxx += a * a; szz += b * b; sxz += a * b; sy += y; sxy += a * y; szy += b * y; n++; }
     const ex = sxy / sxx, ez = szy / szz; this.n = new THREE.Vector3(-ex, 1, -ez).normalize(); this.p = new THREE.Vector3(yer[0], sy / n + (o.zemin.yol || o.zemin.yuzey ? 0.02 : 0.33), yer[1]);   // yol yüzü araziden 0,3 m yukarıdadır
     this.hedef = new THREE.WebGLRenderTarget(en, Math.round(en * 0.5), { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); this.ayna = new THREE.PerspectiveCamera(); this.ayna.matrixAutoUpdate = false; this.ayna.layers.set(KATMAN); U.tAyna.value = this.hedef.texture; U.gurD.value = gurultu();
-    for (const m of this._malzemeler()) islakMalzeme(m, m !== this.sehir.yolMalz);   // arazide toprak suyu emer: taş kadar parlamaz
+    for (const m of this._malzemeler()) if (this.sehir.ayar?.hafif && m !== this.sehir.yolMalz) hafifNem(m); else islakMalzeme(m, m !== this.sehir.yolMalz);   // arazide toprak suyu emer: taş kadar parlamaz
     this.binaR = bina; this.sayac = 0; this.sonY = new THREE.Vector3(1e9, 0, 0); this.sonB = new THREE.Vector3();
     const g = o.gok; this.sabitler = [...(o.kapali ? [] : [g.kubbe, g.gunes]), g.gokIsik, o.yolIsik, o.papiN, ...(o.isikli || [])].filter(Boolean); for (const q of this.sabitler) this.ekle(q); this.isiklar = []; o.sahne.traverse(q => { if (q.isLight) { q.layers.enable(KATMAN); this.isiklar.push(q); } });   // ışık sayısı iki çizimde aynı kalsın: malzeme yeniden derlenmesin. Kapalı havada kubbe aynaya girmez: görünen göğü bulut katı çizer, kubbenin kendisi açık mavidir
     this.kanca = o.sahne.onBeforeRender; const ben = this; o.sahne.onBeforeRender = function (c, s, k, h) { ben.kanca?.call(this, c, s, k, h); if (k === ben.kam && !ben.icinde) { if (k.layers.mask !== 2) ben.kareOnce?.(k); ben._yansit(c, s, k); } };
-    this._lambalar(); this._binalar(); islakD[4] = 1; islakD[5] = yer[0]; islakD[6] = yer[1]; islakD[7] = r;
+    this._lambalar(); this._binalar(); islakD[4] = this.sehir.ayar?.hafif ? 0 : 1; /* hafif düzeyde ayna yok: sahne ikinci kez çizilmez */ islakD[5] = yer[0]; islakD[6] = yer[1]; islakD[7] = r;
   }
   _malzemeler() { const L = new Set([this.sehir.yolMalz]); this.sahne.traverse(q => { if (q.isMesh && q.material?.isMeshLambertMaterial && q.parent?.name === 'zemin') L.add(q.material); }); return [...L].filter(Boolean); }
   /** Nesneyi aynaya katar */
@@ -72,7 +79,7 @@ export class IslakZemin {
   _lambalar() { const g = this.yolIsik?.geometry, p = g?.attributes.position, c = g?.attributes.renk, L = []; if (p) for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), u = Math.hypot(x - this.yer[0], z - this.yer[1]); if (u < 95) L.push([u, x, p.getY(i), z, c.getX(i), c.getY(i), c.getZ(i)]); } L.sort((a, b) => a[0] - b[0]); this.lambalar = L; this.lambaSec(this.yer[0], this.yer[1]); }
   lambaSec(x, z) { const L = this.lambalar.map(l => [Math.hypot(l[1] - x, l[3] - z), l]).sort((a, b) => a[0] - b[0]); const ek = this.ekLamba || []; for (let i = 0; i < LAMBA; i++) { const e = ek[i], l = L[i - ek.length]?.[1], v = U.lambaD.value[i], r = U.lambaR.value[i]; if (e) { v.set(e.x, e.y, e.z, e.guc); r.set(...e.renk); } else if (l) { v.set(l[1], l[2], l[3], 22); r.set(l[4], l[5], l[6]); } else v.w = 0; } }
   /** Aynada görünecek yakın binalar: ayrıntılı parçalar geldikçe yeniden bakılır */
-  _binalar() { const S = this.sehir; if (!S.karolar) return; for (const k of S.karolar) for (const o of [k.o, k.uzak]) if (o) { const s = o.geometry.boundingSphere, u = Math.hypot(o.position.x - this.yer[0], o.position.z - this.yer[1]) - s.radius * 0.04; if (u < this.binaR) this.ekle(o); } for (const o of [...this.nesne]) if (o.H && !o.parent) this.nesne.delete(o), this.kokler = null; for (const k of S.ince.values()) if (k.o && !this.nesne.has(k.o) && this._kutuUzak(k.o) < this.binaR) this.ekle(k.o); }
+  _binalar() { const S = this.sehir; if (!S.karolar || S.ayar?.hafif) return; for (const k of S.karolar) for (const o of [k.o, k.uzak]) if (o) { const s = o.geometry.boundingSphere, u = Math.hypot(o.position.x - this.yer[0], o.position.z - this.yer[1]) - s.radius * 0.04; if (u < this.binaR) this.ekle(o); } for (const o of [...this.nesne]) if (o.H && !o.parent) this.nesne.delete(o), this.kokler = null; for (const k of S.ince.values()) if (k.o && !this.nesne.has(k.o) && this._kutuUzak(k.o) < this.binaR) this.ekle(k.o); }
   /** Parçanın kutusunun işe yatay uzaklığı: 500 m'lik parçanın ortası uzakta, cephesi yanı başında olabilir */
   _kutuUzak(o) { const b = o.geometry.boundingBox, s = o.scale.x, p = o.position, X = this.yer[0], Z = this.yer[1]; return Math.hypot(Math.max(b.min.x * s + p.x - X, 0, X - b.max.x * s - p.x), Math.max(b.min.z * s + p.z - Z, 0, Z - b.max.z * s - p.z)); }
   /** Aynada çizilecek kökler: başkasının içinde olan ayrıca sayılmaz. Şehrin göz düğümü aynaya girmez: ayna kamerası bakanın tam altındadır, aynı cepheleri görür; göz ona göre yeniden kurulsaydı ufuk her karede iki kez çıkarılırdı (5 ms) */

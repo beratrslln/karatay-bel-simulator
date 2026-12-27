@@ -7,7 +7,7 @@ export class Hava {
   /** d: Hikaye (görev dünyası). yer: işin ortası. nem: yağmur olmasa da zeminin ıslaklığı */
   constructor(d, { yer, yagis = 0, ruzgar = 0, nem = yagis, su = nem, yon = 1.9, r = 130, bina = 70, isikli = [] }) {
     this.d = d; const y = d.yonet; this.hedef = { yagis, nem, su, ruzgar }; this.simdi = { ...this.hedef }; this.ses = new EkSes(d.ses); if (yagis) this.ses.hazirla(['yagmur', 'ruzgar', ['gok-gurle', { uzak: 0.7 }], ['gok-gurle', { uzak: 0.25 }]]);
-    this.zemin = new IslakZemin({ sahne: d.sahne, cizer: y.cizer, kam: d.kam, zemin: d.zemin, sehir: d.sehir, gok: d.gok, yolIsik: y.yolIsik, isikli, kapali: yagis > 0 }, { yer, r, bina }); if (yagis || ruzgar) { agacaRuzgar(d.sehir); this.yel = new Ruzgar({ yon, guc: ruzgar }); this.yagmur = new Yagmur({ zemin: (x, z) => this.yuz(x, z) }); y.isle?.(this.yagmur.grup); d.sahne.add(this.yagmur.grup); }
+    this.zemin = new IslakZemin({ sahne: d.sahne, cizer: y.cizer, kam: d.kam, zemin: d.zemin, sehir: d.sehir, gok: d.gok, yolIsik: y.yolIsik, isikli, kapali: yagis > 0 }, { yer, r, bina }); if (yagis || ruzgar) { agacaRuzgar(d.sehir); this.yel = new Ruzgar({ yon, guc: ruzgar }); this.yagmur = new Yagmur({ zemin: (x, z) => this.yuz(x, z), ...(d.sehir.ayar?.hafif ? { sayi: d.sehir.ayar.hafif > 1 ? 4000 : 6000, sicrama: 260, yaprak: 40 } : null) }); y.isle?.(this.yagmur.grup); d.sahne.add(this.yagmur.grup); }
     this.zemin.kareOnce = k => { this.yagmur?.kareBasi(k); if (!this.yurudu) { this.zemin.adim(1 / 60); this.yagmur?.adim(1 / 60, d.kam.position, this.simdi.yagis, this.yel); } this.yurudu = false; };   // kare çizilir ama görev yürümezse (sahne açılırken) damlalar havada asılı kalmaz
     this.parla = 0; this.gur = []; this.t = 0;
   }

@@ -5,7 +5,7 @@
 //   isci.durus('yuru', { hiz: 1.1 }); her karede: isci.git(x, y, z, bas); isci.adim(dt);
 //
 // Yön: 0 kuzey (-Z), saat yönünde artar. Zaman yalnız adim(dt) ile ilerler: aynı süre aynı duruşu verir.
-import * as THREE from 'three'; import { iskeletKur, K, Durus, Yuruyus, durusHesapla, kalipDurus, kalemUcu, coz, elNokta, AVUC_U, AVUC_M, TABAK_U, P, Q, S, GIDEN, DURUSLAR, sikis, yum, sar, PI } from './isci-durus.js'; import { dokuBoya } from './isci-doku.js'; import { isciMalzeme, isciGolge } from './isci-malzeme.js'; import { cayKur, defterKur, sayfaHazirla, esyaBirak } from './isci-esya.js';
+import * as THREE from 'three'; import { ayrinti } from '../../ortak.js'; import { iskeletKur, K, Durus, Yuruyus, durusHesapla, kalipDurus, kalemUcu, coz, elNokta, AVUC_U, AVUC_M, TABAK_U, P, Q, S, GIDEN, DURUSLAR, sikis, yum, sar, PI } from './isci-durus.js'; import { dokuBoya } from './isci-doku.js'; import { isciMalzeme, isciGolge } from './isci-malzeme.js'; import { cayKur, defterKur, sayfaHazirla, esyaBirak } from './isci-esya.js';
 export { DURUSLAR };
 let soz = null, AG = null, DOKU = null; const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
@@ -55,7 +55,7 @@ export class Isci {
   /** Ayrıntı düzeyi: 0 yakın, 1 orta, 2 uzak. Bağlama dizeyi birimdir (kemikler zaten grubun ekseninde); ışın sorgusu kapalı: 66 bin üçgeni gezerdi ve three onu dünya eksenli kemikle hesaplar */
   gorunum(i) {
     i = sikis(i | 0, 0, 2); for (const m of this.m) dokuEs(m); if (i === this.duzey) return this; this.duzey = i; const um = i === 2 ? 1 : 0; let a = this.ag[i];
-    if (!a) { const m = this.m[um] ||= isciMalzeme(this.u, DOKU, !!um); a = this.ag[i] = new THREE.SkinnedMesh(AG[i], m); a.name = 'isci-' + i; a.bindMode = THREE.DetachedBindMode; a.bind(this.iskelet, new THREE.Matrix4()); a.raycast = () => {}; a.castShadow = a.receiveShadow = true; a.matrixAutoUpdate = false; a.customDepthMaterial = this.golge; a.boundingSphere = AG[i].boundingSphere; a.boundingBox = AG[i].boundingBox; this.grup.add(a); this.yeniAg?.(a); }
+    if (!a) { const m = this.m[um] ||= isciMalzeme(this.u, DOKU, !!um || !!ayrinti.hafif); a = this.ag[i] = new THREE.SkinnedMesh(AG[i], m); a.name = 'isci-' + i; a.bindMode = THREE.DetachedBindMode; a.bind(this.iskelet, new THREE.Matrix4()); a.raycast = () => {}; a.castShadow = a.receiveShadow = true; a.matrixAutoUpdate = false; a.customDepthMaterial = this.golge; a.boundingSphere = AG[i].boundingSphere; a.boundingBox = AG[i].boundingBox; this.grup.add(a); this.yeniAg?.(a); }
     this.ag.forEach((q, j) => { if (q) q.visible = j === i; }); return this;
   }
   /** Ekrandaki boya göre düzey seçer. boy: işçinin ekrandaki yüksekliği (piksel) */

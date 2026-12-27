@@ -271,8 +271,8 @@ function cami(g, m, ox, oz, taban, ince) {
 }
 
 // 4 km'den uzak için: küçük binalar atılır, kalanlar tek kutu olur
-function binaUzak(g, i, ox, oz, taban) {
-  const a = D.kutu[i * 5 + 2] / 10, b = D.kutu[i * 5 + 3] / 10; if (D.kaynak[i] === 2 || a * b < 105 || a < 4 || b < 4) return;
+function binaUzak(g, i, ox, oz, taban, enaz = 105) {
+  const a = D.kutu[i * 5 + 2] / 10, b = D.kutu[i * 5 + 3] / 10; if (D.kaynak[i] === 2 && enaz > 100 || a * b < enaz || a < 4 || b < 4) return;
   const P = plan(i), { m, s, h, tur, aile } = P, x = D.kutu[i * 5] / 10 + D.mer[i * 2] / 10, z = D.kutu[i * 5 + 1] / 10 + D.mer[i * 2 + 1] / 10, k = D.cati[i], kirma = k === 1 || k === 2, dol = Math.min(1, Math.sqrt(Math.max(0.35, D.alan[i] / (a * b)))), kat = KAT[aile in AKSLAR ? aile + 'U' : aile];
   const cm = kirma ? mal(m, P.eskiCati ? KAT.kiremitEski : KAT.kiremit, P.kir, 0, 150) : k === 3 ? mal(m, KAT.sac, sec(SAC, s, 9), 0, 140) : mal(m, KAT.membran, tonla(sec(DAM, s, 12), 0.94 + kr(s, 29) * 0.16), 0, 200);
   kutuUzak(g, x - ox, Y(x, z) - taban - 0.5, z - oz, a / 2 * dol, b / 2 * dol, h + 0.5 + (kirma ? 1.2 : 0), D.kutu[i * 5 + 4] / 10000, mal(m, kat), cm, tur === 3 ? 0 : Math.max(1, P.nk) * KATY);
@@ -283,6 +283,17 @@ function kutuUzak(g, x, y, z, a, b, h, don, m, cm, vb) {
   g.dort([K[3][0], y + h, K[3][1]], [K[2][0], y + h, K[2][1]], [K[1][0], y + h, K[1][1]], [K[0][0], y + h, K[0][1]], 0, 0, 2 * a, 2 * b, YUK, cm);
 }
 
+/** Hafif düzeyler: bütün binaların kutusu tek ağda. Hücre 500 m'lik parçadır; içinde büyükten küçüğe üç dilim (400 ve 200 m² sınırı) vardır, uzaklaştıkça küçükler çizilmez (hafif-dunya.js, kutuAg) */
+function kutular() {
+  const M = D.meta, L = [], no = [], dilim = [], kutu = []; let vs = 0, is_ = 0;
+  M.parcalar.forEach(([pi, pj, bas, adet], n) => {
+    const ox = M.x0 + (pi + 0.5) * M.PARCA, oz = M.z0 + (pj + 0.5) * M.PARCA, taban = Math.round(Y(ox, oz)), g = new Kap(), s = []; for (let d = 0; d < 3; d++) { const b = g.ni; for (let i = bas; i < bas + adet; i++) { if (haric.has(M.kimlik[i])) continue; const a = D.kutu[i * 5 + 2] * D.kutu[i * 5 + 3] / 100; if ((a >= 400 ? 0 : a >= 200 ? 1 : 2) === d) binaUzak(g, i, ox, oz, taban, 25); } if (!d) for (const c of camiParca.get(pi + ',' + pj) || []) cami(g, c, ox, oz, taban, false); s.push(b, g.ni - b); }
+    if (!g.n) return; const q = g.bitir(); s[5] += q.i.length - g.ni; for (let d = 0; d < 6; d += 2) s[d] += is_; L.push({ ...q, ox, oy: taban, oz, vs }); no.push(n); dilim.push(...s); vs += q.p.length / 4; is_ += q.i.length;
+    let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9; for (let a = 0; a < q.p.length; a += 4) { const X = q.p[a], Yy = q.p[a + 1], Z = q.p[a + 2]; if (X < x0) x0 = X; if (X > x1) x1 = X; if (Yy < y0) y0 = Yy; if (Yy > y1) y1 = Yy; if (Z < z0) z0 = Z; if (Z > z1) z1 = Z; } kutu.push(ox + x0 / B, taban + y0 / B, oz + z0 / B, ox + x1 / B, taban + y1 / B, oz + z1 / B);
+  });
+  const orta = [0, 1, 2].map(e => { let a = 1e9, b = -1e9; for (let i = e; i < kutu.length; i += 6) { a = Math.min(a, kutu[i]); b = Math.max(b, kutu[i + 3]); } return [(a + b) / 2, (b - a) / 2 / 32000]; }), R = { p: new Int16Array(vs * 4), nr: new Int8Array(vs * 4), u: new Int16Array(vs * 2), c: new Uint8Array(vs * 4), k: new Uint8Array(vs * 4), i: new Uint32Array(is_), no: Int32Array.from(no), dilim: Int32Array.from(dilim), kutu: Float32Array.from(kutu), orta: orta.map(o => o[0]), olcek: orta.map(o => o[1]) }; let o = 0;
+  for (const g of L) { const n = g.p.length / 4, v = g.vs, T = [g.ox, g.oy, g.oz]; for (let a = 0; a < n; a++) for (let e = 0; e < 3; e++) R.p[(v + a) * 4 + e] = Math.round((T[e] + g.p[a * 4 + e] / B - R.orta[e]) / R.olcek[e]); R.nr.set(g.nr, v * 4); R.u.set(g.u, v * 2); R.c.set(g.c, v * 4); R.k.set(g.k, v * 4); for (let a = 0; a < g.i.length; a++) R.i[o + a] = g.i[a] + v; o += g.i.length; } return R;
+}
 // Parçanın üçgenleri kare hücrelere ve baktıkları yöne göre kümelenir (kume.js): ekranda görünmeyecek olanlar çizilmesin diye
 const HUCRE = { ince: 4, kaba: 2 };
 function kumelen(g, tur) {
@@ -472,8 +483,9 @@ async function isle(m) {
     const var_ = new Set(M.parcalar.map(p => p[0] + ',' + p[1])); for (const k of camiParca.keys()) if (!var_.has(k)) { const [a, b] = k.split(',').map(Number); M.parcalar.push([a, b, 0, 0]); }
     D.alan = new Float32Array(D.yuk.length); for (let i = 0; i < D.yuk.length; i++) { let a = 0; for (let k = D.bas[i], j = D.bas[i + 1] - 1; k < D.bas[i + 1]; j = k++) a += D.kos[j * 2] * D.kos[k * 2 + 1] - D.kos[k * 2] * D.kos[j * 2 + 1]; D.alan[i] = Math.abs(a) / 200; }
     komsulukKur(); if (m.yalnizInce) return;   // gerisi önceki açılıştan hazır: yalnız yakın ayrıntılar için bekler
-    const s = [], uzak = []; M.parcalar.forEach((p, i) => { const g = parcaUret(...p, false); if (g) { g.no = i; s.push(g); const u = parcaUret(...p, false, true); if (u) { u.no = i; uzak.push(u); } } if (i % 120 === 0) postMessage({ is: 'ilerle', oran: i / M.parcalar.length }); });
+    const s = [], uzak = []; M.parcalar.forEach((p, i) => { const g = parcaUret(...p, false); if (g) { g.no = i; s.push(g); const u = m.hafif ? null : parcaUret(...p, false, true); if (u) { u.no = i; uzak.push(u); } } if (i % 120 === 0) postMessage({ is: 'ilerle', oran: i / M.parcalar.length }); });
     const ufuk = ufukVeri(), kr2 = karolar(s, uzak); postMessage({ is: 'binalar', karolar: kr2, ufuk }, [ufuk.t.buffer, ufuk.n.buffer, ...kr2.flatMap(k => [...tampon(k), ...(k.uzak ? tampon(k.uzak) : [])])]);
+    if (m.hafif) { const q = kutular(); postMessage({ is: 'kutular', ...q }, [q.p, q.nr, q.u, q.c, q.k, q.i, q.no, q.dilim, q.kutu].map(a => a.buffer)); }
     const y = yollar(); for (const p of y.parcalar) { const q = kumele({ p: p.p, adim: 3, i: p.i, hucreSay: 64, hucre: (x, z) => yolKare(z + p.oz) * 8 + yolKare(x + p.ox), tek: () => false }), w = kaydir(q, p.ox, p.oy, p.oz); p.i = q.i; p.kume = w.k; p.hucre = w.h; [p.p, p.b, p.k] = koseDiz(p.i, [p.p, 3], [p.b, 4], ...(p.k ? [[p.k, 4]] : [])); } postMessage({ is: 'yollar', ...y }, [...y.parcalar.flatMap(p => [p.p.buffer, p.b.buffer, ...(p.k ? [p.k.buffer] : []), p.i.buffer, p.kume.buffer, p.hucre.buffer]), ...y.cizgiler.map(c => c.n.buffer), ...y.tramlar.map(t => t.buffer)]);
     const a = agaclar(m.agacYok || []); postMessage({ is: 'agaclar', s: a }, a.flatMap(q => [q.d.buffer, q.t.buffer]));
     // çarpışma için bina özeti: merkez, yarı boylar, yön, tepe

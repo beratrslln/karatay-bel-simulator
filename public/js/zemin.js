@@ -5,6 +5,7 @@ import { yamalar, yukseklikci } from './izgara.js';
 import { ayrinti, veriBirak } from './ortak.js';
 import { paketAc } from './paket.js';
 import { yuzeyDoku, YUZEY_GLSL, DOSEME_GLSL } from './yuzey.js';
+import { zeminKap, zeminKaro, zeminAg } from './hafif-dunya.js';
 
 /** g ızgara, a yükseklik dizisi (birim metre karşılığı), delikler: çizilmeyecek dikdörtgenler */
 function ag(g, a, delikler, parca, birim = 0.1) {
@@ -155,6 +156,10 @@ export async function zeminKur(arazi, dokuYukle, ilerle = () => {}) {
   const mSehir = malz(kent ? { ...u, ...kent.u } : u, ORTAK + ARSA + (kent ? kent.tanim : ''), `vec2 qa = konum(kA), qb = konum(kB); float ia = ic(qa, 0.02), ib = ic(qb, 0.03); vec3 r = vec3(0.0); if (ib < 1.0 && ia < 1.0) r = texture2D(dC, konum(kC)).rgb; if (ib > 0.0 && ia < 1.0) r = mix(r, texture2D(dB, qb).rgb, ib); if (ia > 0.0) r = mix(r, texture2D(dA, qa).rgb, ia); ${kent ? KENT + ' if (ks < 0.995) { r = arsaIz(r, vYer.xz, fp, max(ia, ib)); ' + AYR + ' } ' + KENT_RENK : 'r = arsa(r, max(ia, ib)); ' + AYR} diffuseColor.rgb = r;`);
   const mOrta = malz({ dC: u.dC, kC: u.kC }, ORTAK.replace('dA, dB, dC', 'dC').replace('kA, kB, kC', 'kC'), `vec3 r = texture2D(dC, konum(kC)).rgb; ${AYR} diffuseColor.rgb = r;`);
   const mUzak = malz({ dC: { value: uzak }, kC: kutu(sinir(UZK)) }, ORTAK.replace('dA, dB, dC', 'dC').replace('kA, kB, kC', 'kC'), 'diffuseColor.rgb = texture2D(dC, konum(kC)).rgb;');
+  if (ayrinti.hafif) { // zayıf telefon: uzaklaştıkça seyrelen karolar, üç çizim. Yakındaki 1 km aynı ağdır: yol ve bina yere tam oturur
+    const s = zeminKap(), o = zeminKap(), z = zeminKap(); zeminKaro(s, MER, arazi.merkez, { delik: yama.map(sinir), seviye: [[1, 1000], [2, 3200], [4, 1e9]], etek: 8 }); for (const y of yama) zeminKaro(s, y, y.d, { birim: 0.01, karo: 30, seviye: [[1, 220], [2, 500], [5, 1300], [15, 1e9]], etek: 3 }); zeminKaro(o, ORT, arazi.orta, { delik: [sinir(MER)], karo: 8, seviye: [[1, 7000], [2, 18000], [4, 1e9]], etek: 40 }); zeminKaro(z, UZK, arazi.uzak, { delik: [sinir(ORT)], karo: 8, seviye: [[1, 50000], [2, 1e9]], etek: 300 });
+    for (const [k, m] of [[s, mSehir], [o, mOrta], [z, mUzak]]) grup.add(zeminAg(k, m)); return { grup, yukseklik: yukseklikci(arazi) };
+  }
   for (const [q, m, golge] of [...ag(MER, arazi.merkez, yama.map(sinir), 44).map(q => [q, mSehir, true]), ...yama.flatMap(y => ag(y, y.d, [], 60, 0.01)).map(q => [q, mSehir, true]), ...ag(ORT, arazi.orta, [sinir(MER)], 65).map(q => [q, mOrta, false]), ...ag(UZK, arazi.uzak, [sinir(ORT)], 63).map(q => [q, mUzak, false])]) { const o = new THREE.Mesh(q, m); o.receiveShadow = golge; o.renderOrder = 3; o.matrixAutoUpdate = false; grup.add(o); }
   return { grup, yukseklik: yukseklikci(arazi) };
 }

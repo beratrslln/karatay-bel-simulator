@@ -7,11 +7,12 @@ import { yuzeyDoku, YUZEY_GLSL, DOSEME_GLSL } from './yuzey.js';
 import { ayrinti, veriBirak } from './ortak.js';
 import { KumeAg, GozDugumu, goz } from './eleme.js';
 import { kaydir, HS } from './kume.js';
+import { binaHafif, yolHafif, kutuAg, yolAgKur } from './hafif-dunya.js';
 
 function binaGeo(g) {
   const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(g.p, 4)); q.setAttribute('normal', new THREE.BufferAttribute(g.nr, 4, true)); q.setAttribute('mUv', new THREE.BufferAttribute(g.u, 2)); q.setAttribute('bRenk', new THREE.BufferAttribute(g.c, 4, true)); q.setAttribute('bKat', new THREE.BufferAttribute(g.k, 4)); q.setIndex(new THREE.BufferAttribute(g.i, 1)); return q;
 }
-const OL = 0.02, V0 = new THREE.Vector3();
+const BOS = [], OL = 0.02, V0 = new THREE.Vector3();
 
 // Yolun, kaldırımın, refüjün ve rayın yüzeyi. Köşe verisinin anlamı sehir-isci.js içindeki yollar() başında yazılıdır.
 // uzakyol.js de bu malzemeyi kullanır: `kavsak` niteliği olmayan ağda bütün kavşaklar uzak sayılır.
@@ -114,19 +115,19 @@ function yolMalzemesi() {
 export class Sehir {
   /** hazir: önceki açılıştan kalan veriler (hazir.js); varsa bina, yol ve ağaçlar yeniden hesaplanmaz */
   constructor(ayar, hazir = null) {
-    this.grup = new THREE.Group(); this.grup.name = 'sehir'; this.grup.add(new GozDugumu()); this.ayar = ayar; this.hazir = hazir; [this.malz, this.malzUzak] = binaMalzemeleri(hazir); this.ince = new Map(); this.bekleyen = 0; this.cizgiler = []; this.tramlar = []; this.sayac = 0;
+    this.grup = new THREE.Group(); this.grup.name = 'sehir'; this.grup.add(new GozDugumu()); this.ayar = ayar; this.hazir = hazir; [this.malz, this.malzUzak] = binaMalzemeleri(hazir, ayar.hafif ? binaHafif : null); this.ince = new Map(); this.bekleyen = 0; this.cizgiler = []; this.tramlar = []; this.sayac = 0;
   }
   async kur({ kok = new URL('../veri/', import.meta.url).href, haric = [], agacYok = [], yolYok = [], ilerle = () => {} }) {
-    const AD = ['binalar', 'yollar', 'agaclar', 'carpisma'], isle = m => { if (m.is === 'binalar') this._binalar(m); else if (m.is === 'yollar') this._yollar(m); else if (m.is === 'agaclar') this._agaclar(m.s); else this._carpisma(m.c); }, h = this.hazir;
-    if (h) { this.agacSakli = await h.oku('agac'); const l = await Promise.all(AD.map(a => h.oku('sehir:' + a))); if (l.every(Boolean)) { for (const m of l) { isle(m); await new Promise(r => setTimeout(r)); } ilerle(1); this._isciAc(e => { if (e.data.is === 'ince') this._ince(e.data); }); this.isci.postMessage({ is: 'kur', kok, haric, agacYok, yolYok, yalnizInce: true }); return this; } }
+    const hafif = !!this.ayar.hafif, ON = hafif ? 'sehir-hafif:' : 'sehir:', AD = ['binalar', ...(hafif ? ['kutular'] : []), 'yollar', 'agaclar', 'carpisma'], isle = m => { if (m.is === 'kutular') { this.kutular = kutuAg(m, this.malzUzak, this.ayar.kutuUzak); this.grup.add(this.kutular); } else if (m.is === 'binalar') this._binalar(m); else if (m.is === 'yollar') this._yollar(m); else if (m.is === 'agaclar') this._agaclar(m.s); else this._carpisma(m.c); }, h = this.hazir;
+    if (h) { this.agacSakli = await h.oku('agac'); const l = await Promise.all(AD.map(a => h.oku(ON + a))); if (l.every(Boolean)) { for (const m of l) { isle(m); await new Promise(r => setTimeout(r)); } ilerle(1); this._isciAc(e => { if (e.data.is === 'ince') this._ince(e.data); }); this.isci.postMessage({ is: 'kur', kok, haric, agacYok, yolYok, yalnizInce: true }); return this; } }
     this._isciAc(null); return new Promise((tamam, hata) => {
-      let kalan = 4; const bitti = () => { if (!--kalan) tamam(this); };
+      let kalan = AD.length; const bitti = () => { if (!--kalan) tamam(this); };
       this.isci.onerror = e => hata(new Error('Şehir işçisi: ' + (e.message || 'yüklenemedi')));
       this.isci.onmessage = e => {
         const m = e.data;
-        if (m.is === 'ilerle') ilerle(m.oran); else if (AD.includes(m.is)) { h?.sakla('sehir:' + m.is, m); isle(m); bitti(); } else if (m.is === 'ince') this._ince(m);
+        if (m.is === 'ilerle') ilerle(m.oran); else if (AD.includes(m.is)) { h?.sakla(ON + m.is, m); isle(m); bitti(); } else if (m.is === 'ince') this._ince(m);
       };
-      this.isci.postMessage({ is: 'kur', kok, haric, agacYok, yolYok });
+      this.isci.postMessage({ is: 'kur', kok, haric, agacYok, yolYok, hafif });
     });
   }
   _isciAc(al) { this.isci = new Worker(new URL('./sehir-isci.js', import.meta.url), { type: 'module' }); this.isci.onmessage = al; }
@@ -137,25 +138,35 @@ export class Sehir {
   /** g: işçinin köşe verisi ve kümeleri (dünya konumunda), yer: ağın sıfır noktası, olcek: konum birimi (m) */
   _binaAg(g, { x, y, z }, olcek, malz) {
     const q = binaGeo(g), H = g.hucre, B = q.boundingBox = new THREE.Box3(); for (let a = 0; a < H.length; a += HS) { B.min.min(V0.fromArray(H, a + 3)); B.max.max(V0.fromArray(H, a + 6)); } B.min.sub(V0.set(x, y, z)).divideScalar(olcek); B.max.sub(V0).divideScalar(olcek); q.boundingSphere = B.getBoundingSphere(new THREE.Sphere());
-    const o = new KumeAg(q, malz, { k: g.kume, h: H }, { ayrintiUzak: 420, arka: true }); veriBirak(q); o.scale.setScalar(olcek); o.position.set(x, y, z); o.updateMatrix(); o.matrixAutoUpdate = false; o.castShadow = o.receiveShadow = true; this.grup.add(o); return o;
+    const o = new KumeAg(q, malz, { k: g.kume, h: H }, { ayrintiUzak: 420, arka: true }); veriBirak(q); o.scale.setScalar(olcek); o.position.set(x, y, z); o.updateMatrix(); o.matrixAutoUpdate = false; o.castShadow = o.receiveShadow = true; this.grup.add(o); if (this.ayar.hafif) o.updateMatrixWorld(true); return o;
   }
   _yollar({ parcalar, cizgiler, tramlar }) {
-    this.cizgiler = cizgiler; this.tramlar = tramlar; const m = this.yolMalz = yolMalzemesi(); this.yolParca = [];
+    this.cizgiler = cizgiler; this.tramlar = tramlar; const m = this.yolMalz = this.ayar.hafif ? yolHafif() : yolMalzemesi(); this.yolParca = []; if (this.ayar.hafif) { this.yolAg = yolAgKur(parcalar, m, this.ayar.yolAna[0]); this.grup.add(this.yolAg); return; }
     for (const p of parcalar) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p.p, 3)); g.setAttribute('serit', new THREE.BufferAttribute(p.b, 4)); if (p.k) g.setAttribute('kavsak', new THREE.BufferAttribute(p.k, 4)); g.setIndex(new THREE.BufferAttribute(p.i, 1)); g.computeBoundingSphere(); veriBirak(g); const o = new KumeAg(g, m, { k: p.kume, h: p.hucre }); o.position.set(p.ox, p.oy, p.oz); o.updateMatrix(); o.matrixAutoUpdate = false; o.receiveShadow = true; o.renderOrder = p.k ? 1 : 1.5; this.grup.add(o); this.yolParca.push(o); }
   }
   _agaclar(s) { this.agaclar = new Agaclar(this.grup, this.ayar, this.agacSakli, this.hazir && (v => this.hazir.sakla('agac', v))); this.agaclar.kur(s); }
-  _carpisma(c) { this.carp = c; this.carpKare = new Map(); for (let i = 0; i < c.length / 7; i++) { if (c[i * 7] > 1e8) continue; const k = Math.floor(c[i * 7] / 100) + ',' + Math.floor(c[i * 7 + 1] / 100); let l = this.carpKare.get(k); if (!l) this.carpKare.set(k, l = []); l.push(i); } }
+  _carpisma(c) { this.carp = c; this.carpKare = new Map(); for (let i = 0; i < c.length / 7; i++) { if (c[i * 7] > 1e8) continue; const k = Math.floor(c[i * 7] / 100) * 65536 + Math.floor(c[i * 7 + 1] / 100); let l = this.carpKare.get(k); if (!l) this.carpKare.set(k, l = []); l.push(i); } }
   /** (x,z) üstündeki en yüksek bina tepesi; yoksa -Infinity */
-  tepe(x, z) { let h = -Infinity; const a = Math.floor(x / 100), b = Math.floor(z / 100), c = this.carp; if (!c) return h; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const k of this.carpKare.get((a + i) + ',' + (b + j)) || []) { const o = k * 7, dx = x - c[o], dz = z - c[o + 1], cs = Math.cos(c[o + 4]), sn = Math.sin(c[o + 4]); if (Math.abs(dx * cs + dz * sn) < c[o + 2] && Math.abs(-dx * sn + dz * cs) < c[o + 3]) h = Math.max(h, c[o + 5]); } return h; }
+  tepe(x, z) { let h = -Infinity; const a = Math.floor(x / 100), b = Math.floor(z / 100), c = this.carp; if (!c) return h; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const k of this.carpKare.get((a + i) * 65536 + b + j) || BOS) { const o = k * 7, dx = x - c[o], dz = z - c[o + 1]; if (c[o + 5] <= h || dx * dx + dz * dz > c[o + 2] * c[o + 2] + c[o + 3] * c[o + 3]) continue; const cs = Math.cos(c[o + 4]), sn = Math.sin(c[o + 4]); if (Math.abs(dx * cs + dz * sn) < c[o + 2] && Math.abs(-dx * sn + dz * cs) < c[o + 3]) h = Math.max(h, c[o + 5]); } return h; }
   _ince({ no, g }) {
     this.bekleyen--; const k = this.ince.get(no); if (!k) return; if (!g) { k.bos = true; return; }
-    const w = kaydir({ k: g.kume, h: g.hucre }, g.ox, g.oy, g.oz); g.kume = w.k; g.hucre = w.h; k.o = this._binaAg(g, { x: g.ox, y: g.oy, z: g.oz }, OL, this.malz); this._goster(no, true); this.golgeYenile ||= true;
+    const w = kaydir({ k: g.kume, h: g.hucre }, g.ox, g.oy, g.oz); g.kume = w.k; g.hucre = w.h; k.o = this._binaAg(g, { x: g.ox, y: g.oy, z: g.oz }, OL, this.malz); if (this.ayar.hafif) k.o.visible = false; /* bir sonraki seçimde kaba parçayla aynı anda değişir */ else this._goster(no, true); this.golgeYenile ||= true;
   }
   /** Ayrıntılısı çizilen parçanın kaba hücreleri karoda kapanır */
   _goster(no, ince) { const k = this.ince.get(no), p = this.parca.get(no); if (k?.o) k.o.visible = ince; if (p) { const o = p.karo.o; o.kapali ||= new Uint8Array(o.H.length / HS); o.kapali.fill(ince && k?.o ? 1 : 0, p.bas, p.bas + p.adet); } }
+  /** Hafif düzeyler: yakındaki 500 m'lik parçalar çatılı ve pencereli ağdan (en yakındakiler istenirse ayrıntılı), gerisi tek ağdaki kutulardan çizilir */
+  _hafifGuncelle(kam) {
+    const { x, z, y } = kam.position, a = this.ayar, R = a.incelik, adaylar = []; let enY = 1e9, yer = 0; for (const k of this.karolar) { k.ac = false; k.o.kapali ||= new Uint8Array(k.o.H.length / HS).fill(1); }
+    for (const [no, p] of this.parca) {
+      const d = Math.hypot(p.x - x, p.z - z, (p.y - y) * 0.7); if (d < enY) { enY = d; yer = p.y; } let k = this.ince.get(no); if (R > 0 && d < R) { if (!k) adaylar.push([d, no]); } else if (k && d > R * 1.35) { if (k.o) { this.grup.remove(k.o); k.o.geometry.dispose(); } this.ince.delete(no); k = null; }
+      const ince = !!k?.o, yakin = !ince && d < a.binaYakin * (p.yakin ? 1.08 : 1); if (k?.o) k.o.visible = true; if (yakin !== p.yakin) { p.yakin = yakin; p.karo.o.kapali.fill(yakin ? 0 : 1, p.bas, p.bas + p.adet); } if (yakin) p.karo.ac = true; const s = this.kutular?.sira.get(no); if (s !== undefined) { const v = yakin || ince ? 1 : 0; if (this.kutular.kapaliH[s] !== v) { this.kutular.kapaliH[s] = v; goz.bayat(); } }
+    }
+    adaylar.sort((p, q) => p[0] - q[0]); for (const [, no] of adaylar) { if (this.bekleyen >= 1) break; this.bekleyen++; this.ince.set(no, { o: null }); this.isci.postMessage({ is: 'ince', no }); }
+    for (const k of this.karolar) k.o.visible = k.ac; const K = this.kutular, u = Math.round(Math.min(1, Math.max(0, (y - yer - 60) / 200)) * 4) / 4; if (K && K.yuksek !== u) { K.yuksek = u; for (let s = 11; s < K.dilim.length; s += 12) K.dilim[s] = a.kutuUzak[2] * (1 + u); goz.bayat(); } this.agaclar?.guncelle(kam.position, a);
+  }
   /** Her karede çağrılır; işi karelere böler */
   guncelle(kam) {
-    const { x, z, y } = kam.position, a = this.ayar; if (!this.parca || this.sayac++ % 6) return;
+    const { x, z, y } = kam.position, a = this.ayar; if (!this.parca || this.sayac++ % 6) return; if (a.hafif) return this._hafifGuncelle(kam);
     const R = a.incelik, adaylar = [];
     for (const [no, p] of this.parca) { const d = Math.hypot(p.x - x, p.z - z, (p.y - y) * 0.7), k = this.ince.get(no); if (k?.o) k.o.material = d - 150 > R * 0.4 ? this.malzUzak : this.malz; if (d < R) { if (!k) adaylar.push([d, no]); else k.son = this.sayac; } else if (k && d > R * 1.35) { if (k.o) { this._goster(no, false); this.grup.remove(k.o); k.o.geometry.dispose(); } this.ince.delete(no); } }
     adaylar.sort((p, q) => p[0] - q[0]); for (const [, no] of adaylar) { if (this.bekleyen >= 2) break; this.bekleyen++; this.ince.set(no, { o: null }); this.isci.postMessage({ is: 'ince', no }); }

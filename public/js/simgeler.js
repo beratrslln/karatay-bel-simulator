@@ -1,6 +1,6 @@
 // Simge yapıların şehre yerleştirilmesi: yükleme, uzaklığa göre ayrıntı, çarpışma ve gece lambaları.
 import * as THREE from 'three';
-import { xz } from './cografya.js'; import { YAPILAR } from './yapi-liste.js'; import { isikEkle } from './isiklar.js'; import { yapiKur } from './ortak.js'; import { agacEkle } from './agac.js'; import { KumeAg } from './eleme.js'; import { kaydir } from './kume.js';
+import { xz } from './cografya.js'; import { YAPILAR } from './yapi-liste.js'; import { isikEkle } from './isiklar.js'; import { yapiKur } from './ortak.js'; import { goz } from './eleme.js'; import { agacEkle } from './agac.js'; import { KumeAg } from './eleme.js'; import { kaydir } from './kume.js';
 const BIRIM = new THREE.Matrix4();
 /** Yapının ağları kümeli ağa çevrilir: görüş dışında, bir binanın arkasında ya da göze ters kalan parçaları çizilmez */
 function kumeleriKur(g, y) {
@@ -30,6 +30,8 @@ export class Simgeler {
   }
   /** Çarpışma: nokta bir yapının içindeyse yapının adını verir */
   carp(x, y, z) { for (const k of this.kutu.get(Math.floor(x / 60) + ',' + Math.floor(z / 60)) || []) { if (y > k.h || y < k.y0 - 2) continue; const dx = x - k.x, dz = z - k.z; if (Math.abs(dx * k.cs - dz * k.sn) < k.a && Math.abs(dx * k.sn + dz * k.cs) < k.b) return k.ad; } return null; }
-  guncelle(kam, incelik) { for (const y of this.liste) { const d = Math.hypot(kam.x - y.x, kam.y - y.y, kam.z - y.z) - y.r; if (y.ince) y.ince.visible = d < incelik * (y.r > 100 ? 1.25 : 1); y.g.visible = d < 14000; } }
+  /** Hafif düzeyler: yanına gelinen yapı kendi ağından, ötekiler tek ağdaki kaba hâlinden çizilir (hafif-dunya.js). yakin, ince: yapının kenarına uzaklık (m) */
+  _hafif(kam, yakin, ince) { for (const y of this.liste) { const d = Math.hypot(kam.x - y.x, kam.y - y.y, kam.z - y.z) - y.r, v = d < yakin * (y.g.visible ? 1.15 : 1); y.g.visible = v; if (y.ince) y.ince.visible = d < ince; const k = v ? 1 : 0; if (this.uzakAg.kapaliH[y.uzakNo] !== k) { this.uzakAg.kapaliH[y.uzakNo] = k; goz.bayat(); } } }
+  guncelle(kam, incelik) { if (this.uzakAg) return this._hafif(kam, this.yakin, this.inceUzak); for (const y of this.liste) { const d = Math.hypot(kam.x - y.x, kam.y - y.y, kam.z - y.z) - y.r; if (y.ince) y.ince.visible = d < incelik * (y.r > 100 ? 1.25 : 1); y.g.visible = d < 14000; } }
   get ucgen() { return this.liste.reduce((t, y) => t + (y.g?.userData.ucgen || 0), 0); }
 }

@@ -506,12 +506,12 @@ export class Agaclar {
     this._yaz(h, k); return k > 0;
   }
   _sec(kam) {
-    this.golgeAsama = false; if (!this.bicim) return; if (bekleyen.length) this._ekle(); const a = this.ayar; if (!this.v) return; KON.setFromMatrixPosition(kam.matrixWorld); const { x, y, z } = KON, yakinlik = kam.isPerspectiveCamera ? sinir(kam.projectionMatrix.elements[5] / 1.664, 0.7, 2.2) : 1;
+    this.golgeAsama = false; if (!this.bicim) return; if (bekleyen.length) this._ekle(); const a = this.ayar; if (!this.v) return; if (goz.adim) { if (this.gozSec === goz.sec) return; this.gozSec = goz.sec; } /* hafif düzeyler: seçim geniş açıyla, birkaç karede bir (goz.secim) */ KON.setFromMatrixPosition(kam.matrixWorld); const { x, y, z } = KON, yakinlik = kam.isPerspectiveCamera ? sinir(kam.projectionMatrix.elements[5] / 1.664, 0.7, 2.2) : 1;
     // 10 m'lik ağaç D0'da yaklaşık 50, D1'de 16 piksel (gerçekçi ayar): düzey değişimi seçilmez
     const D1 = Math.max(a.agacYakin * 0.21, Math.min(a.agacYakin * 0.3, 200)) * yakinlik, D0 = D1 * 0.34, b0 = D0 * 1.16, b1 = D1 * 1.14, son = a.agacUzak, oran = a.agacOran * 256; U.agUzak.value.set(D0, b0, D1, b1); U.agSon.value.set(son * 0.86, son); U.agOran.value = a.agacOran;
     U.agKok.value.set(Math.round(x / 16) * 16, 0, Math.round(z / 16) * 16); for (const h of [this.yakinAg, this.uzakAg, ...this.golgeAg, this.ozAg]) { h.matrix.makeTranslation(U.agKok.value); h.matrixWorld.copy(h.matrix); }
-    M4.multiplyMatrices(kam.projectionMatrix, kam.matrixWorldInverse); FR.setFromProjectionMatrix(M4, kam.coordinateSystem, kam.reversedDepth); const pl = FR.planes, A = this.aday, W = this.uzakAg.A.array; let n = 0, u = 0;
-    for (const o of this.obek) {
+    M4.multiplyMatrices(kam.projectionMatrix, kam.matrixWorldInverse); FR.setFromProjectionMatrix(M4, kam.coordinateSystem, kam.reversedDepth); const pl = goz.adim ? goz.genis.planes : FR.planes, A = this.aday, W = this.uzakAg.A.array; let n = 0, u = 0; const Y = this.cevre; /* hafif düzeyler: yalnız çevredeki öbekler gezilir, 100 m'de bir yeniden bakılır */ if (goz.adim && (!Y || Y.n !== this.obek.length || Y.son < son || Math.abs(x - Y.x) > 100 || Math.abs(z - Y.z) > 100)) this.cevre = { x, z, son, n: this.obek.length, l: this.obek.filter(o => Math.max(0, o.x0 - x, x - o.x1) < son + 100 && Math.max(0, o.z0 - z, z - o.z1) < son + 100) };
+    for (const o of goz.adim ? this.cevre.l : this.obek) {
       const dx = Math.max(0, o.x0 - x, x - o.x1), dz = Math.max(0, o.z0 - z, z - o.z1), dy = Math.max(0, o.y0 - y, y - o.y1), d = Math.hypot(dx, dy, dz); if (d > son || this._disarida(o, pl) || goz.gizli(o.x0, o.y0, o.z0, o.x1, o.y1, o.z1)) continue;
       if (Math.hypot(Math.max(x - o.x0, o.x1 - x), Math.max(y - o.y0, o.y1 - y), Math.max(z - o.z0, o.z1 - z)) > D1 && u < W.length) { this.uzD[u] = d; W[u++] = o.no; } if (d > b1) continue;
       for (let i = o.no * DEMET, s = i + o.n; i < s && n < ADAY; i++) { if (this._bak(i, pl, oran) < 0 || this.uz > b1 * b1 || goz.dolu && this._arkada(i)) continue; A.d[n] = Math.sqrt(this.uz); A.i[n] = i; A.s[n] = n; n++; }

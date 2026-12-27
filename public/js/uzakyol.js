@@ -5,7 +5,7 @@ import { veriBirak } from './ortak.js';
 const PARCA = 4000, UST = 0.42, GORUS = 30000;
 
 /** @param Y paketAc edilmiş yol_uzak.bin @param zemin yükseklik işlevi @param malz şehir yollarının malzemesi (serit niteliği) */
-export function uzakYolKur(Y, zemin, malz) {
+export function uzakYolKur(Y, zemin, malz, gorus = GORUS) {
   const kap = new Map(), cizgiler = [];
   for (let i = 0; i < Y.sinif.length; i++) {
     const s = Y.sinif[i], w = Y.gen[i] / 8, kopru = Y.bayrak[i] & 2, tek = !!(Y.bayrak[i] & 1), n = []; let x = Y.ilk[i * 2], z = Y.ilk[i * 2 + 1];
@@ -43,5 +43,5 @@ export function uzakYolKur(Y, zemin, malz) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('serit', new THREE.BufferAttribute(new Float32Array(K.b), 4)); g.setIndex(new THREE.BufferAttribute(new Uint32Array(K.i), 1)); g.computeBoundingSphere(); veriBirak(g); ucgen += K.i.length / 3;
     const o = new THREE.Mesh(g, malz); o.position.set(x, y, z); o.receiveShadow = true; o.renderOrder = 1; o.updateMatrix(); o.matrixAutoUpdate = false; o.name = 'uzakyol'; grup.add(o); liste.push(o);
   }
-  return { grup, cizgiler, ucgen, guncelle(kam) { for (const o of liste) o.visible = o.position.distanceTo(kam) - o.geometry.boundingSphere.radius < GORUS; } };
+  return { grup, cizgiler, ucgen, guncelle(kam) { for (const o of liste) o.visible = o.position.distanceTo(kam) - o.geometry.boundingSphere.radius < gorus; } };
 }

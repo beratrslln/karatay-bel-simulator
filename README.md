@@ -60,7 +60,7 @@ Tuşlar menüdeki "Tuşlar" penceresindedir. Klavye, fare, dokunma ve oyun kolu 
 
 ## Görüntü kalitesi
 
-Oyun duraklayınca görüntü ekranda kalır ama yeniden çizilmez; menünün arkası saniyede en çok 30 kare çizilir, böylece ekran kartı boşa ısınmaz. Ayarlarda dört düzey vardır: Hızlı, Dengeli, Yüksek, En gerçekçi. "Kendiliğinden" seçiliyse cihaza göre karar verilir. Avlu, bahçe ve otopark ayrıntısı Dengeli ve üstünde çizilir. En gerçekçi düzeyde ortam gölgesi, hacimli bulut, ışık taşması ve zamansal kenar yumuşatma çalışır. Kare hızı düşerse iç çözünürlük kademe kademe iner, rahatlayınca geri çıkar (`oyun.js` içindeki `KADEME`). Yüksek ve Dengeli düzeyde yalnız çözünürlük iner, ayrıntı ve uzaklık değişmez.
+Oyun duraklayınca görüntü ekranda kalır ama yeniden çizilmez; menünün arkası saniyede en çok 30 kare çizilir, böylece ekran kartı boşa ısınmaz. Ayarlarda beş düzey vardır: Çok hafif, Hızlı, Dengeli, Yüksek, En gerçekçi. "Kendiliğinden" seçiliyse telefonda ekran kartının adına ve açılışta ölçülen hıza göre karar verilir (`js/duzey.js`); sonuç saklanır, bir sonraki açılışta geçerli olur. Çok hafif düzeyde şehir birkaç büyük ağda çizilir (`js/hafif-dunya.js`) ve görüntü 30 karede sabitlenir; Hızlı ve Çok hafifte uzaklıklar da kademe kademe iner. Adresin sonuna `?hiz` eklenince kare hızı, işlemci ve ekran kartı süresi ekranda yazar. Avlu, bahçe ve otopark ayrıntısı Dengeli ve üstünde çizilir. En gerçekçi düzeyde ortam gölgesi, hacimli bulut, ışık taşması ve zamansal kenar yumuşatma çalışır. Kare hızı düşerse iç çözünürlük kademe kademe iner, rahatlayınca geri çıkar (`oyun.js` içindeki `KADEME`). Yüksek ve Dengeli düzeyde yalnız çözünürlük iner, ayrıntı ve uzaklık değişmez.
 
 ## Dosyalar
 

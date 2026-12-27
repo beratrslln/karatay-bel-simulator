@@ -11,21 +11,31 @@ const duzle = f => { for (let q = 0; q < 6; q++) { const p = f.planes[q], n = p.
 
 // Örtücü binalar 100 m'lik karelerde durur. Ufuk, uzaklığı artan halkalar hâlinde saklanır: bir şey ancak kendisinden yakındaki binaların arkasında kalabilir.
 const KARE = 100, HALKA = [40, 70, 110, 160, 230, 320, 450, 640], HALKA2 = HALKA.map(h => h * h), OTESI = HALKA.at(-1);
+const GM = new THREE.Matrix4(), GF = new THREE.Frustum();
+/** Örtülen açı her iki yandan iki dilim daralır: göz yarım metre kıpırdayınca kenardan görünecek şey elenmiş olmasın */
+const daralt = e => { const n = e.length, a = e[n - 2], b = e[n - 1]; let p = a, q = b; for (let i = 0, s0 = e[0], s1 = e[1]; i < n; i++) { const x = e[i], m = Math.min(p, q, x, i + 1 < n ? e[i + 1] : s0, i + 2 < n ? e[i + 2] : i + 2 === n ? s0 : s1); p = q; q = x; e[i] = m; } };
 class Goz {
-  constructor() { this.x = NaN; this.y = this.z = 0; this.ufuk = new Ufuk(); this.halka = HALKA.map(() => { const u = new Ufuk(); return u; }); this.dolu = 0; this.kare = new Map(); this.o = null; this.ac = true; this.yuk = 1080; this.yarim = 0; this.esik = 0.25; this.ana = true; this.no = 0; }
+  constructor() { this.x = NaN; this.y = this.z = 0; this.ufuk = new Ufuk(); this.halka = HALKA.map(() => { const u = new Ufuk(); return u; }); this.dolu = 0; this.kare = new Map(); this.o = null; this.ac = true; this.yuk = 1080; this.yarim = 0; this.esik = 0.25; this.ana = true; this.no = 0; this.adim = 0; this.menzil = OTESI; this.sec = 0; this.sN = 99; }   // adim, menzil: hafif düzeylerde (hafif-dunya.js) ufuk her karede değil, göz bu kadar (m) kıpırdayınca ve yalnız bu yakınlıktaki binalarla çıkarılır
   /** o: { t: [x, z, yarıçap, tepe, ilk köşe, köşe sayısı] * bina, n: köşeler } (sehir-isci.js, ufukVeri) */
   ortucu(o) { this.o = o; this.kare.clear(); this.x = NaN; for (let i = 0; i < o.t.length; i += 6) { const k = Math.floor(o.t[i] / KARE) * 4096 + Math.floor(o.t[i + 1] / KARE); let l = this.kare.get(k); if (!l) this.kare.set(k, l = { tepe: -1e9, l: [] }); l.l.push(i); l.tepe = Math.max(l.tepe, o.t[i + 3]); } }
   /** Kameranın yeri değiştiyse ufku yeniden çıkarır; yalnız dönen kamerada iş yoktur */
   basla(kam) {
     this.ana = (kam.layers.mask & 1) === 1;   // asıl görüntü; su birikintisinin ayna kamerası değil
     this.yarim = this.esik * 2 / (kam.projectionMatrix.elements[5] * this.yuk);   // 1 m ötede çeyrek pikselin boyu: bütünü bundan küçük parça (korkuluk topuzu, kiremit ucu) görülmez. Yarım pikselde uzaktaki beyaz binaların ışığı değişiyordu
-    const { x, y, z } = KON.setFromMatrixPosition(kam.matrixWorld); if (x === this.x && y === this.y && z === this.z) return; this.no++; this.x = x; this.y = y; this.z = z; const { ufuk: u, halka, o } = this; this.dolu = 0; u.temizle(x, y, z); if (!o || !this.ac) return;
-    const K = this.kova ||= HALKA.map(() => []); for (const k of K) k.length = 0; const T = o.t, R = OTESI + KARE; let n = 0;
+    const { x, y, z } = KON.setFromMatrixPosition(kam.matrixWorld); if (x === this.x && y === this.y && z === this.z || this.adim && Math.abs(x - this.x) < this.adim && Math.abs(z - this.z) < this.adim && Math.abs(y - this.y) < this.adim * 0.4) return; this.no++; this.x = x; this.y = y; this.z = z; const { ufuk: u, halka, o } = this; this.dolu = 0; u.temizle(x, y, z); if (!o || !this.ac) return;
+    const K = this.kova ||= HALKA.map(() => []); for (const k of K) k.length = 0; const T = o.t, SON = this.menzil, R = SON + KARE; let n = 0;
     for (let a = Math.floor((x - R) / KARE), a1 = Math.floor((x + R) / KARE); a <= a1; a++) for (let b = Math.floor((z - R) / KARE), b1 = Math.floor((z + R) / KARE); b <= b1; b++) {
-      const l = this.kare.get(a * 4096 + b); if (!l || l.tepe < y + 0.5) continue; for (const i of l.l) { if (T[i + 3] < y + 0.5) continue; const d = Math.hypot(T[i] - x, T[i + 1] - z) + T[i + 2]; if (d > OTESI || d < T[i + 2] * 2) continue; let q = 0; while (d > HALKA[q]) q++; K[q].push(i); n++; }
+      const l = this.kare.get(a * 4096 + b); if (!l || l.tepe < y + 0.5) continue; for (const i of l.l) { if (T[i + 3] < y + 0.5) continue; const d = Math.hypot(T[i] - x, T[i + 1] - z) + T[i + 2]; if (d > SON || d < T[i + 2] * 2) continue; let q = 0; while (d > HALKA[q]) q++; K[q].push(i); n++; }
     }
-    if (!n) return; for (let q = 0; q < HALKA.length; q++) { for (const i of K[q]) u.ekle(o.n, T[i + 4], T[i + 4] + T[i + 5], T[i + 3]); const h = halka[q]; h.x = x; h.y = y; h.z = z; h.e.set(u.e); h.kirli = true; } this.dolu = n;
+    if (!n) return; for (let q = 0; q < HALKA.length; q++) { for (const i of K[q]) u.ekle(o.n, T[i + 4], T[i + 4] + T[i + 5], T[i + 3]); const h = halka[q]; h.x = x; h.y = y; h.z = z; h.e.set(u.e); if (this.adim) daralt(h.e); h.kirli = true; } this.dolu = n;
   }
+  /** Hafif düzeylerin seçimi (HucreAg, ağaçlar): bakış ~2,5 derece ya da 3 m değişince, en geç 6 karede bir yenilenir; düzlemler o kadar geniş tutulur. sec değişince herkes yeniden seçer */
+  secim(kam) {
+    const e = kam.matrixWorld.elements, b = this.sE ||= new Float64Array(17), p = kam.projectionMatrix.elements; if (++this.sN < 6 && p[5] === b[16] && e[8] * b[8] + e[9] * b[9] + e[10] * b[10] > 0.9991 && e[4] * b[4] + e[5] * b[5] + e[6] * b[6] > 0.9991 && (() => { const x = e[12] - b[12], y = e[13] - b[13], z = e[14] - b[14], on = -(x * e[8] + y * e[9] + z * e[10]); return on > -1 && on < 14 && x * x + y * y + z * z - on * on < 9; })()) return;   /* ileri giderken kenardan yeni bir şey girmez: yana 3 m, ileri 14 m */
+    this.sN = 0; b.set(e); b[16] = p[5]; this.sec++; GM.copy(kam.projectionMatrix); GM.elements[0] *= 0.9; GM.elements[5] *= 0.9; GF.setFromProjectionMatrix(GM.multiply(kam.matrixWorldInverse), kam.coordinateSystem, kam.reversedDepth); this.genis = GF; this.duz ||= new Float64Array(24); for (let q = 0; q < 6; q++) { const d = GF.planes[q], n = d.normal; this.duz[q * 4] = n.x; this.duz[q * 4 + 1] = n.y; this.duz[q * 4 + 2] = n.z; this.duz[q * 4 + 3] = d.constant; }
+  }
+  /** Açılıp kapanan hücre var: seçim bir sonraki çizimde yenilenir */
+  bayat() { this.sN = 99; }
   /** Kutu, öndeki binaların tamamen arkasında mı (yalnız kamera için; gölge aşamasında kullanılmaz) */
   gizli(x0, y0, z0, x1, y1, z1) {
     if (!this.dolu) return false; const dx = x0 > this.x ? x0 - this.x : this.x > x1 ? this.x - x1 : 0, dz = z0 > this.z ? z0 - this.z : this.z > z1 ? this.z - z1 : 0, d2 = dx * dx + dz * dz; if (d2 < HALKA2[0]) return false; let q = HALKA.length - 1; while (HALKA2[q] > d2) q--; return this.halka[q].gizli(x0, y0, z0, x1, y1, z1);
@@ -34,7 +44,7 @@ class Goz {
 /** Bütün modüllerin ortak gözü; şehir ve simge yapıların ilk düğümü her çizimde tazeler */
 export const goz = new Goz();
 /** Grubun ilk çocuğu olarak konur: çizici onu görünce gerçek kamerayla goz.basla çağrılır. Bütün katmanlardadır: su birikintisinin ayna kamerası (hikâye) yalnız kendi katmanını görür, onun da gözü tazelenmeli */
-export class GozDugumu extends THREE.LOD { constructor() { super(); this.name = 'goz'; this.layers.enableAll(); this.matrixAutoUpdate = this.matrixWorldAutoUpdate = false; } update(kam) { goz.basla(kam); } }
+export class GozDugumu extends THREE.LOD { constructor() { super(); this.name = 'goz'; this.layers.enableAll(); this.matrixAutoUpdate = this.matrixWorldAutoUpdate = false; } update(kam) { goz.basla(kam); if (goz.adim && goz.ana) goz.secim(kam); } }
 
 // Aralık listesi: aradaki boşluk küçükse iki aralık birleşir. Aralıklar tek çoklu çağrıyla gittiği için ayrı aralık ucuzdur, aradaki gereksiz üçgen ise köşe işler: 3000'den 150'ye inince çarşı üstünde 180 bin üçgen eksilir, işlemci süresi değişmez
 let BOSLUK = 150;

@@ -33,7 +33,7 @@ async function dokulariUret(depo = null, boy = (navigator.deviceMemory || 8) > 4
   doku.cepheler.value.dispose(); doku.kabartma.value.dispose(); doku.cepheler.value = a; doku.kabartma.value = b;
 }
 // yer yoksa yarı boyda bir kez daha
-const dokuKur = depo => dokulariUret(depo).catch(h => { console.warn(h.message); return dokulariUret(null, 512); }).catch(h => console.error(h));
+const dokuKur = (depo, boy) => dokulariUret(depo, boy).catch(h => { console.warn(h.message); return dokulariUret(null, 512); }).catch(h => console.error(h));
 
 // Binaların ikinci rengi (bant, balkon korkuluğu, düşey şerit): Konya'da sık görülen boya renkleri
 const VURGU = ['#efe9dc', '#e9e4d8', '#8e3b34', '#a4552f', '#c98d4e', '#d8b45c', '#7c6a58', '#5e6266', '#93a07e', '#b9a184', '#c77f63', '#6f8596', '#d9c6a4', '#b5574a', '#e3cf9f', '#a9a59c'];
@@ -177,13 +177,15 @@ const PIKSEL = /* glsl */`#define LAMBERT
   }`;
 
 /** Işık pikselde hesaplanır: kabartma, gölge, cam yansıması, oda derinliği, kir ve gece pencereleri tek gölgelendiricidedir. */
-export function binaMalzemeleri(depo = null) {
+export function binaMalzemeleri(depo = null, hafif = null) {   // hafif: sade gölgelendiriciyi kuran işlev (hafif-dunya.js); verilirse yakın ve uzak binalar onu paylaşır, dokular yarı boydadır
+  const boy = hafif ? 512 : undefined;
   // Dokular ayrı iş parçacıklarında hazırlanır; şehir işçisi yüklemeyi bitirmeden önce bu kanaldan hazır olup olmadığını sorar.
   const kanal = new BroadcastChannel('konya-cephe'); let hazir = false; kanal.onmessage = e => { if (e.data === 'soru' && hazir) kanal.postMessage('hazir'); };
-  dokuKur(depo).then(() => { hazir = true; kanal.postMessage('hazir'); });
+  dokuKur(depo, boy).then(() => { hazir = true; kanal.postMessage('hazir'); });
   // Ekran kartı bağlamı koparsa (sürücü yenilenmesi, bellek darlığı) dokular yeniden çizilir; bellekte yedek tutulmaz.
-  addEventListener('webglcontextrestored', () => dokuKur(depo), true);
+  addEventListener('webglcontextrestored', () => dokuKur(depo, boy), true);
   const m = new THREE.MeshLambertMaterial({ color: '#ffffff' }), vurgular = { value: VURGU.map(c => { const k = new THREE.Color(c); return new THREE.Vector3(k.r, k.g, k.b); }) };
+  if (hafif) { const h = hafif(doku.cepheler, vurgular, KAT.kiremit); return [h, h]; }
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, { cepheler: doku.cepheler, kabartma: doku.kabartma, isikYon: isik.yon, isikRenk: isik.renk, isikGok: isik.gok, isikYer: isik.yer, gokUst, vurgular, sonme });
     s.vertexShader = KOSE; s.fragmentShader = PIKSEL;
