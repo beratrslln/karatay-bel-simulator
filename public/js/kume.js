@@ -73,6 +73,17 @@ export function yapiKumele(p, i, seffaf) {
   return kumele({ p, adim: 3, i, hucreSay: n * n, hucre: (X, Z, t) => { const s = no[t]; return kapali[s] ? H(z[s], z0, wz) * n + H(x[s], x0, wx) : H(Z, z0, wz) * n + H(X, x0, wx); }, tek: t => !seffaf && kapali[no[t]] === 1, boy: t => boy[no[t]] });
 }
 
+/**
+ * Köşeleri dizinde ilk geçtikleri sıraya dizer; dizin yerinde yeniden numaralanır, üçgenlerin sırası ve biçimi değişmez. Kümeleme yalnız dizini karıştırır, köşeler yapılış sırasında kalırdı:
+ * yan yana üçgenlerin köşeleri bellekte dağınık olunca ekran kartı her köşe için ayrı satır okur (300 m'de üçgen başına 0,46 satır, dizilince 0,14). Yöntem: meshoptimizer'ın "vertex fetch" sıralaması (Arseny Kapoulkine, MIT)
+ * l: [dizi, köşe başına sayı] ikilileri. Dönüş: aynı sırayla yeni diziler
+ */
+export function koseDiz(i, ...l) {
+  const n = l[0][0].length / l[0][1], yer = new Int32Array(n).fill(-1); let s = 0; for (let k = 0; k < i.length; k++) { const a = i[k]; let y = yer[a]; if (y < 0) y = yer[a] = s++; i[k] = y; }
+  for (let a = 0; a < n; a++) if (yer[a] < 0) yer[a] = s++;   // hiçbir üçgene girmeyen köşeler sona
+  return l.map(([d, w]) => { const y = new d.constructor(d.length); for (let a = 0, k = 0; a < n; a++) for (let e = 0, o = yer[a] * w; e < w; e++) y[o + e] = d[k++]; return y; });
+}
+
 /** Kümelerin ve hücrelerin yerini kaydırır; dizinlerin başını da (ağ birleştirilirken) */
 export function kaydir({ k, h }, x, y, z, dizin = 0, kume = 0) {
   const K = k.slice(), H = h.slice(); for (let a = 0; a < K.length; a += KS) { K[a] += dizin; K[a + 2] += x; K[a + 5] += x; K[a + 3] += y; K[a + 6] += y; K[a + 4] += z; K[a + 7] += z; }

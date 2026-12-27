@@ -100,7 +100,7 @@ const V = {
 };
 const RENKUST = 0.4;                              // köşe renginin üst sınırı; karekökle saklanır
 class Orgu {
-  constructor(tohum) { this.r = rastgele(tohum); this.p = []; this.n = []; this.u = []; this.c = []; this.yuz = []; }
+  constructor(tohum) { this.r = rastgele(tohum); this.p = []; this.n = []; this.u = []; this.c = []; this.yuz = []; this.ic = []; }
   yon() { const y = this.r() * 2 - 1, a = this.r() * TAU, s = Math.sqrt(1 - y * y); return [Math.cos(a) * s, y, Math.sin(a) * s]; }
   kose(p, n, u, v, renk, ao) { this.p.push(...p); this.n.push(...V.b(n)); this.u.push(sinir(u) * 65535, sinir(v) * 65535); this.c.push(...renk.map(q => Math.sqrt(sinir(q / RENKUST)) * 255), sinir(ao) * 255); return this.p.length / 3 - 1; }
   /** Yaprak kartı. m: orta, n: kartın baktığı yön, ust: dalın uzadığı yön, isik(p): { n, ao } */
@@ -113,23 +113,29 @@ class Orgu {
   dal(a, b, ra, rb, kenar, renk, ao0 = 0.7, ao1 = 0.5) {
     const y = V.b(V.c(b, a)), s = V.b(V.x(y, Math.abs(y[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0])), t = V.x(y, s), k = [], x0 = (H.kabuk % IZGARA + 0.1) / IZGARA, y0 = ((H.kabuk / IZGARA | 0) + 0.06) / IZGARA;
     for (let i = 0; i <= kenar; i++) { const q = i / kenar * TAU, d = V.t(V.k(s, Math.cos(q)), V.k(t, Math.sin(q))), u = x0 + i / kenar * 0.8 / IZGARA; k.push(this.kose(V.t(a, V.k(d, ra)), d, u, y0, renk, ao0), this.kose(V.t(b, V.k(d, rb)), d, u, y0 + 0.86 / IZGARA, renk, ao1)); }
-    for (let i = 0; i < kenar; i++) this.yuz.push([0.5, k[i * 2], k[i * 2 + 1], k[i * 2 + 3], k[i * 2 + 2]]);
+    for (let i = 0; i < kenar; i++) this.ic.push([0.5, k[i * 2], k[i * 2 + 1], k[i * 2 + 3], k[i * 2 + 2]]);
   }
   egri(a, o, b, ra, rb, parca, kenar, renk, ao0, ao1) { let p = a, q = ra; for (let i = 1; i <= parca; i++) { const t = i / parca, y = V.ara(V.ara(a, o, t), V.ara(o, b, t), t), r = kar(ra, rb, t); this.dal(p, y, q, r, kenar, renk, kar(ao0, ao1, (i - 1) / parca), kar(ao0, ao1, t)); p = y; q = r; } }
   /** Tacın içini kapatan koyu dolgu; arkadaki yaprakların boşuna çizilmesini de önler */
   cekirdek(halka, kenar, renk, ao) {
     const x0 = (H.dolgu % IZGARA + 0.04) / IZGARA, y0 = ((H.dolgu / IZGARA | 0) + 0.04) / IZGARA, w = 0.92 / IZGARA, k = halka.map(([y, r], j) => Array.from({ length: kenar + 1 }, (_, i) => { const a = i / kenar * TAU, d = [Math.cos(a), 0, Math.sin(a)], q = r * (0.9 + 0.2 * Math.sin(a * 3 + j * 2.1)); return this.kose([d[0] * q, y, d[2] * q], [d[0], 0.25 + (j / (halka.length - 1) - 0.4) * 1.2, d[2]], x0 + i / kenar * w, y0 + j / (halka.length - 1) * w, renk, ao * kar(0.75, 1.15, j / (halka.length - 1))); }));
-    for (let j = 0; j < k.length - 1; j++) for (let i = 0; i < kenar; i++) this.yuz.push([1e-3, k[j][i], k[j + 1][i], k[j + 1][i + 1], k[j][i + 1]]);
+    for (let j = 0; j < k.length - 1; j++) for (let i = 0; i < kenar; i++) this.ic.push([1e-3, k[j][i], k[j + 1][i], k[j + 1][i + 1], k[j][i + 1]]);
   }
-  /** Köşeleri veri dokusunun biçimine sıkıştırır; dıştaki kartlar önce gelir, içtekiler derinlikte elenir */
+  /**
+   * Köşeleri veri dokusunun biçimine sıkıştırır. Yaprak kartları gövdenin çevresinde dilim dilim 64'lük demetlere ayrılır (demetin içinde dıştaki önce), koyu dolgu ile dallar kendi demetindedir.
+   * sira: göz 16 yönden hangisindeyse demetlerin önden arkaya sırası. Göze dönük dilim önce çizilir, arkada kalan yapraklar derinlikte elenir, ışıkları hesaplanmaz; görüntü değişmez
+   */
   bitir() {
-    this.yuz.sort((a, b) => b[0] - a[0]); const v = new Uint32Array(Math.ceil(this.yuz.length / 64) * 256 * 4), b8 = q => Math.round(sinir(q, 0, 255)), b16 = q => Math.round(sinir((q + 1.5) / 3) * 65535); let o = 0, yan = 0, ust = 0;
+    const aci = y => { let x = 0, z = 0; for (let e = 1; e < 5; e++) { x += this.p[y[e] * 3]; z += this.p[y[e] * 3 + 2]; } return Math.atan2(z, x); }, dilim = this.yuz.map(y => [aci(y), y]).sort((a, b) => a[0] - b[0]).map(q => q[1]), hep = [...this.ic.sort((a, b) => a[0] - b[0]), ...dilim], ek = this.ic.length, adet = Math.ceil(hep.length / 64), sira = new Uint16Array(16 * adet), or = [];
+    for (let j = 0; j < adet; j++) { const l = hep.slice(j * 64, j * 64 + 64), g = Math.max(0, Math.min(l.length, ek - j * 64)), kart = l.splice(g).sort((a, b) => b[0] - a[0]); l.push(...kart); let x = 0, z = 0; l.forEach((y, i) => { hep[j * 64 + i] = y; for (let e = 1; e < 5; e++) { x += this.p[y[e] * 3]; z += this.p[y[e] * 3 + 2]; } }); or.push([x / l.length, z / l.length]); }
+    for (let a = 0; a < 16; a++) { const x = Math.cos(a / 16 * TAU), z = Math.sin(a / 16 * TAU), pay = or.map(o => o[0] * x + o[1] * z); sira.set(or.map((_, j) => j).sort((p, q) => pay[q] - pay[p]), a * adet); }
+    this.yuz = hep; const v = new Uint32Array(adet * 256 * 4), b8 = q => Math.round(sinir(q, 0, 255)), b16 = q => Math.round(sinir((q + 1.5) / 3) * 65535); let o = 0, yan = 0, ust = 0;
     for (const y of this.yuz) for (const k of y.slice(1)) {
       const [px, py, pz] = this.p.slice(k * 3, k * 3 + 3), [nx, ny, nz] = this.n.slice(k * 3, k * 3 + 3), t = Math.abs(nx) + Math.abs(ny) + Math.abs(nz); let a = nx / t, b = nz / t; if (ny < 0) [a, b] = [(1 - Math.abs(b)) * (a < 0 ? -1 : 1), (1 - Math.abs(a)) * (b < 0 ? -1 : 1)];
       v[o++] = (b16(px) | b16(py) << 16) >>> 0; v[o++] = (b16(pz) | b8((a + 1) * 127.5) << 16 | b8((b + 1) * 127.5) << 24) >>> 0; v[o++] = (Math.round(this.u[k * 2]) | Math.round(this.u[k * 2 + 1]) << 16) >>> 0; v[o++] = (b8(this.c[k * 4]) | b8(this.c[k * 4 + 1]) << 8 | b8(this.c[k * 4 + 2]) << 16 | b8(this.c[k * 4 + 3]) << 24) >>> 0;
       yan = Math.max(yan, Math.hypot(px, pz)); ust = Math.max(ust, Math.abs(py - 0.5));
     }
-    return { veri: v, yan, ust, ucgen: this.yuz.length * 2 };
+    return { veri: v, yan, ust, sira, ucgen: this.yuz.length * 2 };
   }
 }
 const tonla = (r, renk, g = 0.16, sari = 0.1) => { const t = 1 + (r() - 0.5) * 2 * g, s = (r() - 0.5) * 2 * sari; return [renk[0] * t * (1 + s), renk[1] * t, renk[2] * t * (1 - s * 0.8)]; };
@@ -247,14 +253,11 @@ const KOSE_GLSL = /* glsl */`
     uvec4 v = texelFetch(agKose, ivec2(k & ${EN - 1}, k >> ${Math.log2(EN)}), 0); kP = vec3(uvec3(v.x & 65535u, v.x >> 16, v.y & 65535u)) / 65535.0 * 3.0 - 1.5; kU = vec2(uvec2(v.z & 65535u, v.z >> 16)) / 65535.0; kR = vec4(uvec4(v.w, v.w >> 8, v.w >> 16, v.w >> 24) & 255u) / 255.0; kR.rgb *= kR.rgb;
     vec2 n = vec2(uvec2((v.y >> 16) & 255u, v.y >> 24)) / 127.5 - 1.0; kN = vec3(n.x, 1.0 - abs(n.x) - abs(n.y), n.y); float t = max(-kN.y, 0.0); kN.x += kN.x >= 0.0 ? -t : t; kN.z += kN.z >= 0.0 ? -t : t; kN = normalize(kN); kYap = kU.x > 0.75 && kU.y > 0.75 ? 0.0 : 1.0;
   }`;
-// Yaprağın ışığı: ışık kümeden dolanır, içeride kararır, güneşe karşı bakınca yaprağın içinden geçer
+// Yaprağın ışığı: ışık kümeden dolanır, içeride kararır, güneşe karşı bakınca yaprağın içinden geçer. Güneşin gölgesi (iki yüzde de) atmosfer.js'te bir kez okunur: burada ikinci kez okunsaydı Direct3D iki okumayı da her pikselde yapardı
 const ISIK_GLSL = /* glsl */`
   float agAo = 1.0, agGecir = 0.0, agYaprak = 1.0, agOz = 0.0; vec3 agSis = vec3(0.0);
   void RE_Direct_Agac( const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in LambertMaterial material, inout ReflectedLight reflectedLight ) {
     vec3 L = directLight.direction, renk = directLight.color; float nl = dot( geometryNormal, L );
-    #if defined( AGAC_GOLGE ) && defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0 && defined( USE_FOG )
-      if ( nl <= 0.0 && receiveShadow ) renk *= golgeHesapla( agSis + cameraPosition, ( vec4( geometryNormal, 0.0 ) * viewMatrix ).xyz );
-    #endif
     float sar = 0.3 * agYaprak, d = max( 0.0, ( nl + sar ) / ( 1.0 + sar ) ) * mix( mix( 0.24, 0.55, agOz ), mix( 1.0, 1.12, agOz ), agAo );
     float ark = max( dot( - geometryViewDir, L ), 0.0 ); ark *= ark; ark *= ark;
     vec3 gecen = material.diffuseColor * vec3( 1.35, 1.5, 0.5 ) * ( 0.3 * max( 0.0, 0.35 - nl ) + 0.8 * ark ) * agAo * agGecir;
@@ -448,10 +451,10 @@ export class Agaclar {
     for (const l of this.bicim) for (const b of l) b.veri = null;
     const ix = new Uint16Array(DEMET * 6); for (let i = 0; i < DEMET; i++) ix.set([0, 1, 2, 0, 2, 3].map(q => q + i * 4), i * 6); this.indis = new THREE.BufferAttribute(ix, 1);
     const { m, d } = uzakMalzeme(), yap = (malz, boy, kat) => { const g = new THREE.InstancedBufferGeometry(); g.index = this.indis; const A = new THREE.InstancedBufferAttribute(new Float32Array(boy * kat), kat).setUsage(THREE.DynamicDrawUsage); g.setAttribute('aDemet', A); g.instanceCount = 0; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6); const h = new THREE.Mesh(g, malz); h.matrixAutoUpdate = h.matrixWorldAutoUpdate = false; h.frustumCulled = false; h.renderOrder = 0.5; h.receiveShadow = true; h.onBeforeRender = h.onBeforeShadow = this._once; h.A = A; this.dugum.add(h); return h; };
-    const ym = yakinMalzeme(); this.yakinAg = yap(ym.m, YAKINUST, 2); this.uzakAg = yap(m, 16384, 1);
+    const ym = yakinMalzeme(); this.yakinAg = yap(ym.m, YAKINUST, 2); this.uzakAg = yap(m, 16384, 1); this.yakinAg.renderOrder = 0.49;   // öndekiler önce: uzak ağaçların onların arkasında kalanı boyanmaz
     // her gölge haritasının kendi ağı vardır; hangi haritaya ait olduğu ilk çizimde ışık kutusunun eninden anlaşılır
     this.golgeAg = Array.from({ length: GOLGE_AG }, () => { const h = yap(m, 16384, 1); h.customDepthMaterial = d; h.castShadow = h.frustumCulled = true; h.en = 0; h.intersectsFrustum = f => this._golge(h, f); return h; }); { const h = this.ozAg = yap(ym.m, YAKINUST, 2); h.customDepthMaterial = ym.d; h.castShadow = h.frustumCulled = true; h.intersectsFrustum = f => this._ozGolge(h, f); } this.dugum.add(new Dugum(() => { this.golgeAsama = true; }));
-    this.aday = { d: new Float32Array(ADAY), i: new Int32Array(ADAY), s: new Uint32Array(ADAY) };
+    this.aday = { d: new Float32Array(ADAY), i: new Int32Array(ADAY), s: new Uint32Array(ADAY) }; this.uzD = new Float32Array(16384); this.uzW = new Float32Array(16384); this.kova = new Uint32Array(129);
   }
   // çizici ilk elde edildiğinde uzak görüntüler çekilir; kenar yumuşatma var mı diye her çizimde bakılır
   _once = cizer => {
@@ -489,6 +492,8 @@ export class Agaclar {
   /** p: kamera konumu, a: kalite ayarı (agacYakin, agacUzak, agacOran). Asıl seçim her karede çizim sırasında yapılır. */
   guncelle(p, a) { this.ayar = a; }
   _disarida(o, pl) { const cx = (o.x0 + o.x1) / 2, cy = (o.y0 + o.y1) / 2, cz = (o.z0 + o.z1) / 2, ex = o.x1 - cx, ey = o.y1 - cy, ez = o.z1 - cz; for (const { normal: n, constant: d } of pl) if (n.x * cx + n.y * cy + n.z * cz + d < -(Math.abs(n.x) * ex + Math.abs(n.y) * ey + Math.abs(n.z) * ez)) return true; return false; }
+  /** Uzak öbekleri yakından uzağa dizer (kabaca, 128 kovada): arkada kalan ağaçlar derinlikte elenir */
+  _uzakDiz(W, u, son) { const { uzD: D, uzW: T, kova: K } = this, k = i => Math.min(127, Math.sqrt(D[i] / son) * 128 | 0); K.fill(0); for (let i = 0; i < u; i++) K[k(i) + 1]++; for (let q = 0; q < 128; q++) K[q + 1] += K[q]; for (let i = 0; i < u; i++) T[K[k(i)]++] = W[i]; W.set(T.subarray(0, u)); }
   _yaz(h, n) { h.geometry.instanceCount = n; h.visible = true; if (n) { h.A.clearUpdateRanges(); h.A.addUpdateRange(0, n * h.A.itemSize); h.A.needsUpdate = true; } }
   _golge(h, f) {
     if (!this.golgeAsama) return false; const pl = f.planes, en = Math.round((pl[0].constant + pl[1].constant) / 10) || 1; if (en < OZEN) return false; if (!h.en) { if (this.golgeAg.some(q => q.en === en)) return false; h.en = en; } if (h.en !== en) return false;
@@ -508,11 +513,11 @@ export class Agaclar {
     M4.multiplyMatrices(kam.projectionMatrix, kam.matrixWorldInverse); FR.setFromProjectionMatrix(M4, kam.coordinateSystem, kam.reversedDepth); const pl = FR.planes, A = this.aday, W = this.uzakAg.A.array; let n = 0, u = 0;
     for (const o of this.obek) {
       const dx = Math.max(0, o.x0 - x, x - o.x1), dz = Math.max(0, o.z0 - z, z - o.z1), dy = Math.max(0, o.y0 - y, y - o.y1), d = Math.hypot(dx, dy, dz); if (d > son || this._disarida(o, pl) || goz.gizli(o.x0, o.y0, o.z0, o.x1, o.y1, o.z1)) continue;
-      if (Math.hypot(Math.max(x - o.x0, o.x1 - x), Math.max(y - o.y0, o.y1 - y), Math.max(z - o.z0, o.z1 - z)) > D1 && u < W.length) W[u++] = o.no; if (d > b1) continue;
+      if (Math.hypot(Math.max(x - o.x0, o.x1 - x), Math.max(y - o.y0, o.y1 - y), Math.max(z - o.z0, o.z1 - z)) > D1 && u < W.length) { this.uzD[u] = d; W[u++] = o.no; } if (d > b1) continue;
       for (let i = o.no * DEMET, s = i + o.n; i < s && n < ADAY; i++) { if (this._bak(i, pl, oran) < 0 || this.uz > b1 * b1 || goz.dolu && this._arkada(i)) continue; A.d[n] = Math.sqrt(this.uz); A.i[n] = i; A.s[n] = n; n++; }
     }
-    this._yaz(this.uzakAg, u); const Q = this.yakinAg.A.array, S = this.sayi; let k = 0; S.yakin = S.orta = 0; S.uzak = u;
-    for (const s of A.s.subarray(0, n).sort((p, q) => A.d[p] - A.d[q])) for (let kat = 0; kat < 2; kat++) { if (kat ? A.d[s] < D0 : A.d[s] > b0) continue; const i = A.i[s], b = this.bicim[this.v[i * 4 + 3] & 127][kat]; if ((k + b.adet) * 2 > Q.length) continue; kat ? S.orta++ : S.yakin++; for (let q = 0; q < b.adet; q++, k++) { Q[k * 2] = i; Q[k * 2 + 1] = b.bas + q + kat * KATKAY; } }
+    this._uzakDiz(W, u, son); this._yaz(this.uzakAg, u); const Q = this.yakinAg.A.array, S = this.sayi; let k = 0; S.yakin = S.orta = 0; S.uzak = u;
+    for (const s of A.s.subarray(0, n).sort((p, q) => A.d[p] - A.d[q])) for (let kat = 0; kat < 2; kat++) { if (kat ? A.d[s] < D0 : A.d[s] > b0) continue; const i = A.i[s], w = this.v[i * 4 + 3], b = this.bicim[w & 127][kat], yon = (Math.round((Math.atan2(z - this.F[i * 4 + 1], x - this.F[i * 4]) / TAU - (w >>> 8 & 255) / 255) * 16) & 15) * b.adet; if ((k + b.adet) * 2 > Q.length) continue; kat ? S.orta++ : S.yakin++; for (let q = 0; q < b.adet; q++, k++) { Q[k * 2] = i; Q[k * 2 + 1] = b.bas + b.sira[yon + q] + kat * KATKAY; } }
     this._yaz(this.yakinAg, k);
   }
 }

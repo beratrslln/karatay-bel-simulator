@@ -2,7 +2,7 @@
 // Bütün ölçüler metre. Yerel eksen: x doğu, z güney, y yukarı; y = 0 yapının oturduğu zemin.
 import './atmosfer.js';
 import * as THREE from 'three';
-import { yapiKumele } from './kume.js';
+import { yapiKumele, koseDiz } from './kume.js';
 
 // ---------- tekrarlanabilir rastgelelik ----------
 export function rastgele(tohum = 1) {
@@ -394,7 +394,7 @@ export class Yapici {
         const g = new THREE.BufferGeometry(), ad = kat + ':' + mt.name; let s = null;
         if (kayit?.oku) { s = kayit.oku[kayit.n++]; if (s?.ad !== ad) throw new Error(ad + ' yerine ' + s?.ad); }
         else {
-          const v = k.p.length / 3, enBuyuk = k.i.reduce((q, w) => w > q ? w : q, 0); s = { ad, p: new Float32Array(k.p), n: sikis(k.n, Int8Array, 127), u: new Float32Array(k.u), c: k.c.some(q => q > 1) ? sikis(k.c, Float32Array, 1, 1) : sikis(k.c, Uint16Array, 65535, 65535), i: enBuyuk < 65535 && v < 65536 ? new Uint16Array(k.i) : new Uint32Array(k.i), kure: null }; const q = yapiKumele(s.p, s.i, mt.transparent || mt.alphaTest > 0); s.i = q.i; s.k = q.k; s.h = q.h;
+          const v = k.p.length / 3, enBuyuk = k.i.reduce((q, w) => w > q ? w : q, 0); s = { ad, p: new Float32Array(k.p), n: sikis(k.n, Int8Array, 127), u: new Float32Array(k.u), c: k.c.some(q => q > 1) ? sikis(k.c, Float32Array, 1, 1) : sikis(k.c, Uint16Array, 65535, 65535), i: enBuyuk < 65535 && v < 65536 ? new Uint16Array(k.i) : new Uint32Array(k.i), kure: null }; const q = yapiKumele(s.p, s.i, mt.transparent || mt.alphaTest > 0); s.i = q.i; s.k = q.k; s.h = q.h; [s.p, s.n, s.u, s.c] = koseDiz(s.i, [s.p, 3], [s.n, 4], [s.u, 2], [s.c, 4]);
         }
         g.setAttribute('position', new THREE.BufferAttribute(s.p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(s.n, 4, true));
         g.setAttribute('uv', new THREE.BufferAttribute(s.u, 2)); g.setAttribute('color', new THREE.BufferAttribute(s.c, 4, !(s.c instanceof Float32Array))); g.setIndex(new THREE.BufferAttribute(s.i, 1));

@@ -6,7 +6,7 @@
 import { yukseklikci } from './izgara.js';
 import { paketAc } from './paket.js';
 import earcut from './earcut.js';
-import { kumele, kaydir, KS, HS } from './kume.js';
+import { kumele, kaydir, koseDiz, KS, HS } from './kume.js';
 import { KAT, AKSLAR, ATLAS, AKS, KATY, DY } from './cephe-katman.js';
 const B = 50;                                    // 1 m = 50 birim
 let D, Y, CAMI, YOL, RAY, AGAC, haric, camiParca, kareler, yolYok = [];
@@ -290,8 +290,10 @@ function kumelen(g, tur) {
   const n = HUCRE[tur], w = D.meta.PARCA / n, y = n / 2, q = (v, c) => Math.max(0, Math.min(y - 1, Math.floor(v / w + y - c * y))) + c * y;   // c: binanın çeyreği (k[1] içindeki bitler; cephe.js uzaktaki çeyreğin küçük parçalarını çizmez)
   // birleşik uzak ağda konum birimi iki katıdır (sehir.js); küme yönleri yuvarlanmış konumlardan bulunsun diye burada yuvarlanır
   if (tur === 'kaba') for (let i = 0; i < g.p.length; i++) g.p[i] -= g.p[i] % 2;
-  const { i, k, h } = kumele({ p: g.p, olcek: 1 / B, i: g.i, hucreSay: n * n, hucre: (x, z, t) => { const b = g.k[g.i[t * 3] * 4 + 1]; return q(z, b >> 5 & 1) * n + q(x, b >> 4 & 1); }, orta: h => [(h % n < y ? -0.25 : 0.25) * D.meta.PARCA, 0, (h < n * y ? -0.25 : 0.25) * D.meta.PARCA], sinif: a => g.k[a * 4 + 1] >> 6 === 2 }); g.i = i; g.kume = k; g.hucre = h; return g;
+  const { i, k, h } = kumele({ p: g.p, olcek: 1 / B, i: g.i, hucreSay: n * n, hucre: (x, z, t) => { const b = g.k[g.i[t * 3] * 4 + 1]; return q(z, b >> 5 & 1) * n + q(x, b >> 4 & 1); }, orta: h => [(h % n < y ? -0.25 : 0.25) * D.meta.PARCA, 0, (h < n * y ? -0.25 : 0.25) * D.meta.PARCA], sinif: a => g.k[a * 4 + 1] >> 6 === 2 }); g.i = i; g.kume = k; g.hucre = h; return dizili(g);
 }
+/** Köşeler kümelerin sırasına dizilir (koseDiz): ekran kartı komşu üçgenlerin köşelerini bellekte yan yana bulur */
+function dizili(g) { [g.p, g.nr, g.u, g.c, g.k] = koseDiz(g.i, [g.p, 4], [g.nr, 4], [g.u, 2], [g.c, 4], [g.k, 4]); return g; }
 const KAROK = 3;
 /** 3 x 3 parçayı 4 cm birimli tek ağda birleştirir; hücreler parça parça kalır ki ayrıntılısı çizilen parça karodan çıkarılabilsin */
 function birlestir(l, uzak) {
@@ -303,7 +305,7 @@ function birlestir(l, uzak) {
     if (!uzak) { const q = kaydir({ k: g.kume, h: g.hucre }, g.ox, g.oy, g.oz, b, ks); K.push(q.k); H.push(q.h); R.parca.push({ no: g.no, x: g.ox, y: g.oy, z: g.oz, bas: hs, adet: q.h.length / HS }); ks += q.k.length / KS; hs += q.h.length / HS; } a += n; b += g.i.length;
   }
   const dizi = L => { const t = new Float32Array(L.reduce((n, q) => n + q.length, 0)); let o = 0; for (const q of L) { t.set(q, o); o += q.length; } return t; };
-  if (uzak) { const q = kumele({ p: R.p, olcek: 0.04, i: R.i }), w = kaydir(q, x, y, z); R.i = q.i; R.kume = w.k; R.hucre = w.h; } else { R.kume = dizi(K); R.hucre = dizi(H); } return R;
+  if (uzak) { const q = kumele({ p: R.p, olcek: 0.04, i: R.i }), w = kaydir(q, x, y, z); R.i = q.i; R.kume = w.k; R.hucre = w.h; dizili(R); } else { R.kume = dizi(K); R.hucre = dizi(H); } return R;
 }
 function karolar(s, uzak) {
   const uz = new Map(uzak.map(g => [g.no, g])), kume = new Map(); for (const g of s) { const k = Math.floor(g.pi / KAROK) + ',' + Math.floor(g.pj / KAROK); if (!kume.has(k)) kume.set(k, []); kume.get(k).push(g); }
@@ -472,7 +474,7 @@ async function isle(m) {
     komsulukKur(); if (m.yalnizInce) return;   // gerisi önceki açılıştan hazır: yalnız yakın ayrıntılar için bekler
     const s = [], uzak = []; M.parcalar.forEach((p, i) => { const g = parcaUret(...p, false); if (g) { g.no = i; s.push(g); const u = parcaUret(...p, false, true); if (u) { u.no = i; uzak.push(u); } } if (i % 120 === 0) postMessage({ is: 'ilerle', oran: i / M.parcalar.length }); });
     const ufuk = ufukVeri(), kr2 = karolar(s, uzak); postMessage({ is: 'binalar', karolar: kr2, ufuk }, [ufuk.t.buffer, ufuk.n.buffer, ...kr2.flatMap(k => [...tampon(k), ...(k.uzak ? tampon(k.uzak) : [])])]);
-    const y = yollar(); for (const p of y.parcalar) { const q = kumele({ p: p.p, adim: 3, i: p.i, hucreSay: 64, hucre: (x, z) => yolKare(z + p.oz) * 8 + yolKare(x + p.ox), tek: () => false }), w = kaydir(q, p.ox, p.oy, p.oz); p.i = q.i; p.kume = w.k; p.hucre = w.h; } postMessage({ is: 'yollar', ...y }, [...y.parcalar.flatMap(p => [p.p.buffer, p.b.buffer, ...(p.k ? [p.k.buffer] : []), p.i.buffer, p.kume.buffer, p.hucre.buffer]), ...y.cizgiler.map(c => c.n.buffer), ...y.tramlar.map(t => t.buffer)]);
+    const y = yollar(); for (const p of y.parcalar) { const q = kumele({ p: p.p, adim: 3, i: p.i, hucreSay: 64, hucre: (x, z) => yolKare(z + p.oz) * 8 + yolKare(x + p.ox), tek: () => false }), w = kaydir(q, p.ox, p.oy, p.oz); p.i = q.i; p.kume = w.k; p.hucre = w.h; [p.p, p.b, p.k] = koseDiz(p.i, [p.p, 3], [p.b, 4], ...(p.k ? [[p.k, 4]] : [])); } postMessage({ is: 'yollar', ...y }, [...y.parcalar.flatMap(p => [p.p.buffer, p.b.buffer, ...(p.k ? [p.k.buffer] : []), p.i.buffer, p.kume.buffer, p.hucre.buffer]), ...y.cizgiler.map(c => c.n.buffer), ...y.tramlar.map(t => t.buffer)]);
     const a = agaclar(m.agacYok || []); postMessage({ is: 'agaclar', s: a }, a.flatMap(q => [q.d.buffer, q.t.buffer]));
     // çarpışma için bina özeti: merkez, yarı boylar, yön, tepe
     const N = D.yuk.length, c = new Float32Array(N * 7); for (let i = 0; i < N; i++) { if (haric.has(M.kimlik[i])) { c[i * 7] = 1e9; continue; } const x = D.kutu[i * 5] / 10 + D.mer[i * 2] / 10, z = D.kutu[i * 5 + 1] / 10 + D.mer[i * 2 + 1] / 10; c.set([x, z, D.kutu[i * 5 + 2] / 20, D.kutu[i * 5 + 3] / 20, D.kutu[i * 5 + 4] / 10000, Y(x, z) + D.yuk[i] / 10, 0], i * 7); } await cepheBekle(); postMessage({ is: 'carpisma', c }, [c.buffer]);

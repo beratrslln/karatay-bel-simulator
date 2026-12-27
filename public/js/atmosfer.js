@@ -197,7 +197,12 @@ C.lights_fragment_begin = C.lights_fragment_begin.replace(
     DirectionalLight gunes = directionalLights[ 0 ];
     getDirectionalLightInfo( gunes, directLight );
     #if defined( USE_SHADOWMAP ) && ( NUM_DIR_LIGHT_SHADOWS > 0 ) && defined( USE_FOG )
-      if ( receiveShadow && dot( geometryNormal, directLight.direction ) > 0.0 ) directLight.color *= golgeHesapla( vSisIsin + cameraPosition, ( vec4( geometryNormal, 0.0 ) * viewMatrix ).xyz );
+      #ifdef AGAC_GOLGE   // yaprak arkadan gelen ışığı da geçirir: gölge iki yüzde de okunur (agac.js)
+      if ( receiveShadow )
+      #else
+      if ( receiveShadow && dot( geometryNormal, directLight.direction ) > 0.0 )
+      #endif
+        directLight.color *= golgeHesapla( vSisIsin + cameraPosition, ( vec4( geometryNormal, 0.0 ) * viewMatrix ).xyz );
     #endif
     #if defined( BULUT_GOLGE ) && defined( USE_FOG )
       directLight.color *= bulutGolgesi( vSisIsin + cameraPosition );

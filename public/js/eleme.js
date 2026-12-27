@@ -12,13 +12,13 @@ const duzle = f => { for (let q = 0; q < 6; q++) { const p = f.planes[q], n = p.
 // Örtücü binalar 100 m'lik karelerde durur. Ufuk, uzaklığı artan halkalar hâlinde saklanır: bir şey ancak kendisinden yakındaki binaların arkasında kalabilir.
 const KARE = 100, HALKA = [40, 70, 110, 160, 230, 320, 450, 640], HALKA2 = HALKA.map(h => h * h), OTESI = HALKA.at(-1);
 class Goz {
-  constructor() { this.x = NaN; this.y = this.z = 0; this.ufuk = new Ufuk(); this.halka = HALKA.map(() => { const u = new Ufuk(); return u; }); this.dolu = 0; this.kare = new Map(); this.o = null; this.ac = true; this.yuk = 1080; this.yarim = 0; this.esik = 0.5; this.ana = true; this.no = 0; }
+  constructor() { this.x = NaN; this.y = this.z = 0; this.ufuk = new Ufuk(); this.halka = HALKA.map(() => { const u = new Ufuk(); return u; }); this.dolu = 0; this.kare = new Map(); this.o = null; this.ac = true; this.yuk = 1080; this.yarim = 0; this.esik = 0.25; this.ana = true; this.no = 0; }
   /** o: { t: [x, z, yarıçap, tepe, ilk köşe, köşe sayısı] * bina, n: köşeler } (sehir-isci.js, ufukVeri) */
   ortucu(o) { this.o = o; this.kare.clear(); this.x = NaN; for (let i = 0; i < o.t.length; i += 6) { const k = Math.floor(o.t[i] / KARE) * 4096 + Math.floor(o.t[i + 1] / KARE); let l = this.kare.get(k); if (!l) this.kare.set(k, l = { tepe: -1e9, l: [] }); l.l.push(i); l.tepe = Math.max(l.tepe, o.t[i + 3]); } }
   /** Kameranın yeri değiştiyse ufku yeniden çıkarır; yalnız dönen kamerada iş yoktur */
   basla(kam) {
     this.ana = (kam.layers.mask & 1) === 1;   // asıl görüntü; su birikintisinin ayna kamerası değil
-    this.yarim = this.esik * 2 / (kam.projectionMatrix.elements[5] * this.yuk);   // 1 m ötede yarım pikselin boyu: bütünü bundan küçük parça (korkuluk topuzu, kiremit ucu) görülmez, yalnız titreşir
+    this.yarim = this.esik * 2 / (kam.projectionMatrix.elements[5] * this.yuk);   // 1 m ötede çeyrek pikselin boyu: bütünü bundan küçük parça (korkuluk topuzu, kiremit ucu) görülmez. Yarım pikselde uzaktaki beyaz binaların ışığı değişiyordu
     const { x, y, z } = KON.setFromMatrixPosition(kam.matrixWorld); if (x === this.x && y === this.y && z === this.z) return; this.no++; this.x = x; this.y = y; this.z = z; const { ufuk: u, halka, o } = this; this.dolu = 0; u.temizle(x, y, z); if (!o || !this.ac) return;
     const K = this.kova ||= HALKA.map(() => []); for (const k of K) k.length = 0; const T = o.t, R = OTESI + KARE; let n = 0;
     for (let a = Math.floor((x - R) / KARE), a1 = Math.floor((x + R) / KARE); a <= a1; a++) for (let b = Math.floor((z - R) / KARE), b1 = Math.floor((z + R) / KARE); b <= b1; b++) {
@@ -36,8 +36,8 @@ export const goz = new Goz();
 /** Grubun ilk çocuğu olarak konur: çizici onu görünce gerçek kamerayla goz.basla çağrılır. Bütün katmanlardadır: su birikintisinin ayna kamerası (hikâye) yalnız kendi katmanını görür, onun da gözü tazelenmeli */
 export class GozDugumu extends THREE.LOD { constructor() { super(); this.name = 'goz'; this.layers.enableAll(); this.matrixAutoUpdate = this.matrixWorldAutoUpdate = false; } update(kam) { goz.basla(kam); } }
 
-// Aralık listesi: aradaki boşluk küçükse iki aralık tek çağrıda birleşir; bin gereksiz üçgen, ek çağrıdan ucuzdur (meydanda parça sayısı 259 → 15, kare süresi en az aynı kadar iyi)
-let BOSLUK = 3000;
+// Aralık listesi: aradaki boşluk küçükse iki aralık birleşir. Aralıklar tek çoklu çağrıyla gittiği için ayrı aralık ucuzdur, aradaki gereksiz üçgen ise köşe işler: 3000'den 150'ye inince çarşı üstünde 180 bin üçgen eksilir, işlemci süresi değişmez
+let BOSLUK = 150;
 class Aralik { constructor(n) { this.bas = new Int32Array(n); this.say = new Int32Array(n); this.n = 0; this.top = 0; } bosalt() { this.n = this.top = 0; } ekle(b, s) { const n = this.n; if (n && b - this.bas[n - 1] - this.say[n - 1] <= BOSLUK) { const y = b + s - this.bas[n - 1]; this.top += y - this.say[n - 1]; this.say[n - 1] = y; return; } this.bas[n] = b; this.say[n] = s; this.top += s; this.n = n + 1; } }
 
 /** Hücre hücre saklanan seçim. Göz (ya da güneş) hücrenin payından az kıpırdadıysa kümeler yeniden sınanmaz. Seçim o pay kadar temkinli yapılır: listede görünmesi gereken hiçbir küme eksik olmaz, birkaç fazlası olabilir */
@@ -90,5 +90,5 @@ export class KumeAg extends THREE.Mesh {
     cizer.info.update(a.top - a.say[0], gl.TRIANGLES, 1);
   }
 }
-/** Ölçüm anahtarları (konsoldan eski/yeni karşılaştırması): hepsi true iken eleme yapılmaz; goz.ac = false ufku, goz.esik = 0 yarım piksel kuralını, KumeAg.sakla = false saklanan seçimi kapatır */
+/** Ölçüm anahtarları (konsoldan eski/yeni karşılaştırması): hepsi true iken eleme yapılmaz; goz.ac = false ufku, goz.esik = 0 çeyrek piksel kuralını, KumeAg.sakla = false saklanan seçimi kapatır */
 KumeAg.hepsi = false; KumeAg.sakla = true; KumeAg.goz = goz; KumeAg.bosluk = v => { BOSLUK = v; };

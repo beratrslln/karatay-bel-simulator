@@ -1,6 +1,6 @@
 // Görünmeyeni çizmeme (kume.js): atılan hiçbir şey görünür olmamalı.
 import { test } from 'node:test'; import assert from 'node:assert/strict';
-import { KS, HS, kumele, kaydir, parcala, yapiKumele, sirtDonuk, isigaBakar, isiktanDonuk, disarida, Ufuk } from '../public/js/kume.js';
+import { KS, HS, koseDiz, kumele, kaydir, parcala, yapiKumele, sirtDonuk, isigaBakar, isiktanDonuk, disarida, Ufuk } from '../public/js/kume.js';
 
 let t = 7; const r = () => (t = t * 16807 % 2147483647) / 2147483647;
 /** kutu: dışa bakan 12 üçgen; alt: tabanı da olsun */
@@ -43,4 +43,12 @@ test('küçük parçalar kendi boylarına göre ayrı kümelenir', () => {
 test('kaydırma ve görüş kutusu', () => {
   const { p, i } = sehir(10), q = kumele({ p, adim: 3, i, orta: () => [1, 2, 3] }), w = kaydir(q, 100, 5, -50, 30, 2); assert.equal(w.k[0], 30); assert.equal(w.h[0], 2); assert.ok(Math.abs(w.h[3] - q.h[3] - 100) < 1e-3 && Math.abs(w.h[8] - q.h[8] + 50) < 1e-3); assert.deepEqual([...w.h.slice(9, 12)], [101, 7, -47]); assert.equal(q.k[0], 0);
   const pl = [1, 0, 0, 0]; assert.ok(disarida(pl, -5, 0, 0, -1, 1, 1)); assert.ok(!disarida(pl, -5, 0, 0, 1, 1, 1));
+});
+test('köşeler dizin sırasına dizilince her üçgen aynı köşeleri aynı sırayla okur', () => {
+  for (const D of [Uint32Array, Uint16Array]) {
+    const { p, i: i0 } = sehir(90), q = kumele({ p, adim: 3, i: D.from(i0), ...bol }), eski = q.i.slice(), n = p.length / 3 + 2, P = new Float32Array(n * 3).fill(7), K = Uint8Array.from({ length: n * 4 }, (_, a) => a * 31 & 255); P.set(p); const [P2, K2] = koseDiz(q.i, [P, 3], [K, 4]);
+    assert.ok(q.i instanceof D && P2 instanceof Float32Array && K2 instanceof Uint8Array); assert.equal(P2.length, P.length); assert.equal(K2.length, K.length); let sira = -1;
+    for (let k = 0; k < eski.length; k++) { for (let e = 0; e < 3; e++) assert.equal(P2[q.i[k] * 3 + e], P[eski[k] * 3 + e]); for (let e = 0; e < 4; e++) assert.equal(K2[q.i[k] * 4 + e], K[eski[k] * 4 + e]); assert.ok(q.i[k] <= sira + 1, 'yeni köşe hep sıradakidir'); sira = Math.max(sira, q.i[k]); }
+    assert.deepEqual([...P2.slice(-6)], [7, 7, 7, 7, 7, 7], 'kullanılmayan köşeler sona gider');
+  }
 });
