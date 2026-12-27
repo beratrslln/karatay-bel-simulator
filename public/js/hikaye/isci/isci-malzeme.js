@@ -6,13 +6,15 @@ const TEPE_BAS = /* glsl */`
 attribute vec3 fark1, fark2; attribute vec4 norm12, bol, ek; uniform vec2 oAg[5]; uniform float oFark; vec2 iW;
 void iAgirlik() { iW = oAg[0] * bol.x + oAg[1] * bol.y + oAg[2] * bol.z + oAg[3] * bol.w + oAg[4] * max(0.0, 1.0 - dot(bol, vec4(1.0))); }`;
 const TEPE_YER = 'vec3 transformed = position + (fark1 * iW.x + fark2 * iW.y) * oFark;';
+// oUc hep 3'tür. Döngü sınırı değişken olunca Windows'taki derleyici (D3D) döngüyü açmaz; açınca bu gölgelendirici 25 saniyede derleniyor, ekran o sürede donuyordu.
+// Türev ve doku okumaları da aynı nedenle dalların dışındadır.
 const BAS = /* glsl */`
-uniform sampler2D oInce; uniform float oKir, oIslak, oSoluk, oHiz, oGeri; uniform vec3 oBere, oAtki, oEldiven;
+uniform int oUc; uniform sampler2D oInce; uniform float oKir, oIslak, oSoluk, oHiz, oGeri; uniform vec3 oBere, oAtki, oEldiven;
 flat varying float vPar; varying vec3 vB; varying vec2 vU; varying float vAo;
 float iPuruz, iMetal, iGeri, iTuy; vec3 iRenk;
 float iS(vec3 p) { p = fract(p * vec3(0.1031, 0.11369, 0.13787)); p += dot(p, p.yzx + 19.19); return fract((p.x + p.y) * p.z); }
 float iG(vec3 p) { vec3 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(iS(i), iS(i + vec3(1, 0, 0)), f.x), mix(iS(i + vec3(0, 1, 0)), iS(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(iS(i + vec3(0, 0, 1)), iS(i + vec3(1, 0, 1)), f.x), mix(iS(i + vec3(0, 1, 1)), iS(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
-float iF(vec3 p) { return iG(p) * 0.5 + iG(p * 2.13 + 7.1) * 0.28 + iG(p * 4.7 + 3.7) * 0.22; }
+float iF(vec3 p) { float t = 0.0; for (int i = 0; i < oUc; i++) t += iG(i == 0 ? p : i == 1 ? p * 2.13 + 7.1 : p * 4.7 + 3.7) * (i == 0 ? 0.5 : i == 1 ? 0.28 : 0.22); return t; }
 /** Dikiş: d eğriye uzaklık, s eğri boyunca yer (m). x yükseklik, y iplik payı */
 vec2 iDik(float d, float s) { float o = smoothstep(0.0022, 0.0004, abs(d)), t = abs(fract(s / 0.0042) - 0.5) * 2.0, ip = smoothstep(0.0009, 0.0004, abs(d)) * smoothstep(0.92, 0.7, t); return vec2(ip * 0.0008 - o * 0.0005, ip); }
 vec3 iElT(vec3 p) { float X = abs(p.x) - 0.520455, Y = p.y - 0.970515; return vec3(X * 0.6154 - Y * 0.7882, -(X * 0.7882 + Y * 0.6154), 0.012 - p.z); }
@@ -40,8 +42,9 @@ float iH(vec3 p, vec2 u, int b) {
 }
 void iBoya() {
   int b = int(vPar + 0.5); vec3 p = vB; iMetal = 0.0; iGeri = 0.0; iTuy = 1.0; float n1 = iF(p * 23.0), n2 = iF(p * 95.0 + 4.0), S = 0.0;   // S: çamura açıklık
+  vec4 t = texture2D(map, vU / vec2(${DOKU_EN.toFixed(2)}, ${DOKU_BOY.toFixed(2)}));
   if (b < 4) {
-    vec4 t = texture2D(map, vU / vec2(${DOKU_EN.toFixed(2)}, ${DOKU_BOY.toFixed(2)})); iRenk = t.rgb; iGeri = t.a; iPuruz = b == 1 ? 0.62 : 0.86; if (b != 1) iRenk *= 0.86 + 0.3 * n1; else iRenk *= 0.9 + 0.2 * n1;
+    iRenk = t.rgb; iGeri = t.a; iPuruz = b == 1 ? 0.62 : 0.86; if (b != 1) iRenk *= 0.86 + 0.3 * n1; else iRenk *= 0.9 + 0.2 * n1;
     iPuruz = mix(iPuruz, 0.42, iGeri); iTuy = 1.0 - iGeri; if (b == 2) S = smoothstep(0.62, 0.02, p.y) * 0.95 + 0.22 * smoothstep(0.13, 0.0, abs(p.y - 0.52)) * smoothstep(0.0, -0.05, p.z); else if (b == 0) S = 0.3 * smoothstep(1.02, 0.84, p.y) + 0.3 * smoothstep(0.4, 0.55, abs(p.x)); else if (b == 1) S = 0.36 * smoothstep(1.12, 0.9, p.y) + 0.12; }
   else if (b == 4) { iRenk = oAtki * (0.7 + 0.5 * n1) * (0.82 + 0.3 * abs(sin(vU.x * 1496.0))); iPuruz = 0.95; }
   else if (b == 5) { float c = abs(fract(vU.x / 0.0062) - 0.5) * 2.0; iRenk = oBere * (0.75 + 0.4 * n1) * (1.0 - 0.6 * c * c * c) * (0.9 + 0.25 * iS(floor(vec3(vU / vec2(0.0062, 0.0042), 1.0)))); iPuruz = 0.95; iTuy = 1.6; }
@@ -65,14 +68,18 @@ void iBoya() {
 }`;
 const KABARTMA = /* glsl */`
 { vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition); int b = int(vPar + 0.5); float uz = smoothstep(7.0, 2.2, vViewPosition.z);
-  if (b < 4) { vec2 s0 = dFdx(vU), s1 = dFdy(vU); vec3 a = cross(q1, normal), c = cross(normal, q0), T = a * s0.x + c * s1.x, B = a * s0.y + c * s1.y; float d = max(dot(T, T), dot(B, B)), k = d < 1e-14 ? 0.0 : inversesqrt(d) * faceDirection;
-    vec2 m = (texture2D(roughnessMap, vU / vec2(${DOKU_EN.toFixed(2)}, ${DOKU_BOY.toFixed(2)})).xy - 0.5) * 2.0; m *= (1.0 - 0.35 * iIsl) * (1.0 - 0.7 * iKir) * (1.0 - 0.6 * iGeri);
+  vec2 s0 = dFdx(vU), s1 = dFdy(vU), dk = texture2D(roughnessMap, vU / vec2(${DOKU_EN.toFixed(2)}, ${DOKU_BOY.toFixed(2)})).xy;
+  #ifndef ISCI_UZAK
+  vec3 e0 = dFdx(vB), e1 = dFdy(vB); vec2 di = texture2D(oInce, vU * (b == 1 ? 44.0 : 27.0)).xy;
+  #endif
+  if (b < 4) { vec3 a = cross(q1, normal), c = cross(normal, q0), T = a * s0.x + c * s1.x, B = a * s0.y + c * s1.y; float d = max(dot(T, T), dot(B, B)), k = d < 1e-14 ? 0.0 : inversesqrt(d) * faceDirection;
+    vec2 m = (dk - 0.5) * 2.0; m *= (1.0 - 0.35 * iIsl) * (1.0 - 0.7 * iKir) * (1.0 - 0.6 * iGeri);
     #ifndef ISCI_UZAK
-    m += (texture2D(oInce, vU * (b == 1 ? 44.0 : 27.0)).xy - 0.5) * 2.0 * (b == 1 ? 0.3 : 0.75) * (1.0 - iGeri) * (1.0 - 0.75 * iKir) * uz; if (iKir > 0.01) { vec3 e0 = dFdx(vB), e1 = dFdy(vB); float h = iF(vB * 240.0), g = dot(q0, a); normal = normalize(abs(g) * normal - sign(g) * (a * (iF((vB + e0) * 240.0) - h) + c * (iF((vB + e1) * 240.0) - h)) * 0.0012 * iKir * uz * faceDirection); }
+    m += (di - 0.5) * 2.0 * (b == 1 ? 0.3 : 0.75) * (1.0 - iGeri) * (1.0 - 0.75 * iKir) * uz; if (iKir > 0.01) { float h = 0.0, hx = 0.0, hy = 0.0, g = dot(q0, a); for (int i = 0; i < oUc; i++) { float v = iF((i == 0 ? vB : i == 1 ? vB + e0 : vB + e1) * 240.0); if (i == 0) h = v; else if (i == 1) hx = v - h; else hy = v - h; } normal = normalize(abs(g) * normal - sign(g) * (a * hx + c * hy) * 0.0012 * iKir * uz * faceDirection); }
     #endif
     normal = normalize(normal + (T * m.x + B * m.y) * k); }
   #ifndef ISCI_UZAK
-  else if (uz > 0.0 && b != 12) { vec3 e0 = dFdx(vB), e1 = dFdy(vB); vec2 s0 = dFdx(vU), s1 = dFdy(vU); float h = iH(vB, vU, b), hx = iH(vB + e0, vU + s0, b) - h, hy = iH(vB + e1, vU + s1, b) - h, kc = iKir; if (kc > 0.01) { float g = iF(vB * 170.0) * 0.0017; hx = mix(hx, iF((vB + e0) * 170.0) * 0.0017 - g, kc * 0.8); hy = mix(hy, iF((vB + e1) * 170.0) * 0.0017 - g, kc * 0.8); }
+  else if (uz > 0.0 && b != 12) { float h = 0.0, hx = 0.0, hy = 0.0, kc = iKir; for (int i = 0; i < oUc; i++) { vec3 pp = i == 0 ? vB : i == 1 ? vB + e0 : vB + e1; float v = iH(pp, i == 0 ? vU : i == 1 ? vU + s0 : vU + s1, b); if (kc > 0.01) v = mix(v, iF(pp * 170.0) * 0.0017, kc * 0.8); if (i == 0) h = v; else if (i == 1) hx = v - h; else hy = v - h; }
     float en = length(e0) + length(e1); uz *= smoothstep(0.0032, 0.0008, en * (b == 5 ? 0.45 : 1.0)); vec3 a = cross(q1, normal), c = cross(normal, q0); float d = dot(q0, a); normal = normalize(abs(d) * normal - sign(d) * (hx * a + hy * c) * uz * faceDirection); }
   #endif
 }`;
@@ -88,7 +95,7 @@ const koy = (s, a, b) => { if (!s.includes(a)) throw new Error('işçi malzemesi
 export function isciMalzeme(u, doku, uzak = false) {
   const m = new THREE.MeshStandardMaterial({ map: doku.renk, roughnessMap: doku.kabartma, roughness: 1, metalness: 0, side: THREE.DoubleSide, shadowSide: THREE.FrontSide }); m.name = 'isci'; m.customProgramCacheKey = () => 'isci' + (uzak ? 'U' : 'Y');
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, u); let v = s.vertexShader, f = s.fragmentShader; v = koy(v, '#include <common>', '#include <common>\nflat varying float vPar; varying vec3 vB; varying vec2 vU; varying float vAo;' + TEPE_BAS); v = koy(v, '#include <beginnormal_vertex>', /* glsl */`iAgirlik(); vec3 objectNormal; { vec4 o = norm12; vec3 a = vec3(o.xy, 1.0 - abs(o.x) - abs(o.y)), b = vec3(o.zw, 1.0 - abs(o.z) - abs(o.w)); float t = max(-a.z, 0.0); a.xy += mix(vec2(t), vec2(-t), step(0.0, a.xy)); t = max(-b.z, 0.0); b.xy += mix(vec2(t), vec2(-t), step(0.0, b.xy)); objectNormal = normalize(normal * (1.0 - iW.x - iW.y) + normalize(a) * iW.x + normalize(b) * iW.y); }`);
+    Object.assign(s.uniforms, u, { oUc: { value: 3 } }); let v = s.vertexShader, f = s.fragmentShader; v = koy(v, '#include <common>', '#include <common>\nflat varying float vPar; varying vec3 vB; varying vec2 vU; varying float vAo;' + TEPE_BAS); v = koy(v, '#include <beginnormal_vertex>', /* glsl */`iAgirlik(); vec3 objectNormal; { vec4 o = norm12; vec3 a = vec3(o.xy, 1.0 - abs(o.x) - abs(o.y)), b = vec3(o.zw, 1.0 - abs(o.z) - abs(o.w)); float t = max(-a.z, 0.0); a.xy += mix(vec2(t), vec2(-t), step(0.0, a.xy)); t = max(-b.z, 0.0); b.xy += mix(vec2(t), vec2(-t), step(0.0, b.xy)); objectNormal = normalize(normal * (1.0 - iW.x - iW.y) + normalize(a) * iW.x + normalize(b) * iW.y); }`);
     v = koy(v, '#include <begin_vertex>', TEPE_YER + ' vB = position; vU = uv * 2.0; vPar = floor(ek.x * 255.0 + 0.5); vAo = dot(ek.yzw, vec3(1.0 - iW.x - iW.y, iW));'); s.vertexShader = v;
     f = koy(f, '#include <roughnessmap_pars_fragment>', '#include <roughnessmap_pars_fragment>\nfloat iKir, iIsl;' + (uzak ? '\n#define ISCI_UZAK\n' : '') + BAS + GERI); f = koy(f, '#include <map_fragment>', 'if (oSoluk < 0.995 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > oSoluk) discard; iBoya(); diffuseColor.rgb = iRenk;');
     f = koy(f, '#include <roughnessmap_fragment>', 'float roughnessFactor = iPuruz;'); f = koy(f, '#include <metalnessmap_fragment>', 'float metalnessFactor = iMetal;'); f = koy(f, '#include <normal_fragment_maps>', KABARTMA);

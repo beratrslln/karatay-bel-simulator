@@ -137,14 +137,16 @@ export class Gok {
   }
   /** Metal, cam ve kurşunun yansıttığı küre: gök, güneş çevresi, ince bulut, ufukta koyu şehir şeridi ve yer */
   _yansima(g) {
-    const pm = new THREE.PMREMGenerator(this.cizer), ks = new THREE.Scene(), d = v => ({ value: v });
+    if (this.yans) { const u = this.yans.u; u.a.value = g.gokUst; u.b.value = g.ufuk; u.c.value = g.yer; u.gn.value = g.gunes; u.gc.value = g.gunesCevre; u.gece.value = g.gece; return this._yansiCiz(); }
+    const pm = new THREE.PMREMGenerator(this.cizer), ks = new THREE.Scene(), d = v => ({ value: v });   // üretici saklanır: atılsa her yenilemede programları baştan derlenir, saat akarken görüntü takılırdı
     ks.add(new THREE.Mesh(new THREE.SphereGeometry(50, 48, 32), new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { a: d(g.gokUst), b: d(g.ufuk), c: d(g.yer), gn: d(g.gunes), gc: d(g.gunesCevre), gece: d(g.gece), gur: this.u.gur, ort: this.u.bulut },
       vertexShader: 'varying vec3 v; void main() { v = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: `uniform vec3 a, b, c, gn, gc; uniform float gece, ort; uniform sampler2D gur; varying vec3 v; void main() { vec3 y = normalize(v); float g = max(dot(y, gn), 0.0); vec3 r = mix(b, a, 1.0 - exp(-max(y.y, 0.0) * 4.2)); r += gc * (pow(g, 8.0) * 0.35 + pow(g, 90.0) * 1.6) * (1.0 - gece);
         if (y.y > 0.02) { vec2 p = y.xz / (y.y + 0.25); float n = texture2D(gur, p * 0.11).r * 0.65 + texture2D(gur, p * 0.37).g * 0.45; r = mix(r, mix(b, vec3(dot(b, vec3(0.33))), 0.4) * 1.35, smoothstep(1.02 - ort * 0.5, 1.2 - ort * 0.5, n + 0.18) * smoothstep(0.02, 0.2, y.y) * 0.8); }
         float sk = smoothstep(0.045, 0.0, y.y + (texture2D(gur, vec2(atan(y.x, y.z) * 1.6, 0.3)).g - 0.5) * 0.05); r = mix(r, mix(c, b, 0.35) * 0.8, sk * 0.75); if (y.y < 0.0) r = mix(mix(c, b, 0.3), c, min(1.0, -y.y * 5.0)); gl_FragColor = vec4(r, 1.0); }` })));
-    this.sahne.environment?.dispose?.(); this.sahne.environment = pm.fromScene(ks, 0.01).texture; this.sahne.environmentIntensity = 1; pm.dispose(); ks.children[0].geometry.dispose(); ks.children[0].material.dispose();
+    this.yans = { pm, ks, u: ks.children[0].material.uniforms, hedef: null }; this._yansiCiz();
   }
+  _yansiCiz() { const y = this.yans, h = y.pm.fromScene(y.ks, 0.01); this.sahne.environment = h.texture; this.sahne.environmentIntensity = 1; y.hedef?.dispose(); y.hedef = h; }
   /** Işığın yönü değişti: bütün haritalar bir sonraki karede baştan çizilir */
   sabitYenile() { if (!this.ayar.golge) return; this.merkez.x = this.merkezY.x = 1e9; for (const is of [this.duzen.genis, this.duzen.yakin]) if (is) { is.on.x = 1e9; is.surer = false; } const g = this.g, s = this.sabit; s.target.position.set(0, 0, -400); s.position.copy(g.isik).multiplyScalar(8000).add(s.target.position); s.target.updateMatrixWorld(); s.shadow.needsUpdate = true; }
   /** odak: gölgenin toplanacağı nokta; zorla: içerik değişti, yeniden çiz; yakin: en keskin gölgenin ortası (yoksa olduğu gibi kalır) */
