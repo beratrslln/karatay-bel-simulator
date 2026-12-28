@@ -1,5 +1,5 @@
 // "npm run liste" üretir, elle değiştirme.
-self.SURUM = '524de4dd1502';
+self.SURUM = '2baa47cd4e3b';
 self.DUNYA = 'a6ee254eed01';
 self.DOSYALAR = [
  "./",
@@ -425,8 +425,12 @@ self.DOSYALAR = [
  "ses/pazar.ogg",
  "ses/sehir.ogg",
  "ses/soz/g1.bin",
+ "ses/soz/g10.bin",
  "ses/soz/g2.bin",
+ "ses/soz/g3.bin",
+ "ses/soz/g4.bin",
  "ses/soz/g5.bin",
+ "ses/soz/g6.bin",
  "ses/soz/g7.bin",
  "ses/soz/g8.bin",
  "ses/soz/g9.bin",
