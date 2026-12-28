@@ -1,7 +1,7 @@
 // Zayıf telefon için hafif dünya: zemin, uzak binalar, uzak yollar ve simge yapılar az sayıda büyük ağda toplanır, ışık köşede hesaplanır.
 // Çizim çağrısı işlemciyi, üçgen ve ağır gölgelendirici ekran kartını yorar; ikisi de burada azalır. Yalnız "Çok hafif" ve "Hızlı" düzeyler kullanır.
 import { evren, sisRenk, isik, karD, karL, havaG, KAR_GLSL, SONME_GLSL, sonme, TON_GLSL } from './atmosfer.js';
-import * as THREE from 'three';
+import * as THREE from 'three'; import { YAPI_ISIK, YAPI_KOSE_BAS, YAPI_KOSE, YAPI_PIKSEL, haritaOku } from './yapi-isik.js';
 import { KumeAg, goz } from './eleme.js';
 import { KS, HS, disarida } from './kume.js';
 
@@ -71,15 +71,18 @@ export const sadeMalzeme = ({ kaldir = 0 } = {}) => malzemeKur('hafif-sade', { s
 
 /** Yakındaki simge yapı: kendi dokusu kalır, ışık köşede. ay: gece projektörü, cam: pencere ışığı, parla: göğün yansıması */
 function dokuluMalzeme(m) {
-  const kes = m.alphaTest > 0, y = malzemeKur('hafif-dokulu', { side: m.side, transparent: m.transparent, depthWrite: m.depthWrite, defines: { ...(kes ? { KES: m.alphaTest.toFixed(2) } : {}), ...(m.side === THREE.DoubleSide ? { CIFT: 1 } : {}), ...(m.map ? { DOKU: 1 } : {}) }, uniforms: { map: D(m.map), renk: D(m.color), ay: D(Number(m.defines?.AYDINLATMA) || 0), cam: D(Number(m.defines?.CAM_ISIK) || 0), parla: D(Math.min(0.5, (m.metalness || 0) * 0.4 + Math.max(0, 0.6 - (m.roughness ?? 1)) * 0.35)), saydam: D(m.opacity) },
-    vertexShader: `attribute vec4 color; uniform vec3 renk; uniform float ay, parla; varying vec3 vR, vP; varying vec4 vS; varying vec2 vU; ${ISIK}
-      void main() { vU = uv; vec3 n = normalize(mat3(modelMatrix) * normal), isin = (modelMatrix * vec4(position, 1.0)).xyz - cameraPosition;
+  if (m.userData.led) { const y = malzemeKur('hafif-led', { side: m.side, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { map: D(m.map), guc: D(m.userData.led) },   // LED çizgisi: gece ışığını arkasındakine ekler, gündüz çizilmez
+    vertexShader: 'attribute vec4 color; varying vec3 vR; varying vec2 vU; uniform float evren[8]; uniform float guc; void main() { vU = uv; vR = color.rgb * evren[3] * guc; vec3 i = (modelMatrix * vec4(position, 1.0)).xyz - cameraPosition; i *= 1.0 - 0.022 * smoothstep(120.0, 320.0, length(i)); gl_Position = evren[3] < 0.01 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * viewMatrix * vec4(i + cameraPosition, 1.0); }',
+    fragmentShader: `uniform sampler2D map; varying vec3 vR; varying vec2 vU; void main() { gl_FragColor = vec4(texture2D(map, vU).rgb * vR, 1.0);${SON}` }); y.esas = m; y.dokusu = m.map; return y; }
+  const kes = m.alphaTest > 0, y = malzemeKur('hafif-dokulu', { side: m.side, transparent: m.transparent, depthWrite: m.depthWrite, defines: { ...(kes ? { KES: m.alphaTest.toFixed(2) } : {}), ...(m.side === THREE.DoubleSide ? { CIFT: 1 } : {}), ...(m.map ? { DOKU: 1 } : {}) }, uniforms: { ...YAPI_ISIK, map: D(m.map), renk: D(m.color), ay: D(Number(m.defines?.AYDINLATMA) || 0), cam: D(Number(m.defines?.CAM_ISIK) || 0), parla: D(Math.min(0.5, (m.metalness || 0) * 0.4 + Math.max(0, 0.6 - (m.roughness ?? 1)) * 0.35)), saydam: D(m.opacity) },
+    vertexShader: `attribute vec4 color; uniform vec3 renk; uniform float ay, parla; varying vec3 vR, vP, vGe, vGn; varying vec4 vS; varying vec2 vU; ${ISIK} ${YAPI_KOSE_BAS.replace('uniform float evren[8];', '')}
+      void main() { vU = uv; ${YAPI_KOSE('position')} vec3 n = normalize(mat3(modelMatrix) * normal), isin = (modelMatrix * vec4(position, 1.0)).xyz - cameraPosition;
         #ifdef CIFT
           if (dot(n, isin) > 0.0) n = -n;
         #endif
-        vS = sisKose(isin); vec3 r = color.rgb * renk, L = isikli(n, 1.0); float kr = karPayi(n); vR = r * (1.0 - kr) * (L + vec3(1.0, 0.74, 0.44) * (evren[3] * ay * mix(1.0, 0.12, smoothstep(0.4, 0.85, n.y))));
+        vS = sisKose(isin); vec3 r = color.rgb * renk, L = isikli(n, 1.0); float kr = karPayi(n); vR = r * (1.0 - kr) * L; vGe = r * (1.0 - kr) * vec3(1.0, 0.74, 0.44) * (evren[3] * ay); vGn = n;
         float f = 1.0 - max(-dot(normalize(isin), n), 0.0); vP = mix(isikYer, isikGok, clamp(reflect(normalize(isin), n).y + 0.6, 0.0, 1.0)) * (parla * (0.35 + 0.65 * f * f) * (1.0 - kr)) + vec3(0.46, 0.485, 0.53) * L * kr; gl_Position = projectionMatrix * viewMatrix * vec4(isin + cameraPosition, 1.0); }`,
-    fragmentShader: `uniform sampler2D map; uniform float cam, saydam; uniform float evren[8]; varying vec3 vR, vP; varying vec4 vS; varying vec2 vU;
+    fragmentShader: `uniform sampler2D map; uniform float cam, saydam; uniform float evren[8]; varying vec3 vR, vP, vGe, vGn; varying vec4 vS; varying vec2 vU; ${YAPI_PIKSEL}
       void main() { vec4 t = vec4(1.0);
         #ifdef DOKU
           t = texture2D(map, vU);
@@ -87,7 +90,7 @@ function dokuluMalzeme(m) {
         #ifdef KES
           if (t.a < KES) discard;
         #endif
-        gl_FragColor = vec4((t.rgb * vR + vP + vec3(1.0, 0.72, 0.38) * (evren[3] * cam)) * vS.a + vS.rgb, t.a * saydam);${SON}` }); y.esas = m; y.dokusu = m.map; /* tuvalBirak dokuyu bulsun */ return y;
+        vec3 isk = vR; if (evren[3] > 0.004) isk += vGe * yapiIsigi(vGn); gl_FragColor = vec4((t.rgb * isk + vP + vec3(1.0, 0.72, 0.38) * (evren[3] * cam)) * vS.a + vS.rgb, t.a * saydam);${SON}` }); y.esas = m; y.dokusu = m.map; /* tuvalBirak dokuyu bulsun */ return y;
 }
 
 /** Binalar: cephe dokusu kalır; ışık, sis ve ikinci renk köşede, cam ve gece penceresi sade. cephe: cephe.js'in malzemesine verilen değişkenler */
@@ -180,9 +183,9 @@ export function kabalastir(l, goz_, kap, x, y, z) {
   const say = l.reduce((t, q) => t + q.p.length / 3, 0), m = 2 << 32 - Math.clz32(Math.max(8, say)), T = new Int32Array(m).fill(-1), T2 = new Int32Array(m).fill(-1), A = [], Y = [], S = [], ix = []; let kn = 0;
   const kar = (a, b, c, e) => { let h = Math.imul(a, 73856093) ^ Math.imul(b, 19349663) ^ Math.imul(c, 83492791) ^ Math.imul(e, 0x9e3779b1); return (h ^ h >>> 15) & m - 1; };
   l.forEach((q, no) => {
-    const { p, n, c, u, i, K, renk, ek } = q, kc = c instanceof Float32Array ? 1 : 1 / 65535, esle = new Int32Array(p.length / 3).fill(-1), yer = new Int32Array(p.length / 3);
+    const { p, n, c, u, i, K, renk, ek, isik } = q, kc = c instanceof Float32Array ? 1 : 1 / 65535, esle = new Int32Array(p.length / 3).fill(-1), yer = new Int32Array(p.length / 3);
     const al = a => { if (esle[a] >= 0) return esle[a]; const X = Math.floor(p[a * 3] / goz_), Yy = Math.floor(p[a * 3 + 1] / goz_), Z = Math.floor(p[a * 3 + 2] / goz_); let h = kar(X, Yy, Z, 0), g; for (;; h = h + 1 & m - 1) { g = T[h]; if (g < 0) { g = T[h] = A.length / 6; A.push(X, Yy, Z, p[a * 3], p[a * 3 + 1], p[a * 3 + 2]); break; } if (A[g * 6] === X && A[g * 6 + 1] === Yy && A[g * 6 + 2] === Z) break; } yer[a] = g;
-      const nx = n[a * 4], ny = n[a * 4 + 1], nz = n[a * 4 + 2], ax = Math.abs(nx), ay = Math.abs(ny), az = Math.abs(nz), yon = ay >= ax && ay >= az ? ny > 0 ? 0 : 1 : ax >= az ? nx > 0 ? 2 : 3 : nz > 0 ? 4 : 5; let t = kar(g, yon, no, 7); for (;; t = t + 1 & m - 1) { const v = T2[t]; if (v < 0) { T2[t] = kn; S.push(g, yon, no); const r = renk(u[a * 2], u[a * 2 + 1]); kap.p.push(A[g * 6 + 3] + x, A[g * 6 + 4] + y, A[g * 6 + 5] + z); kap.n.push(nx, ny, nz, 0); for (let e = 0; e < 3; e++) kap.c.push(Math.min(255, Math.round(Math.sqrt(Math.max(0, r[e] * c[a * 4 + e] * kc)) * 255))); kap.c.push(ek); Y.push(kap.say++); esle[a] = kn++; break; } if (S[v * 3] === g && S[v * 3 + 1] === yon && S[v * 3 + 2] === no) { esle[a] = v; break; } } return esle[a]; };
+      const nx = n[a * 4], ny = n[a * 4 + 1], nz = n[a * 4 + 2], ax = Math.abs(nx), ay = Math.abs(ny), az = Math.abs(nz), yon = ay >= ax && ay >= az ? ny > 0 ? 0 : 1 : ax >= az ? nx > 0 ? 2 : 3 : nz > 0 ? 4 : 5; let t = kar(g, yon, no, 7); for (;; t = t + 1 & m - 1) { const v = T2[t]; if (v < 0) { T2[t] = kn; S.push(g, yon, no); const r = renk(u[a * 2], u[a * 2 + 1]); kap.p.push(A[g * 6 + 3] + x, A[g * 6 + 4] + y, A[g * 6 + 5] + z); kap.n.push(nx, ny, nz, 0); for (let e = 0; e < 3; e++) kap.c.push(Math.min(255, Math.round(Math.sqrt(Math.max(0, r[e] * c[a * 4 + e] * kc)) * 255))); kap.c.push(isik ? Math.min(126, Math.round(ek * isik(p[a * 3], p[a * 3 + 1], p[a * 3 + 2], nx / 127, ny / 127, nz / 127))) : ek); Y.push(kap.say++); esle[a] = kn++; break; } if (S[v * 3] === g && S[v * 3 + 1] === yon && S[v * 3 + 2] === no) { esle[a] = v; break; } } return esle[a]; };
     for (let s = 0; s < K.length; s += KS) { if (K[s + 13] <= goz_ * 0.8) continue; for (let t = K[s], e = K[s] + K[s + 1]; t < e; t += 3) { const a = al(i[t]), b = al(i[t + 1]), d = al(i[t + 2]), ya = yer[i[t]], yb = yer[i[t + 1]], yd = yer[i[t + 2]]; if (ya !== yb && yb !== yd && ya !== yd) ix.push(Y[a], Y[b], Y[d]); } }
   });
   return ix;
@@ -192,8 +195,8 @@ export function simgeUzakKur(liste, seviye) {
   const kap = { p: [], n: [], c: [], say: 0 }, d = new Dilimler(), okur = new Map(), oku = m => { let r = okur.get(m); if (!r) okur.set(m, r = renkOkur(m)); return r; };
   for (const yp of liste) {
     const l = [], kaba = yp.g.userData.kaba || yp.g; let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9;
-    kaba.traverse(o => { const g = o.geometry, a = g?.attributes; if (!o.isMesh || !a?.position?.array || !g.index?.array || o.material.transparent || o.material.alphaTest > 0 || !o.K) return; const m = o.material.esas || o.material, cam = Number(m.defines?.CAM_ISIK) || 0, ay = Number(m.defines?.AYDINLATMA) || 0; l.push({ p: a.position.array, n: a.normal.array, u: a.uv.array, c: a.color.array, i: g.index.array, K: o.K, renk: oku(m), ek: cam ? 128 + Math.round(cam * 127) : Math.round(Math.min(1, ay) * 126) }); for (let h = 0; h < o.H.length; h += HS) { x0 = Math.min(x0, o.H[h + 3]); y0 = Math.min(y0, o.H[h + 4]); z0 = Math.min(z0, o.H[h + 5]); x1 = Math.max(x1, o.H[h + 6]); y1 = Math.max(y1, o.H[h + 7]); z1 = Math.max(z1, o.H[h + 8]); } });
-    let yakin = 0; if (l.length) for (const [gz, uzak] of seviye) { d.ekle(kabalastir(l, gz, kap, yp.x, yp.y, yp.z), yakin, uzak); yakin = uzak; } d.hucre(x0, y0, z0, x1, y1, z1); yp.uzakNo = d.bas.length - 2;
+    kaba.traverse(o => { const g = o.geometry, a = g?.attributes; if (!o.isMesh || !a?.position?.array || !g.index?.array || o.material.transparent || o.material.alphaTest > 0 || !o.K) return; const m = o.material.esas || o.material, cam = Number(m.defines?.CAM_ISIK) || 0, ay = Number(m.defines?.AYDINLATMA) || 0; l.push({ p: a.position.array, n: a.normal.array, u: a.uv.array, c: a.color.array, i: g.index.array, K: o.K, renk: oku(m), ek: cam ? 128 + Math.round(cam * 127) : Math.round(Math.min(1, ay) * 126), isik: !cam && yp.isik ? (...a) => haritaOku(yp.isik, ...a) : null }); for (let h = 0; h < o.H.length; h += HS) { x0 = Math.min(x0, o.H[h + 3]); y0 = Math.min(y0, o.H[h + 4]); z0 = Math.min(z0, o.H[h + 5]); x1 = Math.max(x1, o.H[h + 6]); y1 = Math.max(y1, o.H[h + 7]); z1 = Math.max(z1, o.H[h + 8]); } });
+    let yakin = 0; if (l.length) for (const [gz, uzak] of seviye) { d.ekle(kabalastir(l, gz, kap, yp.x, yp.y, yp.z), yakin, uzak); yakin = uzak; } d.hucre(x0, y0, z0, x1, y1, z1); yp.uzakNo = d.bas.length - 2; yp.isik = null; const led = []; yp.g.traverse(o => { if (o.material?.name === 'hafif-led') led.push(o); }); for (const o of led) yp.g.parent?.add(o);   // LED çizgileri kaba hâlin üstünde de yanar
   }
   const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(kap.p), 3)); q.setAttribute('normal', new THREE.BufferAttribute(Int8Array.from(kap.n), 4, true)); q.setAttribute('color', new THREE.BufferAttribute(Uint8Array.from(kap.c), 4, true)); q.setIndex(new THREE.BufferAttribute(d.dizin(), 1)); q.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6); const o = new HucreAg(q, sadeMalzeme(), d.veri); o.name = 'uzak-simgeler'; return o;
 }

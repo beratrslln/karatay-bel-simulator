@@ -42,7 +42,9 @@ export class Camur {
     this.kalan(kalan);
   }
   /** 1 tıklı, 0 temiz */
-  kalan(v) { this.k = v; const K = this.kuyu; if (K) { const y = kar(-0.50, -0.085, v); for (const o of [this.govde, this.yap]) o.position.y = y; this.poset.position.y = y + 0.035; this.poset.visible = v > 0.5; this.yap.count = Math.round(46 * (0.15 + 0.85 * v)); K.U.camur.value = v; this._su(); } else { const s = max(0.001, Math.cbrt(v)); this.grup.scale.setScalar(this.grup.name === 'camur' ? s : 1); this.grup.visible = v > 0.01; } return this; }
+  /** Kuyudaki çamurun üstü (m, yerden): ilk iki avuç üstten alınır, sonuncusu dipten */
+  yuz(v) { return -0.085 - 0.415 * Math.pow(1 - v, 3.2); }
+  kalan(v) { this.k = v; const K = this.kuyu; if (K) { const y = this.yuz(v); for (const o of [this.govde, this.yap]) o.position.y = y; this.poset.position.y = y + 0.035; this.poset.visible = v > 0.5; this.yap.count = Math.round(46 * (0.15 + 0.85 * v)); K.U.camur.value = (y + 0.5) / 0.415; this._su(); } else { const s = max(0.001, Math.cbrt(v)); this.grup.scale.setScalar(this.grup.name === 'camur' ? s : 1); this.grup.visible = v > 0.01; } return this; }
   _su() { const y = kar(-0.50, -0.055, this.k) - 0.30 * (1 - this.suV) * (1 - this.k); this.su.visible = this.suV > 0.02 || (this.dv || 0) > 0.02; this.su.position.y = min(-0.02, kar(-0.55, kar(-0.40, -0.05, max(this.k, this.suV * 0.8)), max(this.suV, (this.dv || 0) * 0.55))); this.suM.opacity = 0.72; void y; }
   /** Birikmiş su çekilir: 0 dolu, 1 gitti */
   akit(v) { this.suV = 1 - v; this._su(); return this; }

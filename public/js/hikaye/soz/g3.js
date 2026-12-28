@@ -62,7 +62,9 @@ export default {
       ['Döküyon! Dur, dur, dur…', 'Taş gitti! Aynaya bak, aynaya!'],
       ['Yine düştü! Arkandan yol döşeniyor Acemi!', 'Aman! Yolu kaybetmeyelim diye mi taş bırakıyon?!'],
       ['Yeter! Boş gideceksin istife! Yavaş artık!', 'Rampayı parkeledin! Onun ekibi ayrı!'],
-      ['Dökül dökül… Toprak da memnun olur.'] ] },
+      ['Dökül dökül… Toprak da memnun olur.'] ], duzel: ['Hepsini topladı. Yolda taş bırakmadı.'] },
+    /* düşen taş varken durdu: iner, toplar */
+    topla: { bek: 0, kademe: [['Taşı yolda bırakma. İn de topla.']] },
     /* bir yere vurdu */
     carp: { bek: 5, kademe: [
       ['Vurdun! Direksiyon süs değil orda.', 'O ses tamponun sesiydi. Geri al.'],
@@ -102,6 +104,8 @@ export default {
     'bosaldi-1': { bek: 0, kademe: [['Bi iki taş yolda kaldı. Benimki daha çoktu, kimseye deme.', 'Düşenler rampaya hayır olsun.']] },
     'bosaldi-2': { bek: 0, kademe: [['Yarısı rampada. Olsun, rampa da parke gördü.', 'Az kaldı elde. Çay içelim de toplarız.']] },
     'bosaldi-3': { bek: 0, kademe: [['Kasada taş kalmamış ki. Rampayı sen döşedin sayılır.', 'Boş kasayı nasıl kaldırdın, onu da merak ettim.']] },
+    /* döktü ama hepsini topladı */
+    'bosaldi-4': { bek: 0, kademe: [['Düşenleri de getirdin. Otuz iki, tamam.']] },
     // ---- çaya yürüyüş ----
     /* çayı bekletiyor */
     'cay-beklet': { bek: 9, ofke: 0.12, kademe: [

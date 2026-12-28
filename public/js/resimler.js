@@ -1,6 +1,18 @@
 // Oyundan çekilmiş tam HD kareler (medya/*.webp). odak: konunun karedeki yeri (yüzde), dar yere sığınca orası görünür.
 // on: öznenin (jet) saydam katmanı da var, arka plandan ayrı kayar. kay: açılıştaki ağır hareket [x %, y %, ölçek] → [x %, y %, ölçek]
 export const RESIM = {
+  sabah: { odak: [38, 55], kay: [[1.5, 0.5, 1.05], [-1.3, -0.4, 1.09]] },
+  mevlana: { odak: [52, 48], kay: [[-1.3, 0.6, 1.05], [1.3, -0.6, 1.1]] },
+  firtina: { odak: [38, 50], kay: [[-1.2, 0.4, 1.09], [1.2, -0.2, 1.05]] },
+  aziziye: { odak: [46, 38], kay: [[0, 1.2, 1.05], [0, -1.1, 1.11]] },
+  perde: { odak: [46, 72], kay: [[0, -0.5, 1.03], [0, 0.6, 1.11]] },
+  kultur: { odak: [54, 52], kay: [[1.5, 0.3, 1.06], [-1.5, -0.3, 1.08]] },
+  hukumet: { odak: [40, 55], kay: [[-1.5, 0, 1.06], [1.4, 0, 1.08]] },
+  bilim: { odak: [58, 55], kay: [[0, 0.6, 1.1], [0, -0.4, 1.03]] },
+  medrese: { odak: [40, 50], kay: [[1.2, 0.9, 1.08], [-1, -0.7, 1.05]] },
+  kapu: { odak: [54, 50], kay: [[-1.4, 0.4, 1.05], [1.4, -0.4, 1.09]] },
+  ince: { odak: [52, 50], kay: [[1.3, 0, 1.05], [-1.3, 0, 1.09]] },
+  sema: { odak: [52, 50], kay: [[-1.4, 0.4, 1.08], [1.2, -0.3, 1.05]] },
   su: { odak: [57, 50], kay: [[0, 1.4, 1.06], [0, -1.2, 1.09]] },
   kamyon: { odak: [40, 50], kay: [[1.6, 0, 1.05], [-1.4, -0.4, 1.09]] },
   yol: { odak: [55, 55], kay: [[-1.2, 0, 1.06], [1.2, 0, 1.08]] },

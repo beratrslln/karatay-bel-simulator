@@ -45,3 +45,5 @@ test('eski düzende yarım kalan kayıt bölümü baştan açar', async () => {
   const { Gorevler } = await import('../public/js/hikaye/is.js'), ac = veri => { const kayit = { k: { acik: { no: 1, adim: 2, veri, sure: 9 } }, acikMi: () => true, yaz() {} }, a = { ad: 'x', her: () => false }, g = new Gorevler({ gorevler: [{ ...G, adim: [a, a, a, a] }], kayit }); g.surdur(); return g; };
   const eski = ac({ biten: [0, 6], isaret: {} }), yeni = ac({ ...G.veri(), biten: [0] }); assert.equal(eski.i, 0); assert.deepEqual(eski.v.biten, []); assert.equal(yeni.i, 2); assert.deepEqual(yeni.v.biten, [0]);
 });
+
+test('kayıttan "is" adımında açılınca Atla düğmesi oyuncuyla birlikte gelir', () => { for (const no of [0, 1, 2]) { const d = dunya(), v = G.veri(), a = G.adim.find(q => q.ad === 'is' + no); let l = null; d.yap = q => { l = q; }; a.kur(v, d); d.oyuncu.x += 170; d.oyuncu.z -= 40; const i = l.find(q => q.ad === 'Atla'); assert.ok(i, a.ad); assert.ok(Math.hypot(i.x - d.oyuncu.x, i.z - d.oyuncu.z) < i.r, a.ad + ': iş oyuncudan uzakta kaldı'); } });

@@ -111,7 +111,7 @@ export class Ekran {
   haritaCiz(d, a) {
     const g = this.hg, b = this.hb, h = this.hy, o = this.o, { u } = d, cx = b / 2, cy = h * 0.6, men = d.yakin ? d.yakin * 0.72 : 1500 + Math.min(2600, Math.max(0, u.irtifa) * 1.6), s = cx / men, X = u.konum.x, Z = u.konum.z, t = a.bas * Math.PI / 180, C = Math.cos(t), S = Math.sin(t), K = b < 150 ? 0.86 : b > 250 ? 1.2 : 1;
     g.setTransform(o, 0, 0, o, 0, 0); g.fillStyle = ZEMIN; g.fillRect(0, 0, b, h); g.save(); g.translate(cx, cy); g.rotate(-t); g.scale(s, s); g.translate(-X, -Z); const y = this.yollar?.al(X, Z, men, b * o); if (y) { g.imageSmoothingQuality = 'medium'; g.drawImage(y.t, y.x0, y.z0, y.boy, y.boy); }
-    g.strokeStyle = '#8f9294'; for (const p of this.pistler) { g.lineWidth = Math.max(45, 2.4 / s); g.beginPath(); g.moveTo(...p.a); g.lineTo(...p.b); g.stroke(); } g.restore();
+    g.strokeStyle = '#8f9294'; if (!d.ucuncu) for (const p of this.pistler) { g.lineWidth = Math.max(45, 2.4 / s); g.beginPath(); g.moveTo(...p.a); g.lineTo(...p.b); g.stroke(); } g.restore();
     // ekran birimiyle işaretler: r piksel; kenar: dışarıda kalan kenarda durur
     const yer = (x, z, kenar) => { const dx = (x - X) * s, dz = (z - Z) * s, p = dx * C + dz * S, q = dz * C - dx * S; if (kenar) return kenaraCek(p, q, cx - kenar, cy - kenar, h - cy - kenar); return [p, q, false]; }, nokta = (p, q, r, renk) => { g.beginPath(); g.arc(cx + p, cy + q, r * K, 0, 6.29); g.lineWidth = 2; g.strokeStyle = 'rgba(14,16,18,.85)'; g.stroke(); g.fillStyle = renk; g.fill(); };
     for (const y of d.isimler || []) { const [p, q] = yer(y.x, y.z); if (Math.abs(p) < cx && q > -cy && q < h - cy) nokta(p, q, 2.3, TAS); } for (const y of d.halkalar || []) { const [p, q] = yer(y.x, y.z); nokta(p, q, 2, IZ); }

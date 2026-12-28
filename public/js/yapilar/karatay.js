@@ -11,8 +11,11 @@
 //
 // YEREL EKSEN: a = ön cepheye bakınca sağ, b = ön (giriş), y = yukarı. Bütün noktalar (a, b) olarak yazıldı.
 import { Yapici, THREE, ozelMalzeme } from '../ortak.js';
+import { OSM as KOMSU, cevre, dikeyYazi, golgesiz } from './karatay-cevre.js';
 
-export const OSM = ['w265382883'];
+export const OSM = ['w265382883', ...KOMSU];
+export const DOSEME_R = 128;        // basılan taş ve kaldırımlar bu yarıçapa kadar sürer (araclar/doseme-uret.mjs)
+export const AGAC_YOK = 1.75;       // çevrenin bütün ağaçları karatay-cevre.js'de tek tek dikili
 
 const DOSE = 10.2;                 // cephe dokusunun kapladığı metre: 3 kat x 3,4 m, 9 sütun x 1,133 m
 const SIRA = [1.5, 0.95, 0.95];    // bir kattaki levha sıraları (alttan üste)
@@ -38,7 +41,7 @@ const cephe = () => ozelMalzeme('karatay-cam', 1024, 1024, (g, w, h, r) => {
   const n = 9, s = w / n;
   for (const [y0, b] of siralar(h)) for (let i = 0; i < n; i++) {
     const y = h - y0 - b, t = r(), d = g.createLinearGradient(i * s, y, i * s + s * 0.5, y + b);
-    const kr = 44 + t * 28, ky = 96 + t * 34, km = 122 + t * 38;
+    const kr = 40 + t * 26, ky = 86 + t * 32, km = 128 + t * 42; // cam bugün koyu mavi (Sokak Görünümü, Ekim 2025)
     d.addColorStop(0, `rgb(${kr + 34},${ky + 36},${km + 34})`); d.addColorStop(0.5, `rgb(${kr + 8},${ky + 10},${km + 10})`); d.addColorStop(1, `rgb(${kr},${ky},${km})`);
     g.fillStyle = d; g.fillRect(i * s, y, s + 1, b + 1);
     if (r() < 0.3) { g.fillStyle = 'rgba(210,232,244,.16)'; g.beginPath(); g.moveTo(i * s, y + b); g.lineTo(i * s + s * 0.7, y); g.lineTo(i * s + s, y); g.lineTo(i * s + s * 0.3, y + b); g.fill(); }
@@ -86,6 +89,7 @@ const C0 = [2.5, -19.3], C8 = [21.3, 0.3], C9 = [31, 10.6];
 const TEPE = [23.85, 18.43], J = [7.6, 14.6];                          // ön duvarın dış ve iç ucu
 const P0 = [31.4, 13.1], P1 = [36.5, 16.1], P2 = [36.7, 19.4], P3 = [33.7, 22.9], P4 = [29.6, 24.1]; // dış alçak kanat
 const F2 = [30.2, 24], F1 = [27.1, 28.3], CD = [23.2, 28.35], CI = [19.3, 24.35], BI = [17.6, 16.95]; // ön alçak kanat
+const SAKSI = [[24.6, 29.2], [26.2, 29.2], [28.6, 27.6], [30, 25.8], [33, 25], [35, 23.4]]; // sağ kanadın dibindeki saksılar
 const ZK = 2.95;                                                        // kanatların zemin kat üstündeki taşma kotu
 
 export function kur() {
@@ -209,7 +213,7 @@ export function kur() {
     for (const s of [1, -1]) {
       const A = [2.95, -19.5], B = [2.15, -17.2];
       duvar(-s, ayna(-1, A), ayna(-1, B), 0, 20.2, 20.2, { k: 0 });
-      yuz(-s, ayna(-1, A), ayna(-1, B), (kutu) => { for (const yy of [18.1, 14.7, 11.3, 7.9, 4.5]) kutu(0.75, 1.6, yy, yy + 1.15, -0.1, 0.07, { mal: 'cam', renk: '#26323c' }); });
+      yuz(-s, ayna(-1, A), ayna(-1, B), (kutu) => { for (const yy of [18.1, 14.7, 11.3, 7.9, 4.5]) kutu(0.75, 1.6, yy, yy + 1.15, -0.1, 0.07, { mal: 'cam', renk: '#2a4468' }); });
     }
     for (const [y0, y1, m] of [[19.93, 21.04, PANO], [21.04, 23.34, CAM], [23.34, 26.4, PANO]]) {
       const k = [[2.55, -19.25], [1.75, -19.95], [-1.75, -19.95], [-2.55, -19.25]], ic = m === CAM ? 0.06 : 0;
@@ -312,9 +316,6 @@ export function kur() {
     y.kutu('duz', 8, 28.4 - CATI, 5, { x: 1.2, y: CATI, z: -9.4, renk: '#dcd9cf' }); y.kutu('kursun', 7.6, 0.06, 4.6, { x: 1.2, y: 28.4, z: -9.4, renk: '#4a5058' });
     y.kutu('duz', 1.7, 30 - CATI, 1.2, { x: -1.4, y: CATI, z: -11.6, renk: '#e3e0d6' });
 
-    // ================= ZEMİN =================
-    y.prizma('zemin', [[-24, -34], [24, -34], [36, -21], [36, -8], [40, 12], [40, 20], [31, 32], [27, 42], [-27, 42], [-31, 32], [-40, 20], [-40, 12], [-36, -8], [-36, -21]], 0.02, 0.1, { renk: '#b9b4ab' });
-
     // ================= YAKIN AYRINTILAR =================
     y.ince(() => {
       // tabelanın önünde gergi çubukları, saçak kirişleri, cam dikmeleri
@@ -345,16 +346,9 @@ export function kur() {
       y.kutu('metal', 1.15, 2.3, 0.12, { x: 1.2, y: 1.05, z: -17.34, renk: '#e2e6e8' }); y.kutu('cam', 0.9, 2, 0.16, { x: 1.2, y: 1.12, z: -17.34, renk: '#3a5566' });
     });
 
-    // Bayrak direkleri: ön soldaki parkın içinde üçlü (yeri havadan fotoğraftan hesaplandı)
-    for (let i = 0; i < 3; i++) y.bayrak(-28.4 - i * 1.3, 55.6 - i * 0.7, 10, { don: 0.4, boy: 1.25 });
-    // Sol kanadın önündeki bahçe adası, demir parmaklık, top ağaçlar
-    const ada = [[-44.2, 11], [-40.8, 8.2], [-39.6, 11.5], [-39.2, 20], [-36.6, 24], [-31, 28.4], [-32.1, 30.2], [-37.1, 28.8], [-40.7, 22.1]];
-    y.prizma('duz', ada, 0.02, 0.2, { renk: '#b4afa6' });
-    cokgen('cim', ada.map(p => [p[0] + (-38.8 - p[0]) * 0.06, p[1] + (19.5 - p[1]) * 0.06]), 0.24);
-    for (const [a, b, h] of [[-37.3, 26.4, 4.2], [-41.6, 13.2, 3.4], [-40.3, 18, 3], [-33.6, 28.6, 2]]) { y.govde('ahsap', 0.1, 0.08, h * 0.5, 5, { x: a, y: 0.2, z: b, renk: '#5b4632' }); const g = new THREE.IcosahedronGeometry(h * 0.33, 1); g.scale(1.1, 0.85, 1.1); y.ekle('yaprak', g, { x: a, y: h * 0.68, z: b, renk: '#4f7a35' }); }
+    // Kuzeybatı köşesindeki dikey yazı: Terminal Sokak'tan okunur (Sokak Görünümü, Ekim 2025)
+    yuz(-1, M4, M3, (kutu, c, L) => y.it(L * 0.42, 14.9, 0.07, 0, () => dikeyYazi(y, 17.6)));
     y.ince(() => {
-      for (let i = 0; i < ada.length; i++) { const A = ada[i], B = ada[(i + 1) % ada.length], L = uzun(A, B), n = Math.max(1, Math.round(L / 1.6)); y.it(A[0], 0.2, A[1], Math.atan2(-(B[1] - A[1]), B[0] - A[0]), () => { for (const h of [0.25, 0.75]) { const g = new THREE.BoxGeometry(L, 0.04, 0.03); g.translate(L / 2, h, 0); y.ekle('metal', g, { renk: '#23272b' }); } for (let k = 0; k < n; k++) y.kutu('metal', 0.07, 0.95, 0.07, { x: k * L / n, renk: '#23272b' }); }); }
-      for (const [a, b] of [[-29, 33.5], [-40, 32.5], [25, 37]]) { y.govde('metal', 0.09, 0.06, 3.4, 6, { x: a, z: b, y: 0.05, renk: '#23272b' }); for (const k of [-0.35, 0.35]) y.govde('duz', 0.12, 0.2, 0.42, 6, { x: a + k, z: b, y: 3.3, renk: '#e8e2cf' }); y.kutu('metal', 0.8, 0.06, 0.06, { x: a, y: 3.25, z: b, renk: '#23272b' }); }
       // sol ön kanadın altındaki beyaz kapı
       yuz(-1, [25.9, 26.5], [23.7, 26.6], (kutu, c, L) => { kutu(L * 0.5 - 0.95, L * 0.5 + 0.95, 0.12, 2.6, -0.05, 0.12, { mal: 'metal', renk: '#eceff0' }); kutu(L * 0.5 - 0.82, L * 0.5 - 0.06, 0.25, 2.45, 0, 0.17, { mal: 'cam' }); kutu(L * 0.5 + 0.06, L * 0.5 + 0.82, 0.25, 2.45, 0, 0.17, { mal: 'cam' }); });
     });
@@ -364,7 +358,8 @@ export function kur() {
     for (const s of [1, -1]) { y.engel(s * 21.5, -17.5, 18, 20, 26.4, s > 0 ? -Math.PI / 4 : Math.PI / 4); y.engel(s * 16.7, -15.4, 6, 6, 32.5, Math.PI / 4); y.engel(s * 23, 9, 14, 16, 27.5); y.engel(s * 28.5, 19, 14, 15, 24); }
     y.lamba(0, 39.1, 0.4, '#ff3a2a', 3.2);
     for (const s of [1, -1]) { y.lamba(s * 23.85, 30.1, 18.4, '#ff3a2a', 2.2); y.lamba(s * 25, 27, -25.2, '#cfe2ff', 3); y.lamba(s * 21, 19, 27, '#cfe2ff', 3); y.lamba(s * 8, 4.6, 30.2, '#ffd9a0', 2.6); y.lamba(s * 14, 12.8, 25.4, '#ffe2b8', 2.4); y.lamba(s * 34.5, 23.6, 21.4, '#cfe2ff', 2.6); }
-    y.lamba(0, 3.4, 32.4, '#ffe2b8', 3); for (const [a, b] of [[-29, 33.5], [-40, 32.5], [25, 37]]) y.lamba(a, 3.6, b, '#ffd9a0', 1.8);
+    y.lamba(0, 3.4, 32.4, '#ffe2b8', 3);
   });
-  return y.bitir();
+  cevre(y, { sagKanat: SAKSI.map(([a, b]) => [2.563 + a * 0.932 - b * 0.3625, 0.997 + a * 0.3625 + b * 0.932]) });
+  return golgesiz(y.bitir());
 }

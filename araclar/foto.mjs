@@ -8,7 +8,7 @@
 // on=<dosya>: sayfa açılmadan önce çalışacak betik
 // gunluk=1: tarayıcının kendi uyarılarını (ekran kartı hataları) da yazar
 // takil=<sn>: bu kadar saniye sonra sayfayı durdurup o an çalışan satırı yazar (sonsuz döngü bulmak için)
-// Sayfa: node araclar/foto.mjs adres=http://localhost:5190/... cikti=... js="kod1;;kod2" bekle=ms   (her kod için bir görüntü; "dokun:x,y" gerçek dokunuş, "boyut:GxY" ekran boyunu değiştirir, "yenile" sayfayı yeniler ve açılmasını bekler)
+// Sayfa: node araclar/foto.mjs adres=http://localhost:5190/... cikti=... js="kod1;;kod2" bekle=ms   (her kod için bir görüntü; "dokun:x,y" gerçek dokunuş, "parmak:x,y x,y" o noktalarda parmakları basılı tutar, "parmak:" hepsini kaldırır, "boyut:GxY" ekran boyunu değiştirir, "yenile" sayfayı yeniler ve açılmasını bekler)
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync, rmSync, statSync, mkdtempSync, utimesSync, readdirSync } from 'node:fs';
 import { tmpdir, freemem } from 'node:os';
@@ -64,12 +64,13 @@ try {
   mkdirSync(a.cikti, { recursive: true });
   const kodlar = a.js ? a.js.split(';;') : (a.bak || '30,18,150').split(';').map(b => `window.__bak(${b})`);
   if (a.ince === '0') await calistir('window.__ince(false)');
-  for (let i = 0; i < kodlar.length; i++) {
+  let parmaklar = []; for (let i = 0; i < kodlar.length; i++) {
     const pr = a.profil && Number(a.profil) === i + 1; if (pr) { await g('Profiler.enable'); await g('Profiler.setSamplingInterval', { interval: 400 }); await g('Profiler.start'); }
     const iz = a.iz && Number(a.iz) === i + 1 ? await izAc() : null;
     const by = kodlar[i].match(/^boyut:(\d+)x(\d+)$/); if (by) { await g('Emulation.setDeviceMetricsOverride', { width: +by[1], height: +by[2], deviceScaleFactor: 1, mobile: a.mobil === '1' }); await bekle(700); kodlar[i] = '1'; }
     if (kodlar[i] === 'yenile') { await calistir('window.__hazir = null'); await g('Page.reload'); for (let n = 0; n < 500; n++) { await bekle(200); if (await calistir('window.__hazir')) break; } kodlar[i] = "'yenilendi '+window.__hazir"; }
     const dk = kodlar[i].match(/^dokun:([\d.]+),([\d.]+)$/), nok = dk && [{ x: +dk[1], y: +dk[2] }]; if (dk) { await g('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: nok }); await g('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await bekle(900); }
+    const pk = kodlar[i].match(/^parmak:(.*)$/); if (pk) { const l = pk[1].trim() ? pk[1].trim().split(' ').map((q, id) => { if (q === '-') return null; const [x, y] = q.split(',').map(Number); return { x, y, id }; }).filter(Boolean) : [], ek = l.filter(q => !parmaklar.some(p => p.id === q.id)), git = parmaklar.filter(p => !l.some(q => q.id === p.id)); for (const p of git) { const r = await g('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: git.length === parmaklar.length ? [] : [p] }); if (r.error) console.log('parmak:', r.error.message); } if (ek.length) await g('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: l }); else if (l.length) await g('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: l }); parmaklar = l; await bekle(400); kodlar[i] = '"' + pk[0] + '"'; }
     const sesOlc = []; let sesZ = null; if (a.sesyuk) sesZ = setInterval(async () => { for (const id of sesler) { const r = (await g('WebAudio.getRealtimeData', { contextId: id })).result?.realtimeData; if (r) sesOlc.push(r); } }, 500);
     const d = dk ? 'dokunuldu' : await calistir(kodlar[i]); if (iz) await iz();
     if (sesZ) { clearInterval(sesZ); const y = sesOlc.map(r => r.renderCapacity).sort((p, q) => p - q); if (y.length) console.log(`ses yükü: ortanca %${(y[y.length >> 1] * 100).toFixed(1)} en çok %${(y.at(-1) * 100).toFixed(1)} aralık ${(sesOlc.at(-1).callbackIntervalMean * 1000).toFixed(1)} ms ±${(Math.sqrt(sesOlc.at(-1).callbackIntervalVariance) * 1000).toFixed(1)}`); }

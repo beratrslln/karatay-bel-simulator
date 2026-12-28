@@ -1,7 +1,7 @@
 // Tek yapıyı oyundaki ışıkla gösterir. Adres: inceleme.html?yapi=mevlana&aci=30&egim=20&mesafe=120&saat=10&taban=1
 // aci: kameranın yapıya göre yönü (0 = güneyden bakar, 90 = doğudan, 180 = kuzeyden, 270 = batıdan)
 import { evren, gunHesapla, evrenAyarla } from './atmosfer.js';
-import * as THREE from 'three';
+import * as THREE from 'three'; import { YapiIsik, sinirBul } from './yapi-isik.js';
 import { ayrinti, kabartmaCiz } from './ortak.js'; import { Sikistirici } from './sikistir.js'; import { YAPILAR } from './yapi-liste.js'; import { xz } from './cografya.js'; ayrinti.yuksek = true;
 let egimli = false; // eğimli yerdeki yapı gerçek arazinin ve haritadaki yolların üstünde gösterilir
 async function arazili(x0, z0) {
@@ -36,7 +36,7 @@ window.__ince = v => { if (kok) kok.userData.ince.visible = v; return true; };
 try {
   const yer = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#a89f8c' })); yer.position.y = -0.06; yer.receiveShadow = true; { const k = YAPILAR.find(k => k.ad === ad); if (k?.egimli) { egimli = true; await arazili(...Object.values(xz(k.enlem, k.boylam))); } else sahne.add(yer); }
   const mod = await import(`./yapilar/${ad}.js?z=${Date.now()}`);
-  kok = mod.kur(); kabartmaCiz(cizer); if (q.get('ham') !== '1') { const s = new Sikistirici(cizer); s.nesne(kok); s.bitir(); } sahne.add(kok);
+  kok = mod.kur(); { const i = new YapiIsik(); i.ekle(0, 0, kok.userData, sinirBul(kok)); i.bitir(); } kabartmaCiz(cizer); if (q.get('ham') !== '1') { const s = new Sikistirici(cizer); s.nesne(kok); s.bitir(); } sahne.add(kok);
   const kutu = new THREE.Box3().setFromObject(kok); boy = Math.max(20, kutu.getSize(new THREE.Vector3()).length() / 2);
   const c = await fetch(`./veri/referans/${ad}.json`); if (c.ok) {
     const j = await c.json(); tabanlar = new THREE.Group();

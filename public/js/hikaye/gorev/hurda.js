@@ -51,7 +51,7 @@ const ELDE = [0.20, 1.06, -0.36]; function olcerElde(d, p, e = 0, don = -d.isci.
 /** İşçinin ayrıntı düzeyleri sonradan açılır: yarım saniyede bir yeni gelene de sıra verilir */
 function isciOnce(k, i) { const n = k.t * 2 | 0; if (n !== k.sira) { k.sira = n; onceCiz(i.grup, SIRA.isci); } }
 function surekli(dt, v, d) {
-  const k = d.hd; k.t += dt; isciOnce(k, d.isci); if (k.kesin && (k.kesin[1] += dt) < 11) { if (!k.O.mesgul) { const a = k.kesin[0]; k.kesin = null; k.O.hata(a); } } else k.kesin = null; /* kırılanın sözü sıradaki haberden önce gelir */ k.O.adim(dt); k.park?.(); if (k.lamba === 1 && !k.elLamba) k.h.eldeTasi(d); else if (k.elLamba) { const [p, u] = k.elLamba; k.h.lambaElde(p, u); d.isci.elHedef('sol', p, { avuc: k.lambaAvuc || bedenYon(d.isci, 0.95, 0, -0.3), boru: u, sik: 0.86, r: 0.0185 }); } k.h.adim(dt);
+  const k = d.hd; k.t += dt; isciOnce(k, d.isci); if (k.kesin && (k.kesin[1] += dt) < 11) { if (!k.O.mesgul) { const a = k.kesin[0]; k.kesin = null; k.O.hata(a); } } else k.kesin = null; /* kırılanın sözü sıradaki haberden önce gelir */ k.O.adim(dt); k.park?.(); if (k.lamba === 1 && !(k.elLamba && lambaOnde(k.elLamba[0], d.isci))) k.h.eldeTasi(d); else if (k.elLamba) { const [p, u] = k.elLamba; k.h.lambaElde(p, u); d.isci.elHedef('sol', p, { avuc: k.lambaAvuc || bedenYon(d.isci, 0.95, 0, -0.3), boru: u, sik: 0.86, r: 0.0185 }); } k.h.adim(dt);
   if (k.kasaEl) { if (!k.takiyor) olcerElde(d, bedenYer(d.isci, ...ELDE)); if (k.isikM) k.isikM.visible = false; }
 }
 const bipCal = (d, g = 0.7, hiz = 1) => d.ses1('bip', { g, hiz });
@@ -69,6 +69,8 @@ export function antenKoy(h, t) { const a = h.al('anten', t); a.position.set(0.02
 export function antenYay(a, basili, dt) { const u = a.userData; if (basili) { u.hiz = 0; a.rotation.x += (-1.5 - a.rotation.x) * min(1, dt * 22); return; } for (let i = 0; i < 2; i++) { u.hiz += (-820 * a.rotation.x - 9 * u.hiz) * dt / 2; a.rotation.x += u.hiz * dt / 2; } }
 /** El işinden çıkış: kamera elin önündeyken geri çekilse bedenin içinden geçer. Aynı yere omzun üstünden bakarak keser, oradan geriye süzülür */
 function omuzdan(d) { const o = d.oyuncu, i = d.isci; if (!o.kp?.isVector3 || i.x === undefined) return; const y = V3(o.kp.x - i.x, 0, o.kp.z - i.z), arka = y.dot(bedenYon(i, 0, 0, 1)); if (arka > 0.9) return; o.kp.copy(bedenYer(i, 0.46, 1.78, 0.78)); }
+/** Bir yere tutulan lamba kolun yetişeceği yerde mi: uzaklaşınca ya da dönünce lamba elde taşınır, kol geride kalmaz */
+const lambaOnde = (p, i) => { const x = p.x - i.x, z = p.z - i.z; return x * x + z * z < 0.66 && x * Math.sin(i.bas) - z * Math.cos(i.bas) > -0.12; };
 function birak(d, sn = 0.4) { const k = d.hd; if (!k?.rig) { return; } k.rig = null; const B = bedenEk(d.isci); B.birak(0.4); B.parmaklar('sag', null).parmaklar('sol', null); d.isci.elHedef('sag', null).elHedef('sol', null); k.uc = {}; k.elLamba = null; k.lambaAvuc = null; k.g?.gizle(); k.ip = null; d.dolum(null); d.yap([]); d.oyuncu.birak(sn); omuzdan(d); }
 /** Parmak uçlarıyla tutma: her kareden önce çağrılır */
 const tut = (d, yan, p, o) => { const k = d.hd; ucla(d.isci, yan, p, o, k.uc[yan] ||= {}); }, kavra = (d, yan, p, o) => { d.hd.uc[yan] = null; d.isci.elHedef(yan, p, o); bedenEk(d.isci).parmaklar(yan, o.parmak || null); };

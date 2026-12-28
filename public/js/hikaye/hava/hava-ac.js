@@ -12,6 +12,7 @@ export function havaAc(d, kim, v = true) {
 /** Hava açıkken kullanılacak programları önden, sürücünün iş parçacıklarında derletir; görev açılırken kare donmaz */
 export function havaHazirla(d) {
   const c = d.cizer || d.yonet?.cizer, s = d.sahne, G = d.goruntu || d.yonet?.goruntu; if (!c?.compile || !s?.fog || asil) return Promise.resolve();
+  if (d.hazirlik) { gurultu(); return d.hazirlik.derle({ sis: esi }).catch(h => { console.warn('hava:', h.message); }); }   // tek tek derlenir, perde ve köprü yazısı takılmaz
   return soz ||= (async () => {   // aynı anda bir kez; sonraki görev yeni gelen malzemeler için yeniden bakar
     gurultu(); const once = new Set(c.info.programs), e = c.getRenderTarget(), f = s.fog; s.fog = esi(f); try { c.setRenderTarget(G ? G.A : null); c.compile(s, d.kam); } finally { c.setRenderTarget(e); s.fog = f; }
     const yeni = c.info.programs.filter(p => !once.has(p)); for (let i = 0; i < 1200 && !yeni.every(p => p.isReady()); i++) await new Promise(r => setTimeout(r, 25)); return yeni.length;

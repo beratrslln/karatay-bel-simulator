@@ -45,12 +45,12 @@ function kapiDokusu() {
       const a = X(s > 0 ? 2.12 : -2.76); yaziKusak(g, a, 0, 0.64 * m, h - 1.2 * m, r, true);
       for (const b of [3.42, 2.8, 2.08, 1.96]) kabart(0.05, k => { g.moveTo(X(s * b) + k, Y(0.9)); g.lineTo(X(s * b) + k, 0); });
     }
-    // üst: kitabe kuşakları ortadaki yuvarlak göbeğe çıkar, yanlarda düğümlü kare kûfi panolar
+    // üst: kitabe kuşakları ortadaki yuvarlak göbeğe çıkar, yanlarda sekiz köşeli Selçuklu yıldızlı panolar
     for (const s of [-1, 1]) {
       kabart(0.09, k => { g.moveTo(X(s * 1.85) + k, Y(5.4)); g.lineTo(X(s * 1.85) + k, Y(9.1)); g.quadraticCurveTo(X(s * 1.75) + k, Y(9.95), X(s * 1.1) + k, Y(9.95)); g.quadraticCurveTo(X(s * 0.55) + k, Y(9.9), X(s * 0.5) + k, Y(9.2)); });
       g.fillStyle = 'rgba(70,52,30,.32)'; g.fillRect(X(s * 1.12) - 0.42 * m, Y(8.75), 0.84 * m, 0.95 * m);
       g.strokeStyle = '#e2d7be'; g.lineWidth = 0.09 * m; g.lineCap = 'butt'; const c = X(s * 1.12), d = Y(8.27), e = 0.17 * m;
-      g.beginPath(); g.moveTo(c - 2 * e, d - e); g.lineTo(c, d - e); g.lineTo(c, d + 2 * e); g.moveTo(c - e, d + e * 1.6); g.lineTo(c - e, d); g.lineTo(c + 2 * e, d); g.moveTo(c + e, d - 2 * e); g.lineTo(c + e, d - e * 0.6); g.moveTo(c + e, d + e); g.lineTo(c + e, d + 2 * e); g.stroke();
+      for (const q of [0, Math.PI / 4]) { g.beginPath(); for (let i = 0; i < 4; i++) { const t = q + Math.PI / 4 + i * Math.PI / 2; g[i ? 'lineTo' : 'moveTo'](c + Math.cos(t) * e * 1.95, d + Math.sin(t) * e * 1.95); } g.closePath(); g.lineWidth = 0.065 * m; g.stroke(); } g.lineWidth = 0.05 * m; g.beginPath(); g.arc(c, d, e * 0.62, 0, 7); g.stroke();   // sekiz köşeli Selçuklu yıldızı
       kabart(0.05, k => g.strokeRect(X(s * 1.12) - 0.5 * m + k, Y(8.83) + k, m, 1.1 * m));
       g.fillStyle = '#dccfb4'; for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(X(s * 1.12) + Math.cos(i * 1.05) * 0.15 * m, Y(9.35) + Math.sin(i * 1.05) * 0.15 * m, 0.07 * m, 0, 7); g.fill(); }
     }

@@ -2,7 +2,7 @@
 // Model: ileri -Z, sağ +X, yukarı +Y; başlangıç yerde. Dinlenme biçiminde kemiklerin hepsi eksenlere koşuttur, kollar 38° açıktır.
 // Bir duruş sayılardan oluşur (yerler, dönüşler, parmak kapanması). Geçiş bu sayıların arasında yapılır, kemikler en son bir kez çözülür:
 // el ve ayak hep hedefte kaldığı için iki duruşun ortasında da yerden ve tuttuğu şeyden kopmaz.
-import * as THREE from 'three';
+import * as THREE from 'three'; import { YURUME, KOSMA } from './yuruyus-veri.js';
 export const PI = Math.PI, sikis = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, kar = (a, b, t) => a + (b - a) * t, yum = (a, b, v) => { v = sikis((v - a) / (b - a)); return v * v * (3 - 2 * v); };
 export const sar = a => { a = (a + PI) % (2 * PI); return a < 0 ? a + PI : a - PI; };
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), D4 = () => new THREE.Quaternion();
@@ -75,7 +75,7 @@ export class Durus {
   /** Ayak: parmak kökünün yeri (x, ileri), dönüklük, taban eğimi (eksi: topuk kalkık), yerden yükseklik */
   ayak(i, x, F, a, eg = 0, h = 0, dizYan = 0) {
     const c = Math.cos(eg), n = Math.sin(eg), k = eg < 0 ? -0.132 * c - 0.088 * n : -0.187 + 0.055 * c - 0.088 * n, y = eg < 0 ? -0.132 * n + 0.088 * c : 0.055 * n + 0.088 * c, sa = Math.sin(a), ca = Math.cos(a);
-    this.p[P.ayak[i]].set(x + sa * k, y + h, -(F + ca * k)); this.q[Q.ayak[i]].setFromAxisAngle(Y1, -a).multiply(T1.setFromAxisAngle(X1, eg)); this.s[S.uc[i]] = eg < 0 && h < 0.05 ? -eg * 0.85 : 0; const y2 = a * 0.7 + (i ? dizYan : -dizYan); this.p[P.diz[i]].set(Math.sin(y2), 0.12, -Math.cos(y2)); return this;
+    this.p[P.ayak[i]].set(x + sa * k, y + h, -(F + ca * k)); this.q[Q.ayak[i]].setFromAxisAngle(Y1, -a).multiply(T1.setFromAxisAngle(X1, eg)); this.s[S.uc[i]] = eg < 0 ? -eg * 0.85 * sikis(1 - h / 0.085) : 0; const y2 = a * 0.7 + (i ? dizYan : -dizYan); this.p[P.diz[i]].set(Math.sin(y2), 0.12, -Math.cos(y2)); return this;
   }
   /** Leğeni basan bacakların yetiştiği yüksekliğe indirir. basan: true yerde, false hesaba katılmaz, sayı: havadaki ayağa tanınan pay (m) — kalkış ve basış anında leğen sıçramasın */
   sigdir(y, basan = [true, true], pay = 0.004) { for (let i = 0; i < 2; i++) { if (basan[i] === false) continue; const uz = basan[i] === true ? 0 : basan[i], h = B1.copy(KALCA0[i]).applyQuaternion(this.q[0]), a = this.p[P.ayak[i]], dx = this.p[0].x + h.x - a.x, dz = this.p[0].z + h.z - a.z, m = a.y + Math.sqrt(Math.max(0.05, (BACAK - pay + uz) ** 2 - dx * dx - dz * dz)) - h.y, k = 0.018, e = k - Math.abs(y - m); y = Math.min(y, m) - (e > 0 ? e * e / k * 0.25 : 0); } this.p[0].y = y; return this; }
@@ -118,34 +118,37 @@ export function iskeletKur() { const k = KEMIK.map(() => new THREE.Bone()); KEMI
 
 // ---- yürüyüş: ayaklar dünyada durduğu yere kilitlidir ----
 const ara = (T, v) => { let i = 1; while (i < T.length - 1 && v > T[i][0]) i++; const a = T[i - 1], b = T[i]; return kar(a[1], b[1], sikis((v - a[0]) / (b[0] - a[0]))); };
-const ADIM = [[0, 0.32], [0.7, 0.5], [1.15, 0.64], [2, 0.86], [2.8, 1.02], [4.5, 1.42]], BASMA = [[0, 0.68], [1.15, 0.635], [2, 0.56], [2.7, 0.44], [4.5, 0.34]];   // hıza göre adım boyu (m) ve ayağın yerde kaldığı pay
+const ADIM = [[0, 0.32], [0.7, 0.53], [1.29, 0.715], [1.55, 0.775], [2, 0.88], [2.8, 1.06], [3.18, 1.16], [4.5, 1.5]], BASMA = [[0, 0.7], [1.29, 0.655], [1.55, 0.645], [2, 0.59], [2.7, 0.41], [3.18, 0.34], [4.5, 0.31]];   // hıza göre adım boyu (m) ve ayağın yerde kaldığı pay
+/** Kayıt tablosundan okuma: tek (0…1 arası, uçları sabit), don (kapalı döngü); w: yürüyüşten koşuya geçiş */
+const egri = (a, b, c, e, t) => b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - e + t * (3 * (b - c) + e - a))), tekO = (T, u) => { const n = T.length - 1, x = sikis(u) * n, i = Math.min(n - 1, Math.floor(x)); return egri(T[Math.max(0, i - 1)], T[i], T[i + 1], T[Math.min(n, i + 2)], x - i); }, donO = (T, p) => { const n = T.length, x = (p - Math.floor(p)) * n, i = Math.floor(x) % n; return egri(T[(i + n - 1) % n], T[i], T[(i + 1) % n], T[(i + 2) % n], x - Math.floor(x)); };
+const tek = (ad, u, w) => w <= 0 ? tekO(YURUME[ad], u) : w >= 1 ? tekO(KOSMA[ad], u) : kar(tekO(YURUME[ad], u), tekO(KOSMA[ad], u), w), don = (ad, p, w) => w <= 0 ? donO(YURUME[ad], p) : w >= 1 ? donO(KOSMA[ad], p) : kar(donO(YURUME[ad], p), donO(KOSMA[ad], p), w), kosPay = v => yum(1.9, 2.9, v);
 /** Gidilen yoldan adım üretir. Ayağın bastığı ve kalktığı an karenin içinde bulunur: kare hızı değişse de aynı yere basar */
 export class Yuruyus {
   constructor() { this.x = this.z = this.bas = 0; this.v = 0; this.faz = 0; this.var = false; this.sur = 0; this.f = [-1, 1].map(yan => ({ yan, basili: true, x: 0, z: 0, a: 0, lx: 0, lf: 0, la: 0, s: 1, sx: 0, sf: 0, sa: 0 })); this.D = 0.64; this.adim = 0.6; this.dogrudan = null; }
-  koy(x, z, bas) { this.x = x; this.z = z; this.bas = bas; this.v = 0; this.ilk = true; }
+  koy(x, z, bas) { this.x = x; this.z = z; this.bas = bas; this.v = 0; this.gs = 0; this.ilk = true; }
   _dunya(f, x, F, a, X = this.x, Z = this.z, B = this.bas) { const c = Math.cos(B), n = Math.sin(B); f.x = X + x * c + F * n; f.z = Z + x * n - F * c; f.a = B + a; f.basili = true; }
   _yerel(f, X = this.x, Z = this.z, B = this.bas) { const c = Math.cos(B), n = Math.sin(B), dx = f.x - X, dz = f.z - Z; f.lx = dx * c + dz * n; f.lf = dx * n - dz * c; f.la = sar(f.a - B); }
-  _kalk(f, X, Z, B) { this._yerel(f, X, Z, B); f.sx = f.lx; f.sf = f.lf; f.sa = f.la; f.basili = false; f.s = 0; f.h0 = 0; }
+  _kalk(f, X, Z, B) { this._yerel(f, X, Z, B); f.sx = f.lx; f.sf = f.lf; f.sa = f.la; f.basili = false; f.s = 0; f.h0 = 0; f.pk = null; f.e1 = f.e || 0; f.h1 = f.h || 0; f.k1 = f.kay || 0; }
   /** Durağan ayak yeri: [x, ileri, dönüklük] */
   static dur(yan) { return [yan * 0.112, 0.13 - yan * 0.022, yan * (yan > 0 ? 0.24 : 0.17)]; }
-  _ol(v, geri, yan, one) { this.D = ara(BASMA, v); this.adim = ara(ADIM, v) * (geri ? 0.8 : 1); this.yan = yan ?? kar(0.095, 0.05, yum(2, 4.5, v)); this.onF = this.adim * this.D + 0.11 + (one || 0); }
+  _ol(v, geri, yan, one) { this.D = ara(BASMA, v); this.adim = ara(ADIM, v) * (geri ? 0.8 : 1); this.yan = yan ?? kar(0.095, 0.05, yum(2, 4.5, v)); this.w = kosPay(v); this.g = sikis(v / 0.9); this.onF = this.adim * this.D + kar(YURUME.on, KOSMA.on, this.w) + 0.03 + (one || 0); }
   /** Ortasından başlamış gibi iki ayağı da yerine koyar (film kesmesi) */
-  kur(v, evre = 0) { this._ol(v); this.faz = evre - Math.floor(evre); this.v = v; this.ilk = false; this.var = true; for (let i = 0; i < 2; i++) { const f = this.f[i], p = (this.faz + i * 0.5) % 1; if (p < this.D) this._dunya(f, f.yan * this.yan, this.onF - p * 2 * this.adim, f.yan * 0.13); else { f.basili = false; f.sx = f.yan * this.yan; f.sf = this.onF - this.D * 2 * this.adim; f.sa = f.yan * 0.13; } } }
+  kur(v, evre = 0) { this._ol(v); this.gs = this.g; this.faz = evre - Math.floor(evre); this.v = v; this.ilk = false; this.var = true; for (let i = 0; i < 2; i++) { const f = this.f[i], p = (this.faz + i * 0.5) % 1; if (p < this.D) this._dunya(f, f.yan * this.yan, this.onF - p * 2 * this.adim, f.yan * 0.13); else { f.basili = false; f.pk = this.D; f.sx = f.yan * this.yan; f.sf = this.onF - this.D * 2 * this.adim; f.sa = f.yan * 0.13; } } }
   /** yuru: adım atıyor mu; hiz: verilirse ölçülen yerine geçer */
   ilerle(x, z, bas, dt, { yuru, hiz, geri = false, yan, one }) {
     if (this.ilk) { this.x = x; this.z = z; this.bas = bas; this.ilk = false; for (const f of this.f) this._dunya(f, ...Yuruyus.dur(f.yan)); this.sur = 0; }
     const x0 = this.x, z0 = this.z, b0 = this.bas, dx = x - x0, dz = z - z0, db = sar(bas - b0), yol = Math.hypot(dx, dz); if (yol > 3) { this.koy(x, z, bas); return this.ilerle(x, z, bas, dt, { yuru, hiz, geri, yan, one }); }
     const olc = dt > 1e-6 ? yol / dt : 0; this.v = hiz != null && yuru ? hiz : this.v + (olc - this.v) * (1 - Math.exp(-dt * 8)); const yn = dx * Math.sin(bas) - dz * Math.cos(bas) < -1e-9 && yol > 1e-6 ? -1 : 1; if (yuru && yol > 0 || !this.adim) this._ol(this.v, yn < 0, yan, one);
-    const yurur = yuru && (olc > 0.12 || this.var && olc > 0.05); this.x = x; this.z = z; this.bas = bas;
+    const yurur = yuru && (olc > 0.12 || this.var && olc > 0.05); this.x = x; this.z = z; this.bas = bas; this.gs = (this.gs || 0) + ((yurur ? this.g : 0) - (this.gs || 0)) * (1 - Math.exp(-dt * (yurur ? 12 : 8)));   // gövde ve kol salınımı durunca bir anda kesilmez
     if (yurur) {
-      if (!this.var) { this.faz = yn > 0 ? this.D + 0.001 : 0.999; this.sur = 0; } this.var = true; const p0 = this.faz, dp = yol / (2 * this.adim), p1 = p0 + yn * dp;
+      if (!this.var) { this.faz = ((yn > 0 ? this.D + 0.001 : 0.999) + (this.f[1].basili ? 0 : 0.5)) % 1;   /* havadaki ayak adımını sürdürür */ this.sur = 0; this.f.forEach((f, i) => { f.ilk = (this.faz + i * 0.5) % 1 >= this.D; }); } this.var = true; const p0 = this.faz, dp = yol / (2 * this.adim), p1 = p0 + yn * dp;
       for (let i = 0; i < 2; i++) { const f = this.f[i], a = p0 + i * 0.5, b = p1 + i * 0.5, gec = e => { const n = yn > 0 ? Math.ceil(a - e - 1e-9) + e : Math.floor(a - e + 1e-9) + e; const o = (n - a) / (b - a || 1); return o >= 0 && o <= 1 ? o : -1; }, bs = gec(yn > 0 ? 0 : this.D), kl = gec(yn > 0 ? this.D : 0), at = o => [kar(x0, x, o), kar(z0, z, o), b0 + db * o];
-        const olay = [[bs, 1], [kl, 0]].filter(o => o[0] >= 0).sort((p, q) => p[0] - q[0]); for (const [o, tur] of olay) { const c = at(o); if (tur && !f.basili) this._dunya(f, f.yan * this.yan, yn > 0 ? this.onF : this.onF - 2 * this.adim * this.D, f.yan * 0.13, ...c); else if (!tur && f.basili) this._kalk(f, ...c); }
-        const p = ((b % 1) + 1) % 1; if (p >= this.D && f.basili) this._kalk(f, x, z, bas); if (p < this.D && !f.basili) this._dunya(f, f.yan * this.yan, this.onF - p * 2 * this.adim, f.yan * 0.13);
-        if (f.basili) { this._yerel(f); f.u = p / this.D; } else { const s = (p - this.D) / (1 - this.D), g = yn > 0 ? s : 1 - s, e = g * g * (3 - 2 * g); f.g = g; f.sw = s; f.lx = kar(f.sx, f.yan * this.yan, e); f.lf = kar(f.sf, yn > 0 ? this.onF : this.onF - 2 * this.adim * this.D, e); f.la = kar(f.sa, f.yan * 0.13, e); } }
+        const olay = [[bs, 1], [kl, 0]].filter(o => o[0] >= 0).sort((p, q) => p[0] - q[0]); for (const [o, tur] of olay) { const c = at(o); if (tur && !f.basili) f.ilk = false, this._dunya(f, f.yan * this.yan, yn > 0 ? this.onF : this.onF - 2 * this.adim * this.D, f.yan * 0.13, ...c); else if (!tur && f.basili && yn < 0) this._kalk(f, ...c); }
+        const p = ((b % 1) + 1) % 1; if (p >= this.D && f.basili && yn < 0) this._kalk(f, x, z, bas); if (f.basili && yn > 0) { this._yerel(f); const u = (this.onF - f.lf) / (2 * this.adim * this.D); if (u >= 1 && (this.f[1 - i].basili || this.w > 0.3 || p >= this.D || u > 1.12) || p > this.D + 0.14) { const o = u > 1 && dp > 0 ? sikis((u - 1) * this.D / dp) : 0; this._kalk(f, kar(x, x0, o), kar(z, z0, o), bas - db * o); f.pk = Math.max(0.05, p - dp * o); const c = 0.35 + 0.65 * this.g, v = sikis(u); f.e1 = tek('be', v, this.w) * c; f.h1 = tek('bh', v, this.w) * c; f.k1 = tek('bk', v, this.w) * c; } }   /* ayak, gövde onu geride bırakınca kalkar: hız değişirken adım yarıda kesilmez, bacak da gerilip gövdeyi çökertmez */ if (f.pk == null && !f.basili) f.pk = yn > 0 ? Math.max(this.D, p) : this.D; if (p < this.D && !f.basili && !(yn > 0 && p > f.pk - 0.12)) /* hızlanıp yavaşlarken savrulan ayak yarı yolda yere yapışmaz, sırasını bekler */ this._dunya(f, f.yan * this.yan, this.onF - p * 2 * this.adim, f.yan * 0.13);
+        if (f.basili) { this._yerel(f); f.u = yn > 0 ? sikis((this.onF - f.lf) / (2 * this.adim * this.D)) : p / this.D; /* topuğun kalkışı ayağın gövdeye göre yerinden: hız değişirken de bacak yetişir */ } else { const s = sikis((p - f.pk) / (1 - f.pk)), g = yn > 0 ? s : 1 - s, e = g * g * (3 - 2 * g), ku = f.k1 || 0; f.g = g; f.sw = s; f.lx = kar(f.sx, f.yan * this.yan, e) + f.yan * tek('sx', s, this.w) * this.g; f.lf = yn > 0 ? kar(f.sf + ku, this.onF, f.ilk ? e : tek('sf', s, this.w)) : kar(f.sf, this.onF - 2 * this.adim * this.D, e); f.la = kar(f.sa, f.yan * 0.13, e); } }
       this.faz = ((p1 % 1) + 1) % 1;
     } else {
-      if (this.var) for (const f of this.f) if (!f.basili) { f.sx = f.lx; f.sf = f.lf; f.sa = f.la; f.s = 0; f.h0 = f.h || 0; } this.var = false; this.sur += dt; let kalan = dt;      // durunca ayaklar sırayla yerini bulur
+      if (this.var) for (const f of this.f) if (!f.basili) { f.sx = f.lx; f.sf = f.lf; f.sa = f.la; f.s = 0; f.h0 = f.h || 0; } if (this.var) for (const f of this.f) { f.e0 = f.e || 0; f.y0 = f.h || 0; f.k0 = f.kay || 0; f.son = 1; } this.var = false; this.sur += dt; for (const f of this.f) { f.son = (f.son || 0) * Math.exp(-dt * 11); if (f.son < 0.03) f.e = f.h = f.kay = 0; } let kalan = dt;      // durunca ayaklar sırayla yerini bulur
       while (kalan > 0) { const h = Math.min(kalan, 1 / 60); kalan -= h; for (let i = 0; i < 2; i++) { const f = this.f[i], [tx, tf, ta] = Yuruyus.dur(f.yan); if (f.basili) { this._yerel(f); f.u = 0.3; if ((Math.hypot(f.lx - tx, f.lf - tf) + Math.abs(sar(f.la - ta)) * 0.2) > (this.sur > 0.7 ? 0.035 : 0.1) && this.f[1 - i].basili) this._kalk(f, x, z, bas); } if (!f.basili) { f.s += h / 0.36; const e = yum(0, 1, f.s); f.g = f.s; f.sw = f.s; f.lx = kar(f.sx, tx, e); f.lf = kar(f.sf, tf, e); f.la = kar(f.sa, ta, e); if (f.s >= 1) this._dunya(f, tx, tf, ta); } } }
     }
   }
@@ -160,19 +163,22 @@ const O = [], G1 = V(), G2 = V(), G3 = V(), G4 = V(), G5 = V(), G6 = V(), GQ = D
 export const TABAK_U = 0.03; const TABAK_F = V(0.62, 0, -0.785), TABAK_Y = 0.014;
 
 /** Yürüyüş durumundan ayaklar (dur, yuru, kos, it, cek) */
-function adimlar(D, y, r, agir) {
-  const Pb = kar(0.3, 0.12, r) * sikis(y.v / 1.0), Ps = -kar(0.6, 0.95, r) * sikis(0.4 + y.v / 1.6), Pm = -kar(0.42, 1.25, r);
-  for (let i = 0; i < 2; i++) { const f = y.f[i]; let e = 0, h = 0; if (y.var) { if (f.basili) { const u = f.u; e = u < 0.13 ? Pb * (1 - u / 0.13) ** 1.5 : u > 0.52 ? Ps * yum(0.52, 1.05, u) ** 1.4 : 0; } else { const s = f.sw; e = s < 0.32 ? kar(Ps * 0.93, Pm, yum(0, 0.32, s)) : kar(Pm, Pb, yum(0.32, 0.94, s)); h = kar(0.026 - 0.008 * agir, 0.22, r) * Math.sin(PI * Math.pow(f.g, 0.75)) ** 1.2; } } else if (!f.basili) { h = 0.045 * Math.sin(PI * sikis(f.s)) + (f.h0 || 0) * (1 - sikis(f.s)) ** 2; e = -0.3 * Math.sin(PI * sikis(f.s)); }
-    f.h = h; D.ayak(i, f.lx, f.lf, f.la, e, h, 0.03); }
+function adimlar(D, y, agir) {
+  const w = y.w || 0, gc = 0.35 + 0.65 * (y.g ?? 1); for (let i = 0; i < 2; i++) {
+    const f = y.f[i]; let e = 0, h = 0, kay = 0;
+    if (y.var) { if (f.basili) { const u = f.u; e = tek('be', u, w) * gc; if (e > 0) e *= 0.72; h = tek('bh', u, w) * gc; kay = tek('bk', u, w) * gc; } else { const s = f.sw, es = 1 - yum(0, 0.4, s); e = tek('se', s, w) * gc; if (e > 0) e *= 0.72; h = tek('sh', s, w) * gc * (1 - 0.12 * agir); e += ((f.e1 || 0) - tek('se', 0, w) * gc) * es; h += ((f.h1 || 0) - tek('sh', 0, w) * gc * (1 - 0.12 * agir)) * es; } f.e = e; f.h = h; f.kay = kay; }
+    else { const s = f.son || 0; if (!f.basili) { const n = sikis(f.s); h = 0.045 * Math.sin(PI * n) + (f.h0 || 0) * (1 - n) ** 2; e = -0.3 * Math.sin(PI * n) + (f.e0 || 0) * s; } else { e = (f.e0 || 0) * s; h = (f.y0 || 0) * s; kay = (f.k0 || 0) * s; } }
+    D.ayak(i, f.lx, f.lf + kay, f.la, e, Math.max(0, h), 0.03); }
 }
-/** Yürüyen gövde: ortak taban. eg: öne eğiklik */
+/** Yürüyen gövde: ortak taban, gerçek adım kaydından (yuruyus-veri.js). eg: öne eğiklik */
 function yuruyen(D, t, o, y, { eg = 0.1, kolSal = 1, yorgun = 0.6 } = {}) {
-  const v = y.v, r = yum(1.9, 3.1, v), g = y.var ? sikis(v / 0.7) : 0, f0 = 2 * PI * y.faz, orta = PI * y.D, sl = Math.cos(f0 - orta) * g, ny = nefes(t, 1.7 + r); adimlar(D, y, r, yorgun);
-  const kd = -kar(0.075, 0.13, r) * Math.cos(f0) * g, egik = -(eg + 0.2 * r) * g - 0.03, bas = 0.018 * yorgun * g * Math.cos(2 * f0 - 0.35);   // topuk vurduktan hemen sonra gövde çöker
-  D.p[0].set(-sl * kar(0.03, 0.012, r), 0, 0.012 - 0.02 * g); D.don(0, egik * 0.35, kd, sl * 0.05 * (1 - r)); D.sigdir(0.955 - 0.012 * yorgun - 0.04 * r * g - bas - kar(0.012, 0.03, r) * g * Math.cos(2 * (f0 - orta)), [0, 1].map(i => y.f[i].basili || !y.var ? true : 0.45 * Math.min(y.f[i].sw, (1 - y.f[i].sw) * 0.4)));
-  const bu = -kd * 1.9; D.don(1, egik * 0.25, bu * 0.35, -sl * 0.035); D.don(2, egik * 0.25 - 0.03 * yorgun, bu * 0.35, -sl * 0.02); D.don(3, egik * 0.25 - 0.05 * yorgun + ny * 0.008, bu * 0.3); D.don(4, -0.1 * yorgun - egik * 0.4 + bas, -(kd + bu) * 0.4); D.don(5, -0.04 * yorgun - egik * 0.35, -(kd + bu) * 0.5, sl * 0.02);
-  for (let i = 0; i < 2; i++) { D.s[S.omuzY[i]] = -0.05 * yorgun + ny * 0.012; D.s[S.omuzO[i]] = 0.08 * yorgun; } D.govde();
-  for (let i = 0; i < 2; i++) { const c = Math.cos(f0 + i * PI + 0.12), h = kar(0.02, 0.05, r) - c * kar(0.19 + 0.1 * sikis(v / 2), 0.62, r) * g * kolSal, e = kar(0.24, 1.35, r * g) - Math.min(0, c) * 0.24 * g - c * 0.1 * g; D.kol(i, h + 0.04, 0.17 + 0.03 * g, kar(0.16, 0.35, r), e, 0.25 + 0.1 * i, 0.06); D.parmak(i, kar(0.3, 0.55, r), 0.38, 0.44, 0.5, 0.25); } D.s[S.alet] = 0;
+  const w = y.w || 0, g = y.gs ?? 0, p = y.faz, ny = nefes(t, 1.7 + w), k = (ad, c = 1) => don(ad, p, w) * g * c, sap = (ad, or, c = 1) => (don(ad, p, w) - or) * g * c, bx = kar(0.062, -0.052, w), gx = kar(-0.092, -0.08, w), hx = kar(-0.21, 0.051, w); adimlar(D, y, yorgun);
+  const egik = -(eg * 0.7 + 0.14 * w) * g - 0.03; D.p[0].set(k('yx', 1.15), 0, 0.012 - 0.02 * g); D.don(0, egik * 0.35 + sap('kx', bx, 0.7), k('ky', 1.25), k('kz', 0.62));
+  D.sigdir(0.948 - 0.006 * yorgun - 0.03 * w * g + k('yy'), [0, 1].map(i => y.f[i].basili || !y.var ? true : kar(0.45, 1.1, w) * Math.min(y.f[i].sw, (1 - y.f[i].sw) * 0.4)));
+  const ex = sap('gx', gx), ey = k('gy', 1.15), ez = k('gz', 0.62); D.don(1, egik * 0.25 + ex * 0.3, ey * 0.3, ez * 0.45); D.don(2, egik * 0.25 - 0.025 * yorgun + ex * 0.35, ey * 0.35, ez * 0.35); D.don(3, egik * 0.25 - 0.045 * yorgun + ex * 0.35 + ny * 0.008, ey * 0.35, ez * 0.2);
+  const by = -(don('ky', p, w) * 1.25 + don('gy', p, w) * 1.15) * g, bzz = -(don('kz', p, w) + don('gz', p, w)) * 0.62 * g; D.don(4, -0.08 * yorgun - egik * 0.4 + sap('bx', hx, 0.5), by * 0.45, bzz * 0.4); D.don(5, -0.03 * yorgun - egik * 0.35 + sap('bx', hx, 0.5), by * 0.45, bzz * 0.4);   // baş yola bakar, gövdeyle savrulmaz
+  for (let i = 0; i < 2; i++) { D.s[S.omuzY[i]] = -0.05 * yorgun + ny * 0.012; D.s[S.omuzO[i]] = 0.07 * yorgun + (i ? -1 : 1) * don('il', p, w) * 0.12 * g; } D.govde();
+  for (let i = 0; i < 2; i++) { const q = p + i * 0.5, dk = kar(0.28, kar(donO(YURUME.dk, q) * 0.92 - 0.02, donO(KOSMA.dk, q) * 0.86, w), g), il = kar(0.05, kar(0.075 + donO(YURUME.il, q) * 2.1, donO(KOSMA.il, q) * 1.12 + 0.02, w), g) * kar(1, kolSal, g), yn = 0.15 + kar(donO(YURUME.yn, q) * 0.55, donO(KOSMA.yn, q) * 0.8, w) * g; D.kol(i, il, yn, kar(0.18, 0.5, w * g), dk, 0.25 + 0.06 * i, 0.06); D.parmak(i, kar(0.3, 0.55, w), 0.38, 0.44, 0.5, 0.25); } D.s[S.alet] = 0;
 }
 /** Kaldırıma oturmuş gövde. h: oturulan yerin yüksekliği */
 function oturan(D, t, o, { one = 0, sag = 0 } = {}) {
@@ -187,7 +193,7 @@ function uylukUstu(D, i, a, yuk, o) { const kl = G4.copy(KALCA0[i]).applyQuatern
 export function kalemUcu(t, o) { const s = (t / 5.2) % 1, yaz = yum(0.02, 0.08, s) * (1 - yum(0.74, 0.8, s)); return o.set(0.054 + kar(-0.038, 0.036, sikis((s - 0.05) / 0.7)) + Math.sin(t * 23) * 0.0012 * yaz, 0.0062 + (1 - yaz) * 0.012, -0.03 + Math.sin(t * 17) * 0.0019 * yaz + (Math.floor(t / 5.2) % 5) * 0.01); }
 const DURUS = {
   dur(D, t, o, y) {
-    const yorgun = o.yorgun ?? 0.6, w = Math.sin(t * 0.52), ag = Math.sign(w) * Math.pow(Math.abs(w), 0.45), ny = nefes(t); adimlar(D, y, 0, yorgun); D.p[0].set(ag * 0.03, 0, 0.02); D.don(0, -0.02, ag * 0.03, ag * 0.035); D.sigdir(0.957 - 0.008 * yorgun);
+    const yorgun = o.yorgun ?? 0.6, w = Math.sin(t * 0.52), ag = Math.sign(w) * Math.pow(Math.abs(w), 0.45), ny = nefes(t); adimlar(D, y, yorgun); D.p[0].set(ag * 0.03, 0, 0.02); D.don(0, -0.02, ag * 0.03, ag * 0.035); D.sigdir(0.957 - 0.008 * yorgun);
     D.don(1, -0.02, -ag * 0.02, -ag * 0.03); D.don(2, -0.05 * yorgun, 0, -ag * 0.02); D.don(3, -0.07 * yorgun + ny * 0.011, 0, 0); D.don(4, -0.12 * yorgun, salin(t * 0.19, 2) * 0.16); D.don(5, -0.05 + salin(t * 0.15, 6) * 0.03, salin(t * 0.19, 2) * 0.2, -ag * 0.02);
     for (let i = 0; i < 2; i++) { D.s[S.omuzY[i]] = -0.05 * yorgun + ny * 0.016; D.s[S.omuzO[i]] = 0.1 * yorgun; } D.govde(); for (let i = 0; i < 2; i++) { const s = i ? 1 : -1; D.kol(i, 0.03 + s * ag * 0.02 + salin(t * 0.3, i * 5) * 0.012, 0.17 + ny * 0.004, 0.2, 0.26 + i * 0.07, 0.3, 0.05); D.parmak(i, 0.27 + i * 0.05, 0.36, 0.42, 0.46, 0.2); } D.s[S.alet] = 0;
   },

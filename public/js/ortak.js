@@ -40,11 +40,11 @@ export function kabartma(t, guc = 1, enBuyuk = 1024) {
 /** Dokunun içeriği kayıttan geldi: ertelenen çizimi ve kabartması yapılmayacak */
 export function dokuGeldi(t) { bos.delete(t.image); const i = kuyruk.findIndex(k => k[1].texture === t); if (i >= 0) kuyruk.splice(i, 1); }
 /** Bekleyen kabartma dokularını ve ertelenmiş tuvalleri üretir. gerek: yalnız bu dokular (Set); verilmezse hepsi */
+const kabP = new WeakMap();   // çizici → kabartma çizen ağ: her çağrıda yeniden kurulunca programı da her seferinde baştan derleniyordu
 export function kabartmaCiz(cizer, gerek = null) {
   const sira = gerek ? kuyruk.filter(k => gerek.has(k[1].texture)) : kuyruk.slice(); for (const [t] of sira) cizdir(t.image); if (gerek) for (const t of gerek) cizdir(t.image); else for (const c of [...bos.keys()]) cizdir(c);
-  if (!sira.length) return; for (const k of sira) kuyruk.splice(kuyruk.indexOf(k), 1); const u = { d: { value: null }, p: { value: new THREE.Vector2() }, guc: { value: 1 } }, s = new THREE.Scene(), k = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), eski = cizer.getRenderTarget();
-  const m = new THREE.ShaderMaterial({ uniforms: u, depthTest: false, depthWrite: false, toneMapped: false, vertexShader: 'varying vec2 v; void main() { v = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'uniform sampler2D d; uniform vec2 p; uniform float guc; varying vec2 v; float y(vec2 q) { vec4 c = texture2D(d, q); return pow(dot(c.rgb, vec3(0.3, 0.6, 0.1)), 0.4545) * c.a; } void main() { vec2 e = vec2(y(v - vec2(p.x, 0.0)) - y(v + vec2(p.x, 0.0)), y(v - vec2(0.0, p.y)) - y(v + vec2(0.0, p.y))) * guc; gl_FragColor = vec4(normalize(vec3(e, 1.0)) * 0.5 + 0.5, 1.0); }' }), o = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m); o.frustumCulled = false; s.add(o);
-  for (const [t, r, g] of sira) { u.d.value = t; u.p.value.set(1 / r.width, 1 / r.height); u.guc.value = g; cizer.setRenderTarget(r); cizer.render(s, k); } cizer.setRenderTarget(eski); o.geometry.dispose(); m.dispose();
+  if (!sira.length) return; for (const k of sira) kuyruk.splice(kuyruk.indexOf(k), 1); let kp = kabP.get(cizer); if (!kp) { const u = { d: { value: null }, p: { value: new THREE.Vector2() }, guc: { value: 1 } }, s = new THREE.Scene(), k = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), m = new THREE.ShaderMaterial({ uniforms: u, depthTest: false, depthWrite: false, toneMapped: false, vertexShader: 'varying vec2 v; void main() { v = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'uniform sampler2D d; uniform vec2 p; uniform float guc; varying vec2 v; float y(vec2 q) { vec4 c = texture2D(d, q); return pow(dot(c.rgb, vec3(0.3, 0.6, 0.1)), 0.4545) * c.a; } void main() { vec2 e = vec2(y(v - vec2(p.x, 0.0)) - y(v + vec2(p.x, 0.0)), y(v - vec2(0.0, p.y)) - y(v + vec2(0.0, p.y))) * guc; gl_FragColor = vec4(normalize(vec3(e, 1.0)) * 0.5 + 0.5, 1.0); }' }), o = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m); o.frustumCulled = false; s.add(o); kabP.set(cizer, kp = { u, s, k }); }
+  const { u, s, k } = kp, eski = cizer.getRenderTarget(); for (const [t, r, g] of sira) { u.d.value = t; u.p.value.set(1 / r.width, 1 / r.height); u.guc.value = g; cizer.setRenderTarget(r); cizer.render(s, k); } cizer.setRenderTarget(eski); u.d.value = null;
 }
 // üçlüleri 4 bileşenli tamsayıya sıkıştırır (yön: 12 -> 4 bayt, renk: 12 -> 8 bayt)
 const sikis = (l, Tur, kat, dorduncu = 0) => { const n = l.length / 3, t = new Tur(n * 4); for (let i = 0; i < n; i++) { for (let j = 0; j < 3; j++) t[i * 4 + j] = kat === 1 ? l[i * 3 + j] : Math.round(l[i * 3 + j] * kat); t[i * 4 + 3] = dorduncu; } return t; };
@@ -382,7 +382,7 @@ export class Yapici {
   }
 
   /** Çarpışma kutusu: jet buna girerse çarpar. x,z merkez; gen,der boyut; yuk tepe yüksekliği; don radyan */
-  engel(x, z, gen, der, yuk, don = 0) { const p = new THREE.Vector3(x, 0, z).applyMatrix4(this.m), a = Math.atan2(-this.m.elements[2], this.m.elements[0]); this.carpisma.push({ x: p.x, z: p.z, gen, der, yuk: yuk + p.y, don: don + a }); return this; }
+  engel(x, z, gen, der, yuk, don = 0) { const p = new THREE.Vector3(x, 0, z).applyMatrix4(this.m), a = Math.atan2(-this.m.elements[2], this.m.elements[0]); this.carpisma.push({ x: p.x, z: p.z, gen, der, yuk: yuk + p.y, don: don + a, t: p.y }); return this; }
   /** Gece parlayan nokta (kırmızı ikaz lambası, fener): renk ve boy (m) */
   lamba(x, y, z, renk = '#ffd9a0', boy = 3) { const p = new THREE.Vector3(x, y, z).applyMatrix4(this.m); this.isiklar.push({ x: p.x, y: p.y, z: p.z, renk, boy }); return this; }
 

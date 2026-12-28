@@ -107,9 +107,9 @@ const sekizinci = f => f.sekizO ||= f.E.ekle('olcer8');
 function elde(d) { const f = d.f, i = d.isci, s = sin(i.bas), c = -cos(i.bas), rx = cos(i.bas), rz = sin(i.bas); P.set(i.x + s * 0.3 + rx * 0.2, i.y + 1.08 + sin(f.evre || 0) * 0.012, i.z + c * 0.3 + rz * 0.2); d.isci.elHedef('sag', P, { avuc: H.set(-rx * 0.5, 0.85, -rz * 0.5).normalize() }); sekizinci(f).goster(true).deger({ isik: 0.25, renk: 0 }).yerlestir(P.x, P.y + 0.03, P.z, -i.bas); }
 /** Ölçer sağ avucun içinde: kapağı avuçtan dışarı, merceği ve ısı boncuğu kameraya yakın yanda. Avucun gerçek yerinden konur: kol pencereye yetişmezse ölçer havada kalmasın */
 function avucta(d, P, isik) { const e = sekizinci(d.f), a = d.isci.kemik?.('avuc-sag'); e.goster(true).deger({ isik, renk: 0 }); if (!a?.isObject3D) return e.yerlestir(P.x, P.y, P.z, PI / 2); a.updateWorldMatrix(true, false); e.koy(AVUC.multiplyMatrices(a.matrixWorld, AVUCTA)); }
-const BP = new THREE.Vector3(), AVUC = new THREE.Matrix4(), AVUCTA = new THREE.Matrix4().makeBasis(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0)).setPosition(0.02, 0, -0.014);
+const BP = new THREE.Vector3(), AVUC = new THREE.Matrix4(), AVUCTA = new THREE.Matrix4().makeBasis(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0)).setPosition(0.02, 0, -0.014).multiply(new THREE.Matrix4().makeRotationY(-0.1)); /* avuçta hafif çapraz: kapağı kameradan da görünür */
 /** Uzatma anı, sürücünün camına göre (m): elin yeri, kamera ve baktığı yer; avucun yüzü ve başparmağın yönü; merceğin nefesi: en az, en çok, süre (sn) */
-export const UZAT = { el: [0.1, -0.04, 0], kam: [0.76, -0.2, 0.24], bak: [-0.35, 0.147, -0.1], fov: 46, avuc: [0.62, 0.6, 0.5], bas: [0, 0.64, -0.77], sik: 0.3, nefes: [0.02, 0.4, 3.4] };
+export const UZAT = { el: [0.125, -0.11, 0], kam: [0.76, -0.2, 0.24], bak: [-0.35, 0.147, -0.1], fov: 46, avuc: [0.62, 0.6, 0.5], bas: [0.2, 0.7, -0.7], sik: 0.3, nefes: [0.02, 0.4, 3.4] };
 const nefes = t => { const [a, b, s] = UZAT.nefes, k = 0.5 + 0.5 * cos(t / s * 2 * PI); return a + (b - a) * k * k * (3 - 2 * k); };
 function uzatBasla(d) {
   const f = d.f, T = f.tuz, W = T.pencere(new THREE.Vector3()), y = { x: W.x + 0.42, y: 0, z: W.z + 0.12, bas: -PI / 2 }; y.y = d.zemin(y.x, y.z); f.is = { tur: 'uzat', t: 0, W };

@@ -24,7 +24,7 @@
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js"}}</script>
 </head>
 <body class="yukleniyor">
-<canvas id="sahne" aria-label="Konya üzerinde uçuş"></canvas>
+<canvas id="sahne" aria-label="Konya"></canvas>
 <canvas id="gosterge" aria-hidden="true"></canvas>
 
 <section id="yukle">
@@ -44,12 +44,12 @@
     <nav id="menuUst" aria-label="Oyun"><button type="button" id="menuHarita">Harita</button><button type="button" data-ac="ayarlar">Ayarlar</button><button type="button" data-ac="yardim">Tuşlar</button><button type="button" data-ac="kaynaklar">Kaynaklar</button><button type="button" data-tam hidden>Tam ekran</button><button type="button" data-kur hidden>Telefona yükle</button></nav>
   </header>
   <div id="paneller">
-    <section class="panel" data-kip="hikaye"><div class="panelResim" aria-hidden="true"></div><div class="panelYazi"><h2>Hikâye</h2><p id="hikayeNot"></p><div class="satir"><button type="button" class="ana" id="hikayeSur">Başla</button><button type="button" class="cizgili" id="hikayeListe">Görevler</button></div></div></section>
+    <section class="panel" data-kip="hikaye"><div class="panelResim" aria-hidden="true"></div><div class="panelYazi"><h2>Canlı Karatay</h2><p id="hikayeNot"></p><div class="satir"><button type="button" class="ana" id="hikayeSur">Başla</button><button type="button" class="cizgili" id="hikayeListe">Görevler</button></div></div></section>
     <section class="panel" data-kip="online"><div class="panelResim" aria-hidden="true"></div><div class="panelYazi"><h2>Online</h2><p>Aynı şehirde birlikte uç, sür, yürü</p><div class="satir"><button type="button" class="ana" id="menuOda">Arkadaşınla oyna</button></div></div></section>
     <section class="panel" data-kip="ucak"><div class="panelResim" aria-hidden="true"></div><div class="panelYazi"><h2>Uçak</h2><p>Şehir turu, serbest uçuş, yarış, iniş</p><div class="satir"><button type="button" class="ana" id="ucakAc">Uçuş seç</button></div></div></section>
   </div>
-  <section class="liste" id="hikayeEkran" aria-label="Hikâye" hidden>
-    <div class="sutun"><h2>Hikâye</h2><ol id="isler"></ol></div>
+  <section class="liste" id="hikayeEkran" aria-label="Canlı Karatay hikâyesi" hidden>
+    <div class="sutun"><h2>Canlı Karatay</h2><ol id="isler"></ol></div>
     <div class="ayrinti"><h3></h3><p></p><div class="satir"></div></div>
   </section>
   <section class="liste" id="ucakEkran" aria-label="Uçak" hidden>

@@ -15,3 +15,12 @@ test('su birikintisinin aynası oyunla aynı sayıda ışık görür: malzemeler
 test('gök yansıması yenilenirken programlar baştan derlenmez; film, programları hazır olmadan başlamaz', () => {
   const g = oku('gok.js'); assert.equal(g.split('new THREE.PMREMGenerator').length, 2); assert.doesNotMatch(g, /pm\.dispose\(\)/); assert.match(oku('hikaye/yonetmen.js'), /await s\.kur\?\.\(this\); await this\.isit\?\.\(\)/); assert.match(oku('oyun.js'), /isit: \(\) => hikayeIsit\(\)/);
 });
+test('yarıda bırakılan film biter: sonradan açılanın yazısını ve şeridini kapatmaz, hazırlanırken bırakılan da başlamaz', async () => {
+  const { Sinema } = await import('../public/js/hikaye/sinema.js'), biten = [], kok = { hidden: true, classList: { toggle() {} } }; let bekle = null;
+  const y = Object.assign(Object.create(Yonetmen.prototype), { sin: new Sinema({ zemin: () => 0 }), ayar: {}, v: {}, e: { kok, yazi: { replaceChildren() {}, classList: { remove() {} } } }, isit: () => bekle, _bitir(n) { biten.push(n); kok.hidden = true; } });
+  const film = ad => ({ ad, cekim: [{ sure: 5, kam: [[0, 0, 1, 0, 1, 0, 0], [5, 0, 1, 0, 1, 0, 0]] }], topla: (d, n) => biten.push(ad + ':' + n) }), sus = () => new Promise(r => setTimeout(r, 5));
+  /* menüye dönülünce söz çözülür */ const a = y.oynat(film('a')); await sus(); assert.ok(y.acik); y.birak(); assert.equal(await a, 'birakildi'); assert.deepEqual(biten, ['a:birakildi', 'birakildi']); assert.ok(kok.hidden && !y.acik);
+  /* üstüne başka film açılınca eskisi yenisinin ekranını kapatmaz */ biten.length = 0; const b = y.oynat(film('b')); await sus(); const c = y.oynat(film('c')); assert.equal(await b, 'birakildi'); await sus(); assert.deepEqual(biten, ['b:birakildi']); assert.equal(kok.hidden, false); assert.ok(y.acik); y.birak(); await c;
+  /* hazırlanırken bırakılan film hiç başlamaz */ biten.length = 0; let coz; bekle = new Promise(r => { coz = r; }); const e = y.oynat(film('e')); await sus(); y.birak(); coz(); assert.equal(await e, 'birakildi'); assert.ok(!y.acik && kok.hidden); assert.deepEqual(biten, ['e:birakildi', 'birakildi']);
+  const { readFileSync } = await import('node:fs'); assert.match(readFileSync(new URL('../public/js/oyun.js', import.meta.url), 'utf8'), /function hikayeCik\(\) \{ filmSira\+\+; yonet\?\.birak\(\)/);
+});

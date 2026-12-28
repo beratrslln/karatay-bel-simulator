@@ -11,7 +11,7 @@ const yukKoy = d => { const k = d.v.k; ilkKucak(k, 4); if (!d.v.ilk) k.K.tas.sli
 export default {
   ad: 'g3ac', baslik: 'Çay molası', muzik: false,
   async kur(d) { const k = await sahneHazir(d, {}); const E = d.hik.E; k.dem = Array.from({ length: 8 }, () => { const e = E.ekle('parke'); e.goster(false); return e; }); d.v.ilk = k.K.tas.filter(t => t.ilk).length === 8; if (d.v.ilk) { for (const t of k.K.tas.filter(t => t.ilk)) k.K.sil(t); d.v.top = []; } else d.v.top = k.ust.splice(-8); },
-  topla(d) { const k = d.v.k; if (k) { for (const e of k.dem || []) e.sil(); k.dem = null; for (const e of d.v.top || []) { e.goster(true); e.yerlestir(...e.yer0); k.ust.push(e); } for (const t of [...k.K.tas]) if (t.sahne) k.K.sil(t); if (d.v.ilk) for (let n = k.K.tas.filter(t => t.ilk).length; n < 8; n += 4) ilkKucak(k, 4); /* geçilen sahnenin yükü yerine konur */ bedenEk(d.hik.isci).sil(); d.hik.isci.elHedef('sag', null).elHedef('sol', null); } sahneTopla(d); },
+  topla(d) { const k = d.v.k; if (k) { for (const e of k.dem || []) e.sil(); k.dem = null; for (const e of d.v.top || []) { e.goster(true); e.yerlestir(...e.yer0); k.ust.push(e); } if (k.K.w) for (const t of [...k.K.tas]) if (t.sahne) k.K.sil(t); if (d.v.ilk && k.K.w) for (let n = k.K.tas.filter(t => t.ilk).length; n < 8; n += 4) ilkKucak(k, 4); /* geçilen sahnenin yükü yerine konur; menüye çıkıldıysa kasa çoktan silinmiştir */ bedenEk(d.hik.isci).sil(); d.hik.isci.elHedef('sag', null).elHedef('sol', null); } sahneTopla(d); },
   her(d, t, dt) { sahneAdim(d, dt); },
   cekim: [
     // 1. Paletin üstü: eller gelir, sekiz taşı bir hamlede kucaklar

@@ -42,8 +42,11 @@ export class Gorevler {
   _gec(i) {
     const g = this.g, n = ++this.nesil; this.i = i; if (i >= g.adim.length) { const { no } = g, sure = this.sure; this.g = null; this.i = -1; this.kayit.bitir(no, sure); this.degisti(); this.bitince(no, sure); return; }
     const a = g.adim[i]; if (!a.ara) { this.kayit.k.acik = { no: g.no, adim: i, veri: structuredClone(this.v), sure: Math.round(this.sure) }; this.kayit.yaz(); }
-    this.dunya.muzik?.gorev?.(g, i); a.kur?.(this.v, this.dunya); if (n !== this.nesil) return; this.degisti();
-    if (a.sahne) Promise.resolve(this.sahneOyna(a.sahne)).then(s => { if (n !== this.nesil) return; if (s !== 'birakildi') { this.kayit.izlendi(a.sahne); this._bitir(); } }); else if (!a.her) this._bitir();
+    const kur = () => {
+      if (n !== this.nesil) return; this.dunya.muzik?.gorev?.(g, i); a.kur?.(this.v, this.dunya); if (n !== this.nesil) return; this.degisti();
+      if (a.sahne) Promise.resolve(this.sahneOyna(a.sahne)).then(s => { if (n !== this.nesil) return; if (s !== 'birakildi') { this.kayit.izlendi(a.sahne); this._bitir(); } }); else if (!a.her) this._bitir();
+    };
+    const s = a.agir ? this.dunya.perdeIn?.() : null; if (s) s.then(kur); else kur();   // agir: sahnesinden önce koca bir yer kurulur; perde inmeden kurulsa ekran saniyelerce donar. Perde zaten inikse beklenmez
   }
   /** Adımın ortasında kontrol noktası: v'deki ilerleme (biten konteynerler gibi) kayda geçer */
   kaydet() { const k = this.kayit.k.acik; if (!k || !this.g) return; k.veri = structuredClone(this.v); k.sure = Math.round(this.sure); this.kayit.yaz(); }

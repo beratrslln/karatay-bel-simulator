@@ -3,7 +3,8 @@
 import { RESIM, kareYap } from './resimler.js'; import { akisYukle } from './akis.js';
 const $ = s => document.querySelector(s), yer = $('#yukle'), kutu = $('#kareler'), cizgi = $('#yukleCizgi'), yazi = $('#yukleYazi');
 const sakin = matchMedia('(prefers-reduced-motion: reduce)').matches, dokunmatik = matchMedia('(pointer: coarse)').matches, dar = dokunmatik && Math.min(screen.width, screen.height) < 600;
-const SIRA = ['su', 'safak', 'kamyon', 'alaeddin', 'gece-cadde', 'oturan', 'stad', 'hadra', 'carsi', 'inis', 'araba', 'gece', 'serafettin', 'agac', 'cadde', 'belediye', 'tramvay', 'iki'], DURUR = 6800, KARISIR = 2200, KAYAR = 17000;
+// yapılar ve hikâye sahneleri nöbetleşe; telefonda çift sıradakiler gösterilir (en iyileri orada)
+const SIRA = ['sabah', 'kapu', 'mevlana', 'su', 'firtina', 'hukumet', 'aziziye', 'oturan', 'perde', 'bilim', 'kultur', 'kamyon', 'gece-cadde', 'medrese', 'ince', 'tramvay', 'belediye', 'carsi', 'stad', 'serafettin', 'hadra', 'sema'], DURUR = 6800, KARISIR = 2200, KAYAR = 17000;
 const bek = ms => new Promise(r => setTimeout(r, ms)), don = ([x, y, s], k = 1) => `translate3d(${(x * k).toFixed(3)}%, ${(y * k).toFixed(3)}%, 0) scale(${1 + (s - 1) * k})`;
 let acik = !!yer && !yer.classList.contains('donus'), oran = 0, coz = null;
 
@@ -13,7 +14,7 @@ function yerlestir(e, ilk) {
   setTimeout(() => { while (kutu.firstChild !== e && kutu.contains(e)) kutu.firstChild.remove(); }, KARISIR + 60);
 }
 async function don2() {
-  let no = 0; try { no = (+localStorage.getItem('konya-ucus-acilis') || 0) % SIRA.length; localStorage.setItem('konya-ucus-acilis', (no + 3) % SIRA.length); } catch { /* depo kapalı */ }
+  let no = 0; try { no = (+localStorage.getItem('konya-acilis-2') || 0) % SIRA.length; localStorage.setItem('konya-acilis-2', (no + 3) % SIRA.length); } catch { /* depo kapalı */ }
   const l = dar ? SIRA.filter((_, i) => i % 2 === 0) : SIRA; let ilk = true, hata = 0; no %= l.length;
   while (acik && hata < l.length) { const t = performance.now(), e = await kareYap(l[no++ % l.length]).catch(() => null); if (!acik) return; if (!e) { hata++; continue; } if (!ilk) await bek(Math.max(0, DURUR - (performance.now() - t))); if (!acik) return; yerlestir(e, ilk); if (ilk) { await bek(600); akisYukle(); } ilk = false; }
 }

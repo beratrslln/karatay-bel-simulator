@@ -1,7 +1,7 @@
 // Bütün malzemelerin paylaştığı ışık, sis ve gece ayarı.
 // three.js'in hazır gölgelendirici parçaları burada bir kez değiştirilir; malzemelere tek tek dokunmak gerekmez.
 // Bu dosya, ilk malzeme oluşturulmadan önce içe aktarılmalıdır.
-import * as THREE from 'three';
+import * as THREE from 'three'; import { YAPI_ISIK, YAPI_KOSE_BAS, YAPI_KOSE, YAPI_PIKSEL } from './yapi-isik.js';
 
 // Float32Array bilerek seçildi: three.js bunu kopyalamaz, bütün malzemeler aynı belleği okur.
 //  0-2 güneş yönü (dünya) | 3 gece (0 gündüz, 1 gece) | 4 sis yoğunluğu | 5 sis yükseklik düşüşü | 6 zaman (sn) | 7 güneş saçılımı
@@ -54,7 +54,7 @@ for (const ad of ['basic', 'lambert', 'phong', 'standard', 'physical', 'points',
   const s = THREE.ShaderLib[ad];
   if (!s) continue;
   s.uniforms.evren = { value: evren }; s.uniforms.farD = { value: farD }; s.uniforms.tepeD = { value: tepeD }; s.uniforms.karD = { value: karD }; s.uniforms.karL = { value: karL }; s.uniforms.havaG = { value: havaG };
-  s.uniforms.sisRenk = { value: sisRenk };
+  s.uniforms.sisRenk = { value: sisRenk }; if (ad === 'standard' || ad === 'physical') Object.assign(s.uniforms, YAPI_ISIK);
 }
 
 const C = THREE.ShaderChunk;
@@ -74,10 +74,16 @@ export const SIS_GLSL = /* glsl */`
   }`;
 
 C.fog_pars_vertex = /* glsl */`
+#ifdef AYDINLATMA
+  ${YAPI_KOSE_BAS}
+#endif
 #ifdef USE_FOG
   varying vec3 vSisIsin;
 #endif`;
 C.fog_vertex = /* glsl */`
+#ifdef AYDINLATMA
+  ${YAPI_KOSE('transformed')}
+#endif
 #ifdef USE_FOG
   vSisIsin = (vec4(mvPosition.xyz, 0.0) * viewMatrix).xyz;
 #endif`;
@@ -123,12 +129,16 @@ const KAR_ORT = /* glsl */`
 `;
 for ( const ad of [ 'lights_physical_fragment', 'lights_lambert_fragment' ] ) C[ ad ] = KAR_ORT + C[ ad ];
 
-// Gece projektörü: AYDINLATMA tanımlı malzemeler (simge yapılar) geceleyin sıcak ışıkla yıkanır; CAM_ISIK pencereyi yakar.
+// Gece projektörü: AYDINLATMA tanımlı malzemeler (simge yapılar) çevresindeki projektör ve lambalardan sıcak ışık alır (yapi-isik.js); CAM_ISIK pencereyi yakar.
+C.emissivemap_pars_fragment += `
+#ifdef AYDINLATMA
+  ${YAPI_PIKSEL}
+#endif`;
 C.emissivemap_fragment += /* glsl */`
 #ifdef AYDINLATMA_U
-  { vec2 ayd = totalEmissiveRadiance.rg; totalEmissiveRadiance = ( diffuseColor.rgb * vec3(1.0, 0.74, 0.44) * ayd.x * mix( 1.0, 0.12, smoothstep( 0.4, 0.85, dot( normal, viewMatrix[ 1 ].xyz ) ) ) + vec3(1.0, 0.72, 0.38) * ayd.y ) * evren[3]; }
+  { vec2 ayd = totalEmissiveRadiance.rg; totalEmissiveRadiance = vec3( 0.0 ); if ( evren[3] > 0.004 ) totalEmissiveRadiance = ( diffuseColor.rgb * vec3(1.0, 0.74, 0.44) * ayd.x * yapiIsigi( ( vec4( normal, 0.0 ) * viewMatrix ).xyz ) + vec3(1.0, 0.72, 0.38) * ayd.y ) * evren[3]; }
 #elif defined( AYDINLATMA )
-  totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.74, 0.44) * evren[3] * float(AYDINLATMA) * mix( 1.0, 0.12, smoothstep( 0.4, 0.85, dot( normal, viewMatrix[ 1 ].xyz ) ) );   // projektör aşağıdan vurur: çatı karanlıkta kalır
+  if ( evren[3] > 0.004 ) totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.74, 0.44) * evren[3] * float(AYDINLATMA) * yapiIsigi( ( vec4( normal, 0.0 ) * viewMatrix ).xyz );
 #endif
 #ifdef CAM_ISIK
   totalEmissiveRadiance += vec3(1.0, 0.72, 0.38) * evren[3] * float(CAM_ISIK);

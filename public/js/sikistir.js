@@ -88,7 +88,10 @@ export class Sikistirici {
   }
   _degistir(gor, degis) {
     for (const m of gor) for (const k in m) { const n = degis.get(m[k]); if (n && n !== m[k]) m[k] = n; }
-    for (const [t, n] of degis) if (n !== t) { t.dispose(); t.userData.hedef?.dispose(); const r = t.image; if (r instanceof HTMLCanvasElement) r.width = r.height = 1; else if (typeof ImageBitmap !== 'undefined' && r instanceof ImageBitmap && !t.userData.sakla) r.close(); }
+    this._birak([...degis].filter(([t, n]) => n !== t).map(([t]) => t));
   }
-  bitir() { kabartmaCiz(this.cizer); this.h?.dispose(); this.h = null; this.m?.dispose(); this.o?.geometry.dispose(); }
+  /** Yerine sıkışmışı geçen dokuları karttan, resimlerini bellekten siler */
+  _birak(l) { for (const t of l) { t.dispose(); t.userData.hedef?.dispose(); const r = t.image; if (r instanceof HTMLCanvasElement) r.width = r.height = 1; else if (typeof ImageBitmap !== 'undefined' && r instanceof ImageBitmap && !t.userData.sakla) r.close(); } }
+  /** kalsin: gölgelendirici durur. Yüklemeden sonra atılınca hikâyenin ilk modeli onu baştan derletiyor, oyun 3-4 saniye donuyordu */
+  bitir({ kalsin = false } = {}) { kabartmaCiz(this.cizer); this.h?.dispose(); this.h = null; if (kalsin) return; this.m?.dispose(); this.o?.geometry.dispose(); }
 }

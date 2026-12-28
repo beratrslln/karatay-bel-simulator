@@ -4,7 +4,9 @@ import { KANCA } from './hikaye/kopru.js';
 import { Ilerleme } from './hikaye/is.js'; import { RESIM, isit, kareYap } from './resimler.js'; import { bantAc, otur } from './akis.js';
 const $ = s => document.querySelector(s), yap = (ad, sinif, m) => { const e = document.createElement(ad); if (sinif) e.className = sinif; if (m) e.textContent = m; return e; }, dugme = (m, is, sinif = '') => { const b = yap('button', sinif, m); b.type = 'button'; b.onclick = is; return b; };
 const sakin = matchMedia('(prefers-reduced-motion: reduce)').matches, bek = ms => new Promise(r => setTimeout(r, ms));
-const UCUS = { tur: 'alaeddin', gez: 'hadra', serbest: 'safak', gosteri: 'kol', yaris: 'stad', inis: 'inis' }, IS = ['', 'kamyon', 'yol', 'cay', 'carsi', 'kar', 'agac', 'tanker', 'meydan', 'belediye', 'isikli'], ONLINE = 'iki', YEDEK = 'su';
+/** Bölümün resmi: menüde ve bölüm açılırken perdede */
+export const BOLUM_RESMI = ['', 'kamyon', 'yol', 'cay', 'carsi', 'kar', 'agac', 'tanker', 'meydan', 'belediye', 'isikli'];
+const UCUS = { tur: 'alaeddin', gez: 'hadra', serbest: 'safak', gosteri: 'kol', yaris: 'stad', inis: 'inis' }, IS = BOLUM_RESMI, ONLINE = 'iki', YEDEK = 'su';
 const SAHNE = { acilis: [1, 'Açılışı izle'], ben: [1, 'Tanışmayı izle'], g1son: [1, 'Sonunu izle'], g2ac: [2, 'Açılışı izle'], g2iz: [2, 'Haritayı izle'], g2son: [2, 'Sonunu izle'], g3ac: [3, 'Açılışı izle'], g3cay: [3, 'Çay molasını izle'], 'hurda-ac': [4, 'Hurdalığı izle'], 'hurda-kurgu': [4, 'Sekiz gözü izle'], g4acilis: [4, 'Başını izle'], g4son: [4, 'Sonunu izle'], 'kar-gecesi': [5, 'Başını izle'], 'kar-sonu': [5, 'Doğumu izle'], 'kar-donus': [5, 'Dönüşü izle'], 'kar-agac': [5, 'Sonunu izle'], g6acilis: [6, 'Başını izle'], g6isaret: [6, 'İşareti izle'], g6son: [6, 'Sonunu izle'], g6gec: [6, 'Öbür sonu izle'], surgun: [7, 'Başını izle'], birlik: [7, 'Sonunu izle'], g8ac: [8, 'Başını izle'], sema: [8, 'Sonunu izle'], g9yol: [9, 'Yolu izle'], cekmece: [9, 'Çekmeceyi izle'], perde: [9, 'Perdeyi izle'], 'son-masa': [9, 'Masa sonunu izle'], 'son-saha': [9, 'Saha sonunu izle'] };
 /** Görev süresi: 434 → '7 dk 14 sn' */
 export const sureYaz = s => { s = Math.round(s); const d = Math.floor(s / 60); return d ? `${d} dk${s % 60 ? ` ${s % 60} sn` : ''}` : `${s} sn`; };
@@ -50,7 +52,7 @@ export function menuKur(o) {
   // ---- Hikâye ----
   const isler = $('#isler'), isAyr = $('#hikayeEkran .ayrinti'), HAL = { yakinda: 'Yakında', kilitli: 'Kilitli', surer: 'Kaldığın görev' };
   function isleriYaz() {
-    kayitTaze(); const n = sonrakiIs(), g = liste.find(q => q.no === n), h = g ? gorevHali(ilerleme, g) : 'acik', ana = $('#hikayeSur'); ana.textContent = h === 'surer' ? 'Sürdür' : h === 'acik' ? 'Başla' : 'Görevler'; ana.dataset.hal = h; $('#hikayeNot').textContent = g ? h === 'bitti' ? 'Sıradaki görev yakında' : `${g.no}. görev: ${g.ad}` : ''; $('#hikayeListe').hidden = h === 'bitti';
+    kayitTaze(); const n = sonrakiIs(), g = liste.find(q => q.no === n), h = g ? gorevHali(ilerleme, g) : 'acik', ana = $('#hikayeSur'); ana.textContent = h === 'surer' ? 'Sürdür' : h === 'acik' ? 'Başla' : 'Görevler'; ana.dataset.hal = h; $('#hikayeNot').textContent = g ? h === 'bitti' ? 'Sıradaki görev yakında' : `Hikâyenin ${g.no}. görevi: ${g.ad}` : ''; $('#hikayeListe').hidden = h === 'bitti';
     isler.replaceChildren(...liste.map(q => { const hal = gorevHali(ilerleme, q), b = dugme('', () => isBasla(q.no), 'satirD'), l = yap('li'); b.dataset.no = q.no; b.dataset.hal = hal; b.setAttribute('aria-disabled', hal === 'yakinda' || hal === 'kilitli'); b.append(yap('i', 'no', String(q.no)), yap('b', '', q.ad), yap('span', '', hal === 'bitti' ? ilerleme.k.sure[q.no] ? sureYaz(ilerleme.k.sure[q.no]) : 'Bitti' : HAL[hal] || '')); l.append(b); return l; }));
     satirKur([...isler.querySelectorAll('button')], b => isGoster(+b.dataset.no)); if (!isSec) isSec = n; isGoster(isSec, true); paneller.forEach(panelResmi);
   }

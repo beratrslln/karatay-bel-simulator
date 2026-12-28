@@ -3,6 +3,7 @@
 //       Esri uydu görüntüsü (çatı açıklığı, 62 çatı dilimi, çatıdaki yeşil üçgenler, meydan halkası), OSM w527090983 (saha).
 // Cephe: üçgen panolar güney hava fotoğrafı, batı drone fotoğrafı, kuzey fotoğrafı ve uydudan tek tek okundu
 //        (180 köşe, 294 üçgen; 63'ü yeşil, 20'si gri). Doğu cephesinin en alt sırası fotoğrafta görünmüyor, tahminidir.
+// Akşam: cephe panolarının kenarlarında yeşil ve beyaz LED çizgiler (gece fotoğrafı). Hangi çizginin hangi renk olduğu tahminidir: yeşil panonun çevresi yeşil, gerisi beyaz.
 // Tribün: stadyum.konya.bel.tr ve passo.com.tr iç fotoğrafları (24 dilim, KONYA yazısı, kartal, iki kupa, kırmızı localar).
 import { Yapici, ozelMalzeme, rastgele, THREE } from '../ortak.js';
 
@@ -103,6 +104,15 @@ function koltukRengi(kat, d, q, s, r) {
   return YESIL[(r() * 3) | 0];
 }
 
+/** LED ışığı: ortası parlak, çevresi sönerek dağılan şerit. Yalnız gece görünür, arkasındaki yüzeye eklenir. Doku: u şeridin eni (0,5 ışığın kendisi), v uçlara doğru söner */
+function ledMalzeme() {
+  const m = ozelMalzeme('stadLed', 128, 32, (g, w, h) => { for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) { const u = Math.abs((i + 0.5) / w * 2 - 1), v = Math.abs((j + 0.5) / h * 2 - 1), k = 1 - u, d = Math.min(1, Math.exp(-((u / 0.05) ** 2)) + 0.2 * k * k * Math.exp(-u * 2.6)) * ((q) => q * q * (3 - 2 * q))(Math.min(1, (1 - v) * 1.4)); const c = Math.round(255 * Math.pow(d, 1 / 2.2)); g.fillStyle = `rgb(${c},${c},${c})`; g.fillRect(i, j, 1, 1); } }, { aydinlatma: 0 });
+  if (!m.userData.led) { m.userData.led = 2.4; m.transparent = true; m.depthWrite = false; m.blending = THREE.AdditiveBlending; m.side = THREE.FrontSide; m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2; m.normalMap = null;
+    m.onBeforeCompile = q => { q.fragmentShader = q.fragmentShader.replace('#include <opaque_fragment>', 'if (evren[3] < 0.01) discard;\n  outgoingLight = diffuseColor.rgb * evren[3] * 2.4; diffuseColor.a = 1.0;\n#include <opaque_fragment>').replace('#include <fog_fragment>', 'gl_FragColor.rgb *= exp(-length(vSisIsin) * evren[4]);'); }; }
+  return m;
+}
+const LED = ['#dfe9ff', '#10d85a'];
+
 function dokular() {
   // Çatı: üstten bakış, 200 x 240 m
   const cati = ozelMalzeme('stadCati', 1024, 1024, yari((g, w, h, r) => {
@@ -178,22 +188,29 @@ function cephe(y, D) {
       const A = nk(i, j), B = nk(i + 1, j), C = nk(i, j + 1); ag.uc([A[0], B[0], C[0]], [A[1], B[1], C[1]], [A[2], B[2], C[2]]);
       if (i + j < K - 1) { const E = nk(i + 1, j + 1); ag.uc([B[0], E[0], C[0]], [B[1], E[1], C[1]], [B[2], E[2], C[2]]); }
     }
-    for (let e = 0; e < 3; e++) { const a = F[e], b = F[(e + 1) % 3]; const ad = [a, b].map(q => `${(q[0] % 360).toFixed(1)}_${q[1]}`).sort().join('|'); kenar.set(ad, [a, b, !(a[1] === b[1] && (a[1] === 35 || a[1] === 4.3))]); }
+    for (let e = 0; e < 3; e++) { const a = F[e], b = F[(e + 1) % 3]; const ad = [a, b].map(q => `${(q[0] % 360).toFixed(1)}_${q[1]}`).sort().join('|'); kenar.set(ad, [a, b, !(a[1] === b[1] && (a[1] === 35 || a[1] === 4.3)), t[3] === 1 || !!kenar.get(ad)?.[3]]); }
   }
   gr.bas(y, D.pano);
   // koyu derzler: fotoğrafta ~40 cm; dışta bant, içeride kutu profil
-  const cizgi = new Ag(), ic = new Ag();
-  for (const [a, b, tam] of kenar.values()) {
+  const cizgi = new Ag(), ic = new Ag(), led = [new Ag(), new Ag()], yer = [new Ag(), new Ag()], alt = [], on = (L, P, N, U) => { const t = V3(P[1]).sub(V3(P[0])).cross(V3(P[2]).sub(V3(P[0]))).dot(N[0]) < 0 ? [3, 2, 1, 0] : [0, 1, 2, 3]; L.dort(t.map(i => P[i]), t.map(i => N[i]), t.map(i => U[i])); };
+  for (const [a, b, tam, yesil] of kenar.values()) {
     if (!tam) continue;
     const uA = V3(kabuk(a[0] * RAD, a[1])), uB = V3(kabuk(b[0] * RAD, b[1])), kn = t => { const DUZ = duzluk(ara(a[1], b[1], t)); return V3(kabuk(ara(a[0], b[0], t) * RAD, ara(a[1], b[1], t))).multiplyScalar(1 - DUZ).addScaledVector(uA, (1 - t) * DUZ).addScaledVector(uB, t * DUZ); }, nr = t => kabukNormal(ara(a[0], b[0], t) * RAD, Math.min(34.6, ara(a[1], b[1], t)));
     for (let i = 0; i < K; i++) {
       const N0 = nr(i / K), N1 = nr((i + 1) / K), p0 = kn(i / K).addScaledVector(N0, 0.13), p1 = kn((i + 1) / K).addScaledVector(N1, 0.13), yan = p1.clone().sub(p0).cross(N0).normalize().multiplyScalar(0.21);
       cizgi.dort([dz(p0.clone().add(yan)), dz(p1.clone().add(yan)), dz(p1.clone().sub(yan)), dz(p0.clone().sub(yan))], [N0, N1, N1, N0]);
     }
+    if (Math.abs(a[1] - b[1]) > 3.5 && r() > 0.12) { // LED yatay olmayan kenarlarda: kırık çizgi
+      const L = led[yesil ? 1 : 0], G = 1.9; for (let i = 0; i < K; i++) { const N0 = nr(i / K), N1 = nr((i + 1) / K), p0 = kn(i / K).addScaledVector(N0, 0.24), p1 = kn((i + 1) / K).addScaledVector(N1, 0.24), yan = p1.clone().sub(p0).cross(N0).normalize().multiplyScalar(G), v0 = i ? 0.5 : 0.24, v1 = i < K - 1 ? 0.5 : 0.76; on(L, [dz(p0.clone().add(yan)), dz(p1.clone().add(yan)), dz(p1.clone().sub(yan)), dz(p0.clone().sub(yan))], [N0, N1, N1, N0], [[1, v0], [1, v1], [0, v1], [0, v0]]); }
+      const [f, y0] = a[1] < b[1] ? a : b; if (y0 < 9) alt.push([f, yesil]);
+    }
     for (let i = 0; i < 2; i++) ic.boru(dz(kn(i / 2).addScaledVector(nr(i / 2), -0.34)), dz(kn((i + 1) / 2).addScaledVector(nr((i + 1) / 2), -0.34)), 0.18, 4);
   }
   for (let k = 0; k < DILIM.length; k++) for (let i = 0; i < 3; i++) { const a = catiNok(k, i / 3, 0, false), b = catiNok(k, (i + 1) / 3, 0, false); a[1] += 0.08; b[1] += 0.08; cizgi.boru(a, b, 0.2, 4); } // çatı ile cephe dikişi
   y.ekle('duz', cizgi.geo(), { renk: '#24292a' });
+  // yere düşen renk: her alt çizginin önünde, dışa doğru sönen leke
+  for (const [f0, yesil] of alt) { const f = f0 * RAD, e = 0.2, Y = new THREE.Vector3(0, 1, 0), B = 4; for (let i = 0; i < B; i++) { const a = f - e + 2 * e * i / B, b = a + 2 * e / B; on(yer[yesil ? 1 : 0], [nok(a, 91, 111, 0.24), nok(b, 91, 111, 0.24), nok(b, 122, 142.7, 0.24), nok(a, 122, 142.7, 0.24)], [Y, Y, Y, Y], [[0.58, i / B], [0.58, (i + 1) / B], [1, (i + 1) / B], [1, i / B]]); } }
+  led.forEach((L, i) => { y.ekle(ledMalzeme(), L.geo(), { renk: LED[i], uv: 'aynen' }); y.ekle(ledMalzeme(), yer[i].geo(), { renk: LED[i], ton: i ? 0.3 : 0.2, uv: 'aynen' }); });
   y.ince(() => y.ekle('metal', ic.geo(), { renk: '#c9cdcd' }));
   // alt kenar, saçak altı, geri çekilmiş zemin kat
   halka(y, 'metal', [[93.3, 113.3, 3, 3.95], [93.75, 113.75, 3, 4.45]], 96, { renk: '#d5d8d6' });
@@ -369,5 +386,5 @@ export function kur() {
   cephe(y, D); cati(y, D); tribunler(y, D); saha(y, D); cevre(y);
   // çarpışma: ortası açık halka (açıklıktan sahaya inilebilir)
   for (let i = 0; i < 28; i++) { const f = (i + 0.5) / 28 * IKI, d = yar(f, 98, 119), k = yar(f, 47, 65.5), m = (d + k) / 2, en = IKI * d / 28 * 1.02; y.engel(MX + Math.cos(f) * m, MZ + Math.sin(f) * m, d - k, en, 38.5, -f); }
-  return y.bitir();
+  const kok = y.bitir(); kok.traverse(o => { if (o.material?.name === 'stadLed') { o.castShadow = false; o.renderOrder = 6; } }); return kok;
 }

@@ -39,7 +39,8 @@ export class Hikaye {
   // ---- hazırlık ----
   async hazirla(no) {
     this.is ||= Promise.all([import('./isci/isci.js'), import('./arac/isarac.js'), import('./arac/esya.js'), import('./muzik/is-ses.js').catch(() => null), import('./muzik/muzik.js').catch(() => null)]); const [I, A, S, W, Z] = await this.is; this.M = { I, A, S, W, Z }; A.ortamBagla(evren); const g = this.gorevDosya = (await import(`./gorev/g${no}.js`)).default; (this.sozler ||= {})[no] ||= await import(`./soz/g${no}.js`).then(m => m.default, () => ({})); this.soyle?.hazirla('g' + no, 'sahne'); await Promise.all([I.isciHazirla({}), S.esyaHazirla(), ...(g.araclar || []).map(t => A.isAraciHazirla(t))]);
-    if (!this.isci) { this.isci = new I.Isci({ ayrinti: 0, yeniAg: q => { this.isle?.(q); hareketli(q); } }); this.isle?.(this.isci.grup); hareketli(this.isci.grup); this.grup.add(this.isci.grup); this.oyuncu = new Oyuncu({ yaya: this.yaya, isci: this.isci, zemin: this.zemin }); }
+    if (!this.isci) { this.isci = new I.Isci({ ayrinti: 0, yeniAg: q => { this.isle?.(q, true); hareketli(q); } }); this.isle?.(this.isci.grup, true); hareketli(this.isci.grup); this.grup.add(this.isci.grup); this.oyuncu = new Oyuncu({ yaya: this.yaya, isci: this.isci, zemin: this.zemin }); }
+    for (const t of g.araclar || []) if (!this.araclar[t]) { this.arac(t).grup.visible = false; await new Promise(r => setTimeout(r, 0)); }   // bölümün araçları baştan kurulur: adımın ortasında kurulunca oyun takılıyordu
     if (W && this.ses.k && !this.ss) { this.ss = new W.IsSes({ k: this.ses.k, cikis: this.ses.ana }); } if (this.ss && g.sesler) this.ss.hazirla?.(g.sesler, { hal: 3 }); if (Z && this.ses.k && !this.muzik) this.muzik = this.ses.muzikAl?.(Z.Muzik) || new Z.Muzik({ k: this.ses.k, cikis: this.ses.muzKz }); this.dosyalar ||= new Map(); this.dosyalar.set(no, g); await g.hazirla?.(this); /* görevin kendi ön hazırlığı: gölgelendiriciler önden derlenir */ return g;
   }
   arac(tur) { let a = this.araclar[tur]; if (!a) { a = this.araclar[tur] = new this.M.A.IsAraci(tur); this.isle?.(a.grup); hareketli(a.grup); this.grup.add(a.grup); } a.grup.visible = true; return a; }
@@ -66,8 +67,8 @@ export class Hikaye {
   motorlar(dt) { const l = this.trafik.sesli = []; for (const a of Object.values(this.araclar)) { if (!a.grup.visible || a.sus) { a.mot = null; continue; } const p = a.grup.position, m = a.mot ||= { x: p.x, y: p.y, z: p.z, v: 0, b: 4, o: 1 }, v = Math.min(20, Math.hypot(p.x - m.x, p.z - m.z) / Math.max(dt, 1e-3)); m.v += (v - m.v) * Math.min(1, dt * 6); m.x = p.x; m.y = p.y; m.z = p.z; l.push(m); } }
   boyaGor() { const i = this.isci, k = this.kam; i.boyaGore(1.78 / Math.max(0.3, V.set(i.x, i.y + 0.9, i.z).distanceTo(k.position)) / (2 * Math.tan(k.fov * Math.PI / 360)) * this.boy()); }
   kamera(dt, kam) { return this.oyuncu.kamera(dt, kam); }
-  /** Haritada ve ekranda gösterilecek yer */
-  get hedefYer() { const y = this.g?.yer; return y && Math.hypot(y[0] - this.oyuncu.x, y[1] - this.oyuncu.z) > 3.2 ? this.hv ? this.hv.set(y[0], this.zemin(y[0], y[1]) + 1.4, y[1]) : (this.hv = new THREE.Vector3(y[0], 0, y[1])) : null; }
+  /** Haritada ve ekranda gösterilecek yer. Adımın yer'i: [x, z, kaç metreden yakında gizlensin (3,2), yerden yüksekliği (1,4)] */
+  get hedefYer() { const y = this.g?.yer; return y && Math.hypot(y[0] - this.oyuncu.x, y[1] - this.oyuncu.z) > (y[2] ?? 3.2) ? (this.hv ||= new THREE.Vector3()).set(y[0], this.zemin(y[0], y[1]) + (y[3] ?? 1.4), y[1]) : null; }
 
   // ---- yapılacak işler ----
   yap(l) { this.isler = l; }

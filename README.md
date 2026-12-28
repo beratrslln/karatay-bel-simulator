@@ -1,6 +1,6 @@
 # Konya Simülasyonu
 
-Tarayıcıda oynanan 3B Konya oyunu. Üç kipi vardır: **Hikâye** (belediyede sahada çalışan bir işçinin projesi), **Online** (arkadaşlarla aynı şehirde) ve **Uçak** (Konya'nın üzerinde jet uçuşu). Şehir gerçek ölçüsündedir (1 birim = 1 metre): arazi, yollar, binalar ve pistler gerçek harita verisinden kurulur; Mevlana Müzesi, Alaeddin Tepesi, Karatay Belediyesi gibi yapılar fotoğraflara bakılarak tek tek modellendi.
+Tarayıcıda oynanan 3B Konya oyunu. Üç kipi vardır: **Canlı Karatay** (hikâye: belediyede sahada çalışan bir işçinin projesi), **Online** (arkadaşlarla aynı şehirde) ve **Uçak** (Konya'nın üzerinde jet uçuşu). Şehir gerçek ölçüsündedir (1 birim = 1 metre): arazi, yollar, binalar ve pistler gerçek harita verisinden kurulur; Mevlana Müzesi, Alaeddin Tepesi, Karatay Belediyesi gibi yapılar fotoğraflara bakılarak tek tek modellendi.
 
 ## Çalıştırma
 
@@ -53,7 +53,7 @@ Tuşlar menüdeki "Tuşlar" penceresindedir. Klavye, fare, dokunma ve oyun kolu 
 
 - **Kolay** kumandada (varsayılan) sağa / sola basınca uçak döner, bırakınca düzelir; sürat yalnız gaza bağlıdır (115–470 km/sa, art yakıcıyla 720). **Gerçekçi** kumanda jetin kendi uçuşudur. Gösteri uçuşunda takla ve tono için iki kipte de serbest kumanda kalır.
 - **H** havada asılı bırakır: yerinde döner, yükselir, alçalır, yana kayar. Yerdeyken dikine kaldırır.
-- **Enter** yere inince uçaktan indirir, uçağın yanındayken geri bindirir. Yürürken W A S D yürütür, fare baktırır, Shift koşturur, Boşluk zıplatır (birinci kişi görünümü). Telefonda soldaki çubuk yürütür, ekranı sürüklemek baktırır.
+- **Enter** yere inince uçaktan indirir, uçağın yanındayken geri bindirir. Yürürken W A S D yürütür, fare baktırır, Shift koşturur, Boşluk zıplatır (birinci kişi görünümü). Telefonda soldaki çubuk yürütür, ekranı sürüklemek baktırır; **Koş** basılı tutulduğu sürece koşturur, çubuk tutulurken sağdaki tuşlar da çalışır. Tuşa basan parmağı kaydırmak da baktırır.
 - **Araba:** yürürken kenarda park etmiş ya da trafikte duran bir arabanın yanında **Enter** ile binilir. W gaz, S fren ve geri, A D ya da oklar direksiyon, Boşluk el freni, C kamera (arkadan, kaputtan, sürücü gözü), K korna, T radyo kanalı; durunca Enter ile inilir. Telefonda solda yatık direksiyon, sağda Fren ve Gaz pedalı, Korna ve El freni vardır; parmak kaldırılmadan gazdan frene kayılır. Oyun kolunda sağ tetik gaz, sol tetik fren, B el freni. Önemli yerlerin yanında park etmiş spor arabalar da vardır.
 - **Tramvay:** durakta kapısı açık tramvayın yanında **Enter** (telefonda "Tramvaya bin") ile binilir, kapı açıkken aynı tuşla inilir. İçeride W A S D ile yürünür, körükten öteki bölüme geçilir, koltuk yanında Boşluk oturtur ve kaldırır. Üstte sıradaki durak yazar. Tramvaylar tarifeyle yürür, odadaki herkes aynı tramvayı aynı yerde görür.
 - **M** ayrı harita ekranını açar: caddeler, sokak adları, tramvay, önemli yerler, otobüsler ve uçağın yeri. Otobüse dokununca hattın adı ve güzergâhı çıkar, yeniden dokununca kalkar. **Haritada bir yere tıklayınca** iğne dikilir: "Burada yürü" oyuncuyu tam o noktaya koyar (bina içiyse yanındaki boş yere, uçak da en yakın boşluğa), "Buradan uç" uçağı o noktanın üstünde havada asılı başlatır. Çift tıklamak beklemeden orada başlatır: uçarken uçakla, yürürken ve menüden yaya olarak. Yarışta ve öteki görevlerde yer değiştirilmez.
@@ -69,7 +69,7 @@ Oyun duraklayınca görüntü ekranda kalır ama yeniden çizilmez; menünün ar
 | `public/index.html`, `oyun.css`, `arayuz.css`, `js/oyun.js` | Sayfa, görünüm, oyun döngüsü, kameralar |
 | `js/acilis.js`, `menu.js`, `resimler.js`, `akis.js`, `gun.js` | Açılıştaki resim geçişleri; üç kipli menü, görev ve uçuş listeleri; menü resimleri (`public/medya/`, hepsi oyundan çekildi); yazıların oturuşu; saat seçimi |
 | `js/mini-harita.js`, `yer-adi.js` | Oyun içi küçük harita; bulunulan sokağın adı |
-| `js/ucus.js`, `otopilot.js`, `kumanda.js` | Uçuş fiziği (gerçekçi ve kolay), asılı kalma, otomatik pilot, tuş / dokunma / oyun kolu |
+| `js/ucus.js`, `otopilot.js`, `kumanda.js`, `parmak.js` | Uçuş fiziği (gerçekçi ve kolay), asılı kalma, otomatik pilot, tuş / dokunma (aynı anda birden çok parmak) / oyun kolu |
 | `js/yaya.js` | Yürüyüş: adım, zıplama, bina ve yapılara çarpma, haritada seçilen noktaya en yakın boş yer |
 | `js/harita.js` | Ayrı harita ekranı. Sokak adları `veri/adlar.json` içindedir, `araclar/ad-hazirla.mjs` üretir |
 | `js/gorev.js`, `bilgi.js` | Görevler ve bilgi kartları |
@@ -99,6 +99,7 @@ Oyun duraklayınca görüntü ekranda kalır ama yeniden çizilmez; menünün ar
 | `js/oyun-muzik.js` | Hikâye dışındaki müzik (menü, uçuş, yürüyüş, tramvay) ve araç radyosu; kanallar `hikaye/muzik/parca-serbest.js` içindeki `KANAL` |
 | `js/sehir-ses.js`, `ses-kayit.js`, `public/ses/` | Şehrin, binilen arabanın ve tramvayın sesi: gerçek kayıtlar, three.js ses sınıflarıyla yerinden çalınır. Hangi dosyanın hangi bölümü çalınacak `ses-kayit.js` içindedir. Motorun iki kaydı (rölanti ve yüksek devir) hep aynı devri söyleyecek hızda çalınır |
 | `js/simgeler.js`, `yapi-liste.js`, `yapilar/*.js` | Simge yapılar; her yapı kendi dosyasında |
+| `js/yapi-isik.js` | Simge yapıların gece ışığı: duvar dibindeki projektörler ve lambalar açılışta küçük bir üç boyutlu ışık haritasına yazılır, yüzey geceleyin onu okur |
 | `js/ortak.js`, `inceleme.html` | Modelleme takımı ve tek yapıyı inceleme sayfası (`inceleme.html?yapi=mevlana`); eğimli yerdeki yapı gerçek arazisiyle gösterilir |
 | `js/yerleske.js`, `yerleske-plan.js` | NEÜ Köyceğiz ve Akyokuş'un ortak parçaları (cephe, blok, saha, otopark) ile teras, meydan ve yol kotları |
 | `public/veri/` | Hazır harita verisi |
@@ -112,6 +113,7 @@ Oyun duraklayınca görüntü ekranda kalır ama yeniden çizilmez; menünün ar
 | `hikaye.js`, `is.js`, `oyuncu.js`, `defter.js`, `defter-ekran.js` | Görev listesi, kayıt ve kaldığın yer; adım adım iş düzeni; omuz arkası yürüyüş; işçinin defteri |
 | `gorev/g*.js`, `sahne/*.js`, `yer.js` | Görevler, açılış filmi (`acilis.js`), hemen ardından kesmesiz gelen tanışma sahnesi (`ben.js`) ve ara sahneler, ortak yerler |
 | `yonetmen.js`, `sinema.js` | Sahne oynatıcı: çekimler, kamera, altyazı, siyah şerit, saat ve ışık izleri. Sayfa film sırasında yenilenirse film o çekimin başından sürer |
+| `gecis.js`, `hazirlik.js`, `../yavas-sikistir.js` | Sahneler arası geçiş: perde (kısa kararma) inikken sıradaki sahnenin gölgelendiricileri ve dokuları küçük dilimlerle hazırlanır, ilk kareler perdenin arkasında çizilir, sonra açılır. Bir ara sahneye kesmesiz bağlanan sahnede ekran ancak hazırlık uzarsa kararır. Oynanacak bölüm menü okunurken önden hazırlanır; oyun sürerken eklenen model, programı derlenene dek görünmez. Hazırlık bir çizim hedefi değiştirirse beklemeden önce geri verir: o sırada kareler çizilmeye devam eder |
 | `isci/`, `arac/` | İşçinin modeli ve duruşları; belediyenin iş araçları ve eşyaları |
 | `cisim.js`, `birikinti.js`, `buhar.js` | İtilen konteyner, su birikintisi, buhar |
 | `kar-dunya.js`, `agac-dunya.js`, `pazar-dunya.js`, `itiraf.js` | 5. görevin karlı yolu ve dönüşteki eğik ağaç (6. görev bu ağacı biçer); 7. görevin pazar yeri ve Cemal Usta'nın itirafı |
@@ -156,6 +158,7 @@ Otobüs hatları da ayrıdır: `node araclar/otobus-hazirla.mjs`, `ham/otobus/` 
 - Modellenen simge yapılar dışındaki camiler, haritadaki tabanlarına göre genel bir kalıpla çizilir.
 - Avlu, bahçe ve otoparkların yeri binalarla sokaklardan hesaplanır, gerçek kadastro değildir. Mezarlıkların sınırı haritadandır, iç düzeni tahmindir.
 - Demircan Caddesi No 8 (`yapilar/demircan.js`) Google Sokak Görünümü'nün 2014, 2023 ve 2026 çekimlerinden ölçüldü. Kuzey cephesinin doğu yarısı ve çatının içi tahmindir; caddedeki öteki evlerin yan ve arka cepheleri de tahmindir.
+- Karatay Belediyesi'nin çevresi (`yapilar/karatay-cevre.js`: meydan, park, Garaj Caddesi, Tolluoğlu Camii, çarşılar, dönel kavşak) haritadan, 2024 ve 2026 uydu görüntülerinden ve Google Sokak Görünümü'nün Ekim 2025 ile Mart 2026 çekimlerinden çıkarıldı. Ağaçların tek tek boyu, bankların yeri, çarşıların arka cepheleri ve park etmiş araçlar tahmindir; dükkân levhalarında yalnız iş kolu yazar.
 - Köyceğiz Yerleşkesi'nin çoğu binası haritada yoktur; tabanları uydu görüntüsünden, cepheleri fotoğraflardan çıkarıldı. Üç eş yay binadan doğudaki Uygulamalı Bilimler sayıldı (haritalar bu konuda ayrışıyor). Kat yükseklikleri, Sağlık Bilimleri'nin cephesi ve laboratuvarlar tahmindir.
 - Akyokuş Kasrı'nın tabanı haritadandır; kotlar, kuzey cephe ve yaya köprüsünün yüksekliği tahmindir.
 - Arazi yüksekliği uydu verisidir; havaalanı ve simge yapıların altı düzlenmiştir.
@@ -172,6 +175,7 @@ Otobüs hatları da ayrıdır: `node araclar/otobus-hazirla.mjs`, `ham/otobus/` 
 - Terrain Tiles, Mapzen ve diğer sağlayıcılar, AWS açık veri (https://registry.opendata.aws/terrain-tiles/); SRTM ve GMTED2010 (USGS), EU-DEM (Avrupa Birliği destekli Copernicus verisi)
 - three.js (MIT), earcut (ISC)
 - Ekran: Motion 15.0.3 (MIT, https://motion.dev), Open Props 1.7.23 (MIT, https://open-props.style). Yazı tipi: Sofia Sans Semi Condensed (SIL OFL 1.1, https://github.com/lettersoup/Sofia-Sans); defter yapraklarında Playpen Sans (SIL OFL 1.1, https://github.com/TypeTogether/Playpen-Sans). Lisans metinleri `public/vendor/` içindeki kendi klasörlerindedir
+- İşçinin yürüyüşü ve koşusu: "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217." (araştırma ve ticari kullanım serbest; 35_01 ve 35_17 kayıtları)
 - Araba fiziği: Rapier (Apache-2.0). Vites ve direksiyon mantığı: Sketchbook © 2020 swift502 (MIT)
 - Prius modeli ve ölçüleri: Ian Chen, Open Robotics (CC0). Spor araba: Car Concept, Darmstadt Graphics Group (CC BY 4.0), `public/model/spor/LICENSE.md`
 - Şehir sesleri: "Additional sounds: Joseph SARDIN - BigSoundBank.com" (CC0)
