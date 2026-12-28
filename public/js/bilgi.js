@@ -19,6 +19,7 @@ export const BILGI = {
   spor: { ad: 'Spor ve Kongre Merkezi', metin: 'Büyükşehir Belediyesi’nin salonu 17 Aralık 2013’te açıldı. Yaklaşık 10 bin seyirci alır. Mimarı Bahadır Kul’dur.' },
   stadyum: { ad: 'Konya Büyükşehir Stadyumu', metin: '2014’te açıldı, yaklaşık 42 bin kişiliktir. Cephesi Konyaspor’un yeşil ve beyazını taşır. Mimarı Bahadır Kul’dur.' },
   m1avm: { ad: 'M1 Konya AVM', metin: 'Stadyum ile otogarın yanındaki alışveriş merkezi. Kapanan Real hipermarketin yerinde 2021’de 5M Migros açıldı.' },
+  selcuker: { ad: 'Selçuker Çarşısı', metin: 'M1 ile stadyumun arasında iki katlı açık çarşı. Kıvrılan beyaz saçağı yuvarlak bir uçta biter, arkasında yelkeni andıran cam kule yükselir. Önündeki süs havuzu 2020’deki hâliyle çizildi.' },
   otogar: { ad: 'Konya Otogarı', metin: '5 Mayıs 2000’de hizmete girdi, Büyükşehir Belediyesi işletir. 38 kalkış peronu vardır.' },
   terminal: { ad: 'Konya Havalimanı', metin: '2000’de sivil uçuşlara açıldı. Pistlerini 3. Ana Jet Üssü ile paylaşır; Türk Yıldızları’nın üssü de buradadır.' },
   bilim: { ad: 'Konya Bilim Merkezi', metin: 'Nisan 2014’te açıldı. TÜBİTAK desteğiyle yapılan ilk bilim merkezidir. Kapalı alanı 25 bin metrekaredir.' },

@@ -19,6 +19,7 @@ export const YAPILAR = [
   { ad: 'spor', isim: 'Spor ve Kongre Merkezi', enlem: 37.87094, boylam: 32.53223, r: 110 },
   { ad: 'stadyum', isim: 'Konya Büyükşehir Stadyumu', enlem: 37.94613, boylam: 32.48807, r: 220 },
   { ad: 'm1avm', isim: 'M1 Konya AVM', enlem: 37.95106, boylam: 32.49621, r: 230 },
+  { ad: 'selcuker', isim: 'Selçuker Çarşısı', enlem: 37.94874, boylam: 32.49158, r: 100, egimli: true, gez: { aci: 62, egim: 13, uzaklik: 135, hedefY: 9 } },
   { ad: 'otogar', isim: 'Konya Otogarı', enlem: 37.95049, boylam: 32.50946, r: 100 },
   { ad: 'terminal', isim: 'Konya Havalimanı', enlem: 37.98460, boylam: 32.57620, r: 130 },
   { ad: 'bilim', isim: 'Konya Bilim Merkezi', enlem: 37.98735, boylam: 32.59403, r: 130 },

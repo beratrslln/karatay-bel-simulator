@@ -13,12 +13,12 @@ export class YolYuzey {
     /** kot() son bulduğu yüzey: tur 0 arazi, 1 yol, 2 dolgu şevi, 3 alt geçit; h yolun araziden yüksekliği, w yarı en, u çizgiye uzaklık, nx nz çizgiden dışa yön */
     this.s = { tur: 0, no: -1, h: 0, w: 0, u: 0, nx: 0, nz: 0, yol: -1 };
   }
-  /** Y: paketAc edilmiş yol.bin ya da yol_uzak.bin. yolYok: çizilmeyen köprüler [x, z, yarıçap]. nefes: uzun işi bölen bekleme (tarayıcı takılmasın) */
+  /** Y: paketAc edilmiş yol.bin ya da yol_uzak.bin. yolYok: çizilmeyen köprüler [x, z, yarıçap] ve iki ucu verilen yollar [x, z, pay, x2, z2]. nefes: uzun işi bölen bekleme (tarayıcı takılmasın) */
   async ekle(Y, { uzak = false, yolYok = [], nefes = null } = {}) {
     let t0 = performance.now(); for (let i = 0; i < Y.sinif.length; i++) {
       if (nefes && i % 32 === 31 && performance.now() - t0 > 7) { await nefes(); t0 = performance.now(); } const s = Y.sinif[i], w = Y.gen[i] / 8, kopru = Y.bayrak[i] & 2, b0 = Y.bas[i], b1 = Y.bas[i + 1]; let x = Y.ilk[i * 2], z = Y.ilk[i * 2 + 1]; const X = [], H = []; let en = 0;
       for (let k = b0; k < b1; k++) { x += Y.fark[k * 2]; z += Y.fark[k * 2 + 1]; if (X.length && Math.hypot(x / 10 - X.at(-2), z / 10 - X.at(-1)) < 0.05) continue; X.push(x / 10, z / 10); H.push(Y.yk[k] / 10); en = Math.max(en, Y.yk[k] / 10); } const m = H.length; if (m < 2) continue;
-      if (kopru && !uzak && yolYok.some(c => H.every((_, k) => Math.hypot(X[k * 2] - c[0], X[k * 2 + 1] - c[1]) < c[2]))) continue;
+      if (!uzak && yolYok.some(c => c.length > 3 ? Math.hypot(X[0] - c[0], X[1] - c[1]) < c[2] && Math.hypot(X.at(-2) - c[3], X.at(-1) - c[4]) < c[2] : kopru && H.every((_, k) => Math.hypot(X[k * 2] - c[0], X[k * 2 + 1] - c[1]) < c[2]))) continue;
       const kal = uzak ? 0.42 - Math.min(s, 6) * 0.018 : s === 11 ? 0.15 : 0.32 - s * 0.018, no = this.n++;
       for (let k = 1; k < m; k++) this._parca(X[k * 2 - 2], X[k * 2 - 1], X[k * 2], X[k * 2 + 1], H[k - 1], H[k], w, kal, (kopru ? KOPRU : 0) | (uzak ? UZAK : 0) | (uzak && s === 0 && !kopru ? KORK : 0) | (k === 1 ? ILK : 0) | (k === m - 1 ? SON : 0) | (!uzak && s <= 3 && Y.bayrak[i] & 1 ? TEK : 0) | (!uzak && s <= 4 ? YANI : 0), no, s);
       if (uzak ? kopru : en > 0.25) this._seritEkle(X, H, w, kal, (kopru ? KOPRU : 0) | (uzak ? UZAK : 0));
