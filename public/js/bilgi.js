@@ -20,6 +20,8 @@ export const BILGI = {
   stadyum: { ad: 'Konya Büyükşehir Stadyumu', metin: '2014’te açıldı, yaklaşık 42 bin kişiliktir. Cephesi Konyaspor’un yeşil ve beyazını taşır. Mimarı Bahadır Kul’dur.' },
   m1avm: { ad: 'M1 Konya AVM', metin: 'Stadyum ile otogarın yanındaki alışveriş merkezi. Kapanan Real hipermarketin yerinde 2021’de 5M Migros açıldı.' },
   selcuker: { ad: 'Selçuker Çarşısı', metin: 'M1 ile stadyumun arasında iki katlı açık çarşı. Kıvrılan beyaz saçağı yuvarlak bir uçta biter, arkasında yelkeni andıran cam kule yükselir. Önündeki süs havuzu 2020’deki hâliyle çizildi.' },
+  kelebek: { ad: 'Tropikal Kelebek Bahçesi', metin: 'Kelebekler Vadisi’nin serası Temmuz 2015’te açıldı. Kelebek biçimli çelik kafesi 1.730 parça cam kaplar; içinde tropik bitkiler, şelaleli bir kaya dağ ve yüzü aşkın türden kelebek vardır.' },
+  kelebekpark: { ad: 'Kelebekler Vadisi Parkı', metin: 'Seranın çevresindeki 385 dönümlük park. Çiçek Bahçesi’nde yaklaşık 250.000 çiçek, Macera Kompleksi’nde 15 metrelik tırmanma kulesi, halat köprüler ve boru kaydıraklar vardır.' },
   otogar: { ad: 'Konya Otogarı', metin: '5 Mayıs 2000’de hizmete girdi, Büyükşehir Belediyesi işletir. 38 kalkış peronu vardır.' },
   terminal: { ad: 'Konya Havalimanı', metin: '2000’de sivil uçuşlara açıldı. Pistlerini 3. Ana Jet Üssü ile paylaşır; Türk Yıldızları’nın üssü de buradadır.' },
   bilim: { ad: 'Konya Bilim Merkezi', metin: 'Nisan 2014’te açıldı. TÜBİTAK desteğiyle yapılan ilk bilim merkezidir. Kapalı alanı 25 bin metrekaredir.' },
