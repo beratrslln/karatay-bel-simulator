@@ -22,7 +22,7 @@ Testler: `npm test`. Ağ denemeleri (`test/oda-dayanik.test.js`) zaman ölçer; 
 
 ## Yenileyince
 
-- İlk açılışta kurulan şehir (yapılar, dokular, binalar, yollar, ağaçlar) tarayıcıda saklanır (`js/hazir.js`, IndexedDB). Sonraki açılışlar bunu okur: ilk açılış yaklaşık 25–35 sn, sonrakiler 10–19 sn sürer (deneme bilgisayarında, kaliteye göre). Sürüm değişince bir kez yeniden kurulur.
+- İlk açılışta kurulan şehir (yapılar, dokular, binalar, yollar, ağaçlar) tarayıcıda saklanır (`js/hazir.js`, IndexedDB). Sonraki açılışlar bunu okur: deneme bilgisayarında "En gerçekçi" kalitede ilk açılış yaklaşık 47 sn, sonrakiler 25 sn sürer. Kayıt şehrin damgasına (`DUNYA`) bağlıdır: şehrin dosyaları değişince bir kez yeniden kurulur, hikâye, ses ya da menü değişince kalır. İlk kuruluşta bir yapının dokuları ekran kartında sıkışırken sıradaki yapı kurulur (`js/sikistir.js`).
 - Oyuncu menüye değil kaldığı yere döner: uçuş, tur, yarış, yapı gezme, yürüyüş ve oda (`js/devam.js`). Kayıt o sekmede durur, 45 dakika geçerlidir.
 - F5 oyunda sayfayı hemen yenilemez; yeni sürüm yoksa sorar, 3 sn içinde ikinci basış yeniler.
 

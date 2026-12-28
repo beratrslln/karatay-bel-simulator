@@ -39,17 +39,29 @@ export class Sikistirici {
     this.cizer = cizer; this.acik = !!cizer.extensions.get('EXT_texture_compression_bptc'); this.kazanc = 0; this.depo = new WeakMap(); if (!this.acik) return;
     const D = value => ({ value }); this.u = { kaynak: D(null), lod: D(0), boy: D(new THREE.Vector2()), kose: D(new THREE.Vector2()), tur: D(0) };
     this.m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: this.u, vertexShader: KOSE, fragmentShader: RENK, depthTest: false, depthWrite: false, toneMapped: false }); this.s = new THREE.Scene(); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); this.o = new THREE.Mesh(g, this.m); this.o.frustumCulled = false; this.s.add(this.o); this.k = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    this._hedef(4, 4); const e = cizer.getRenderTarget(); cizer.setRenderTarget(this.h); cizer.compile(this.s, this.k); cizer.setRenderTarget(e);   // ilk doku inerken derlenir
+  }
+  _hedef(rw, rh) { if (this.h && this.h.width >= rw && this.h.height >= rh) return; const w = Math.max(rw, this.h?.width || 0), h = Math.max(rh, this.h?.height || 0); this.h?.dispose(); this.h = new THREE.WebGLRenderTarget(w, h, { format: THREE.RGBAIntegerFormat, type: THREE.UnsignedIntType, internalFormat: 'RGBA32UI', depthBuffer: false, generateMipmaps: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); }
+  _uygun(t) {
+    if (!this.acik || !t?.isTexture || t.isCompressedTexture || t.isDataTexture || t.isData3DTexture || t.isDataArrayTexture || t.isCubeTexture || t.isDepthTexture || t.isVideoTexture || t.userData.canli) return false;
+    const en = t.image?.width || 0, yuk = t.image?.height || 0; return Math.max(en, yuk) >= 128 && Math.min(en, yuk) >= 4;
   }
   /** Tek dokunun sıkıştırılmış halini verir; uygun değilse kendisini. Eski dokuyu silmez. al: sıkıştırılan veriyi saklamak için alan işlev */
-  doku(t, al = null) {
-    if (!this.acik || !t?.isTexture || t.isCompressedTexture || t.isDataTexture || t.isData3DTexture || t.isDataArrayTexture || t.isCubeTexture || t.isDepthTexture || t.isVideoTexture || t.userData.canli) return t;
-    const en = t.image?.width || 0, yuk = t.image?.height || 0; if (Math.max(en, yuk) < 128 || Math.min(en, yuk) < 4) return t; if (this.depo.has(t)) return this.depo.get(t);
-    const W = Math.round(en / 4) * 4, H = Math.round(yuk / 4) * 4, bw = W / 4, bh = H / 4, N = Math.floor(Math.log2(Math.max(W, H))) + 1, c = this.cizer, u = this.u;
+  doku(t, al = null) { return !this._uygun(t) ? t : this.depo.get(t) || this._al(this._gonder(t, false), al); }
+  /** Dokuyu karta sıkıştırtır. ayri: sonuç kartta bir ara belleğe konur, okumak için kart beklenmez */
+  _gonder(t, ayri) {
+    const en = t.image.width, yuk = t.image.height, W = Math.round(en / 4) * 4, H = Math.round(yuk / 4) * 4, bw = W / 4, bh = H / 4, N = Math.floor(Math.log2(Math.max(W, H))) + 1, c = this.cizer, u = this.u;
     if (!t.isRenderTargetTexture && !(t.generateMipmaps && t.minFilter === THREE.LinearMipmapLinearFilter)) { t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; }
-    const rw = bw + Math.max(1, Math.ceil(bw / 2)), rh = bh + 14; if (!this.h || this.h.width < rw || this.h.height < rh) { this.h?.dispose(); this.h = new THREE.WebGLRenderTarget(Math.max(rw, this.h?.width || 0), Math.max(rh, this.h?.height || 0), { format: THREE.RGBAIntegerFormat, type: THREE.UnsignedIntType, internalFormat: 'RGBA32UI', depthBuffer: false, generateMipmaps: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); }
+    const rw = bw + Math.max(1, Math.ceil(bw / 2)), rh = bh + 14; this._hedef(rw, rh);
     const h = this.h, eski = c.getRenderTarget(), oto = c.autoClear, golge = c.shadowMap.autoUpdate; c.autoClear = false; c.shadowMap.autoUpdate = false; u.kaynak.value = t; u.tur.value = t.userData.kabartma ? 2 : t.colorSpace === THREE.SRGBColorSpace ? 1 : 0;
     const yer = []; let y = 0; for (let i = 0; i < N; i++) { const w = Math.max(1, W >> i), q = Math.max(1, H >> i), kw = Math.ceil(w / 4), kh = Math.ceil(q / 4), x = i ? bw : 0, yy = i ? y : 0; if (i) y += kh; yer.push([x, yy, kw, kh, w, q]); u.lod.value = i; u.boy.value.set(w, q); u.kose.value.set(x, yy); h.viewport.set(x, yy, kw, kh); c.setRenderTarget(h); c.render(this.s, this.k); }
-    const ham = new Uint32Array(rw * rh * 4), gl = c.getContext(); gl.readPixels(0, 0, rw, rh, gl.RGBA_INTEGER, gl.UNSIGNED_INT, ham); if (gl.isContextLost()) throw new Error('ekran kartı bağlantısı koptu'); c.setRenderTarget(eski); c.autoClear = oto; c.shadowMap.autoUpdate = golge; u.kaynak.value = null;
+    const gl = c.getContext(), is = { t, W, H, rw, rh, yer, ham: null, ara: null };
+    if (ayri) { is.ara = gl.createBuffer(); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, is.ara); gl.bufferData(gl.PIXEL_PACK_BUFFER, rw * rh * 16, gl.STREAM_READ); gl.readPixels(0, 0, rw, rh, gl.RGBA_INTEGER, gl.UNSIGNED_INT, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); } else gl.readPixels(0, 0, rw, rh, gl.RGBA_INTEGER, gl.UNSIGNED_INT, is.ham = new Uint32Array(rw * rh * 4));
+    c.setRenderTarget(eski); c.autoClear = oto; c.shadowMap.autoUpdate = golge; u.kaynak.value = null; return is;
+  }
+  /** Gönderilen işin sonucundan sıkıştırılmış doku */
+  _al({ t, W, H, rw, rh, yer, ham, ara }, al) {
+    const gl = this.cizer.getContext(); if (ara) { ham = new Uint32Array(rw * rh * 4); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, ara); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, ham); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); gl.deleteBuffer(ara); } if (gl.isContextLost()) throw new Error('ekran kartı bağlantısı koptu');
     const kat = yer.map(([x, yy, kw, kh, w, q]) => { const d = new Uint32Array(kw * kh * 4); for (let j = 0; j < kh; j++) d.set(ham.subarray(((yy + j) * rw + x) * 4, ((yy + j) * rw + x + kw) * 4), j * kw * 4); return { data: new Uint8Array(d.buffer), width: w, height: q }; });
     al?.({ W, H, kat: kat.map(k => k.data) }); return this._kur(t, kat, W, H);
   }
@@ -61,11 +73,20 @@ export class Sikistirici {
   }
   /** Nesnedeki bütün malzemelerin dokularını sıkıştırır, eskilerini karttan ve bellekten siler.
       sakli: önceki açılıştan kalan dokular { ad: {W, H, kat} }; yaz: yeni üretilenlerin ekleneceği nesne. Ad: malzeme, kullanıldığı yer ve sıra */
-  nesne(kok, sakli = null, yaz = null) {
-    if (!this.acik) { kabartmaCiz(this.cizer); return; } const degis = new Map(), gor = new Set(), say = new Map(), adlar = new Map(); kok.traverse(o => { for (const m of [].concat(o.material || [])) gor.add(m); });
+  nesne(kok, sakli = null, yaz = null) { this._nesne(kok, sakli, yaz, false)(); }
+  /** nesne() ile aynı iş, ama kart beklenmez: dokular karta gönderilir, dönen işlev kart bitirince yerlerine koyar. O bitmeden yeni nesne gönderilmez */
+  nesneGonder(kok, sakli = null, yaz = null) {
+    const bitir = this._nesne(kok, sakli, yaz, true), gl = this.cizer.getContext(), f = this.acik && gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush();
+    return async () => { while (f && !gl.isContextLost() && gl.getSyncParameter(f, gl.SYNC_STATUS) !== gl.SIGNALED) await new Promise(r => setTimeout(r, 2)); if (f) gl.deleteSync(f); bitir(); };
+  }
+  _nesne(kok, sakli, yaz, ayri) {
+    if (!this.acik) { kabartmaCiz(this.cizer); return () => {}; } const degis = new Map(), gor = new Set(), say = new Map(), adlar = new Map(); kok.traverse(o => { for (const m of [].concat(o.material || [])) gor.add(m); });
     for (const m of gor) for (const k in m) { const t = m[k]; if (!t?.isTexture || adlar.has(t)) continue; const a = m.name + ':' + k, n = say.get(a) || 0; say.set(a, n + 1); adlar.set(t, n ? a + '#' + n : a); }
     if (sakli) for (const [t, a] of adlar) if (sakli[a] && !this.depo.has(t) && !t.isCompressedTexture) { degis.set(t, this.hazir(t, sakli[a])); dokuGeldi(t); }
-    kabartmaCiz(this.cizer, new Set([...adlar.keys()].filter(t => !degis.has(t)))); for (const [t, a] of adlar) if (!degis.has(t)) degis.set(t, this.doku(t, yaz && (v => { yaz[a] = v; })));
+    kabartmaCiz(this.cizer, new Set([...adlar.keys()].filter(t => !degis.has(t)))); const isler = []; for (const [t, a] of adlar) if (!degis.has(t)) { if (this.depo.has(t)) degis.set(t, this.depo.get(t)); else if (this._uygun(t)) isler.push([this._gonder(t, ayri), a]); }
+    return () => { for (const [i, a] of isler) degis.set(i.t, this._al(i, yaz && (v => { yaz[a] = v; }))); this._degistir(gor, degis); };
+  }
+  _degistir(gor, degis) {
     for (const m of gor) for (const k in m) { const n = degis.get(m[k]); if (n && n !== m[k]) m[k] = n; }
     for (const [t, n] of degis) if (n !== t) { t.dispose(); t.userData.hedef?.dispose(); const r = t.image; if (r instanceof HTMLCanvasElement) r.width = r.height = 1; else if (typeof ImageBitmap !== 'undefined' && r instanceof ImageBitmap && !t.userData.sakla) r.close(); }
   }
