@@ -27,7 +27,7 @@ export const tabanlar = () => taban ||= new Tabanlar(veri('bina.bin'));
 /** Oyunun kendi trafiği, çizimsiz: yol ağı, kavşak kavisleri, ışıklar ve sürücü (trafik.js). Bot arabaları onun araçlarıdır, birbirini görür. yol.bin'in okunuşu sehir-isci.js ile aynıdır */
 let trafik = null; const yollar = () => {
   if (trafik) return trafik; const P = veri('yol.bin'), l = []; for (let i = 0; i < P.sinif.length; i++) { if (P.sinif[i] > 3) continue; let x = P.ilk[i * 2], z = P.ilk[i * 2 + 1]; const n = []; for (let k = P.bas[i]; k < P.bas[i + 1]; k++) { x += P.fark[k * 2]; z += P.fark[k * 2 + 1]; n.push(x / 10, P.yk[k] / 10, z / 10); } if (n.length > 3) l.push({ s: P.sinif[i], gen: P.gen[i] / 4, tek: !!(P.bayrak[i] & 1), n: Float32Array.from(n) }); }
-  const T = trafik = Object.create(Trafik.prototype); Object.assign(T, { Y: zemin, r: rasgele(91), zaman: 0, tram: { t: [] }, surulen: [], kaydir: new Map(), alinan: new Set(), ayrinti: new Set() }); T._yollar(l); T.carsi = [...T.kare.values()].flat(); T.dolu = 0; T.tavan = 1e9; return T;   // deneme botu çarşının dışındaki yolda da sürer
+  const T = trafik = Object.create(Trafik.prototype); Object.assign(T, { Y: zemin, r: rasgele(91), zaman: 0, tram: { t: [] }, surulen: [], isArac: [], onumde: [], kaydir: new Map(), alinan: new Set(), ayrinti: new Set() }); T._yollar(l); T.carsi = [...T.kare.values()].flat(); T.dolu = 0; T.tavan = 1e9; return T;   // deneme botu çarşının dışındaki yolda da sürer
 };
 
 /** Tek bot. ag: OdaAg (yoksa yalnız kendi hareketi). sira: birden çok bot birbirine girmesin diye yer payı */

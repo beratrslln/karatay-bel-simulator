@@ -70,7 +70,7 @@ export class Otobusler {
   }
   /** Saatteki yerinden yola iner; yeri doluysa sonra dener */
   _koy(a, m) {
-    const h = a.hat, [pi, s] = this.parca(h, m), { o, yon } = h.P[pi], ser = this.serit(o, yon); if (o.a.some(b => b.yon === yon && Math.abs(b.ser - ser) < yanyana(a, b) && Math.abs(b.s - s) < 18)) return false; if (this.T.surulen.some(b => Math.abs(b.x - a.ux) < 14 && Math.abs(b.z - a.uz) < 14)) return false;
+    const h = a.hat, [pi, s] = this.parca(h, m), { o, yon } = h.P[pi], ser = this.serit(o, yon); if (o.a.some(b => b.yon === yon && Math.abs(b.ser - ser) < yanyana(a, b) && Math.abs(b.s - s) < 18)) return false; if (this.T.onumde.some(b => Math.abs(b.x - a.ux) < 14 && Math.abs(b.z - a.uz) < 14)) return false;
     this.T._yolaKoy(a, o); a.pi = pi; a.s = s; a.yon = yon; a.ser = ser; a.sonra = null; a.sab = a.dur = a.bek = a.fren = 0; a.v = a.hiz * 0.7; m = this.metre(a); a.di = h.durak.findIndex(d => d > m - 1); if (a.di < 0) a.di = 0; if (h.durak[a.di] - m < 8 && h.durak[a.di] > m - 1) a.v = 0; return true;
   }
   /** Yoldan kalkar, saate döner. Sıkışmışsa (dur) saatindeki yerine geçer, değilse aradaki farkı yavaş yavaş kapatır */

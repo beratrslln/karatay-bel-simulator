@@ -8,3 +8,12 @@ test('ısı düşer; soğuyan asfalt sıkışmaz', () => {
   assert.ok(sicak > 110 && sicak <= SICAK, 'sıcak ' + sicak); assert.ok(soguk < 60, 'soğuk ' + soguk); assert.ok(s1 > s2 + 0.25, s1 + ' ' + s2); assert.ok(kivam(30) < 0.01 && kivam(115) > 0.8);
 });
 test('yama kayda sığar ve geri okunur', () => { const a = dolu(), y = a.yaz(), b = new AsfaltAlan().oku(y); assert.ok((typeof y === 'string' ? y : JSON.stringify(y)).length < 9000); for (const [u, v] of [[0, 0], [0.3, 0.2], [-0.3, -0.1], [0.8, 0.8]]) assert.ok(Math.abs(a.yuk(u, v) - b.yuk(u, v)) < 0.012, u + ',' + v); });
+
+test('tırmık çubuğu hep dolar: nereye atılmış olursa olsun, yön vermeden basılı tutana da; silindir ortadan gidip gelince de tamamlanır', async () => {
+  const { PAY } = await import('../public/js/hikaye/yuzey/asfalt-alan.js'); assert.ok(PAY > 0);
+  for (const yer of [[[-0.3, -0.15], [0.3, -0.15], [-0.3, 0.2], [0.3, 0.2]], [[0, 0], [0.05, 0.05], [-0.1, 0], [0.1, -0.05]], [[-0.6, 0], [-0.5, 0.2], [-0.6, -0.1], [-0.4, 0]]]) {
+    const a = new AsfaltAlan(), h = 1 / 30, t = {}; a.toz.fill(0); for (const [u, v] of yer) { a.dok(u, v, HACIM); for (let i = 0; i < 60; i++) a.yigil(h); } const m = hacim(a); let u = -0.7, v = -0.4, q = [0, 0], n = 0; for (; n < 30 * 60 && a.tarama > 6.4; n++) { if (n % 45 === 0) q = a.alcak(); const T = n * h * 4.2, x = q[0] + 0.16 * Math.sin(T) - u, z = q[1] + 0.1 * Math.cos(T * 0.6) - v, L = Math.hypot(x, z) || 1, w = Math.min(0.9, L * 5) * 0.6 * h / L; a.tirmik(t, u, v, u + x * w, v + z * w); u += x * w; v += z * w; a.toparla(u, v, h); a.yigil(h); a.sogu(h, 84); } assert.ok(n < 30 * 55, 'tırmık bitmedi: ' + a.tarama); assert.ok(Math.abs(hacim(a) + t.tasi.reduce((x, y) => x + y, 0) * a.d * a.d - m) < m * 0.01, 'malzeme eksildi');
+    a.tirmikKalk(t, u, v); let g = 0; for (; g < 8 && !(a.sikisma > 0.8 && a.gevsek < 0.16); g++) for (let x = -1; x <= 1; x += 0.03) for (const k of [-0.8, 0]) a.silindir((g & 1 ? -x : x) + k, 0, 0, h, { titre: true, hiz: 0.9 }); assert.ok(g < 8, 'silindir bitmedi: ' + a.sikisma + ' ' + a.gevsek);
+  }
+  const b = dolu(); for (let i = 0; i < 6000; i++) b.sogu(0.2, 84); assert.ok(sicaklik(b) > 83);
+});

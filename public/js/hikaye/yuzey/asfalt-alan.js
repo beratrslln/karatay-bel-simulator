@@ -50,6 +50,14 @@ export class AsfaltAlan {
     const D = min(0.2, uz / d * 0.17) * guc, H = this.H, r = en * 0.62; for (let m = 0; m < 2; m++) this._yore(u1, v1, r, (c, x, y) => { if (this.k[c] < 1e-5 || hypot(x - u1, y - v1) > r) return; const w = D * yum(62, 112, this.T[c]) * (1 - this.s[c]); if (w < 0.002) return; for (const q of m ? [c - 1, c - n] : [c + 1, c + n]) { if (q < 0 || q >= n * n) continue; const f = H[c] - max(H[q], this.ic[q] ? -1 : 0.004); if (f > 0.0012 && (this.ic[q] || this.k[q] > 0)) this._koy(q, this._al(c, f * w / (1 + KABAR)), this.T[c], this.s[c]); } });
     for (const v of G) yuk += v; this.canli = max(this.canli, 0.25); this.surum++; t.direnc = sik(yuk * 1.3 + (say ? 0.55 * (1 - yum(60, 105, sog / say)) : 0)); return t.direnc;
   }
+  /** Tırmık, çukurun dışına saçılanı ve tepede kalanı başın altındaki alçak yere toplar; malzeme eksilmez. Böylece uğraşılan yer mutlaka düzelir */
+  toparla(u, v, dt, { r = 0.27, hiz = 0.007 } = {}) {
+    const { ic, k, H, T } = this, az = [], N = k.length; let ist = 0; this._yore(u, v, r, (c, x, y) => { if (!ic[c] || hypot(x - u, y - v) > r) return; const f = min(PAY - H[c], hiz * dt * yum(62, 100, k[c] > 1e-4 ? T[c] : SICAK)); if (f > 1e-5) { az.push(c, f / (1 + KABAR * (1 - this.s[c]))); ist += az.at(-1); } }); if (!ist) return 0;
+    let dis = 0, tepe = 0; for (let c = 0; c < N; c++) if (k[c] > 1e-5) { if (!ic[c]) dis += k[c]; else if (H[c] > PAY) tepe += min(k[c], (H[c] - PAY) / (1 + KABAR)); } const al = min(ist, dis + tepe * 0.9); if (al < 1e-6) return 0; const a = min(1, al / max(dis, 1e-9)), b = al > dis ? (al - dis) / tepe : 0; let top = 0, isi = 0;
+    for (let c = 0; c < N; c++) if (k[c] > 1e-5) { const q = !ic[c] ? k[c] * a : b && H[c] > PAY ? min(k[c], (H[c] - PAY) / (1 + KABAR)) * b : 0; if (q) { isi += q * T[c]; top += this._al(c, q); } } isi /= top || 1; for (let i = 0; i < az.length; i += 2) this._koy(az[i], az[i + 1] / ist * top, isi, 0); this.surum++; return top;
+  }
+  /** Tırmığın en çok gerektiği yer: çukurun içinde, çevresiyle birlikte en alçak kalan nokta (u, v) */
+  alcak() { const { n, ic, H } = this; let en = 0, u = 0, v = 0; for (let j = 3; j < n - 3; j += 2) for (let i = 3; i < n - 3; i += 2) { let t = 0; for (let y = -3; y <= 3; y += 3) for (let x = -3; x <= 3; x += 3) { const c = (j + y) * n + i + x; if (ic[c]) t += max(0, PAY - H[c]); } if (t > en) { en = t; [u, v] = this.yer(i, j); } } return [u, v]; }
   /** Tırmık kalkınca önünde kalan olduğu yere çöker */
   tirmikKalk(t, u, v, a = 0, en = 0.42) { const G = t.tasi; if (!G) return; const top = G.reduce((x, y) => x + y, 0); if (top > 1e-5) { const g = G.length, l = []; for (let i = 0; i < g; i++) { const w = ((i + 0.5) / g - 0.5) * en, x = u - sin(a) * w, y = v + cos(a) * w; this._yore(x, y, this.d * 1.5, c => l.push(c, G[i], t.isi[i])); } const say = l.length / 3; for (let i = 0; i < l.length; i += 3) this._koy(l[i], l[i + 1] / (say / g), l[i + 2]); this.canli = 0.5; this.surum++; } G.fill(0); t.direnc = 0; }
 
@@ -57,13 +65,13 @@ export class AsfaltAlan {
   silindir(u, v, yon, dt, { en = 0.9, r = 0.075, titre = false, hiz = 1 } = {}) {
     const a = cos(yon), b = sin(yon), l = this._l ||= []; l.length = 0; let ust = 0; this._yore(u, v, hypot(en / 2, r), (c, x, y) => { const p = (x - u) * a + (y - v) * b, q = -(x - u) * b + (y - v) * a; if (abs(p) > r || abs(q) > en / 2 || this.k[c] < 1e-5) return; l.push(c); if (this.H[c] > ust) ust = this.H[c]; }); if (!l.length) return 0;
     let ort = 0, m = 0; for (const c of l) if (this.H[c] > 0) { ort += this.H[c]; m++; } ort = m ? ort / m : 0; const hd = max(0, ort + (ust - ort) * 0.42), bas = dt * (titre ? 7.5 : 2.6) * sik(1.25 / max(0.35, hiz), 0.4, 1.6); let iz = 0;
-    for (const c of l) { const deg = yum(-0.004, 0.004, this.H[c] - hd + 0.003), kv = kivam(this.T[c]); if (deg <= 0) continue; iz += deg; const ds = min(1 - this.s[c], bas * deg * kv * (1.05 - this.s[c])); this.s[c] += ds; this._ust(c);   // sıcak ve yumuşakken tepeler yana akar
+    for (const c of l) { const deg = max(titre ? 0.16 : 0.05, yum(-0.004, 0.004, this.H[c] - hd + 0.003)), kv = kivam(this.T[c]); if (deg <= 0) continue; iz += deg; const ds = min(1 - this.s[c], bas * deg * kv * (1.05 - this.s[c])); this.s[c] += ds; this._ust(c);   // sıcak ve yumuşakken tepeler yana akar
       const f = this.H[c] - hd; if (f > 0 && this.T[c] > 74) { const dk = this._al(c, f * min(0.6, dt * 9) * yum(70, 105, this.T[c])), n = this.n, k = [c - n, c + n, c - 1, c + 1].filter(q => q >= 0 && q < n * n && this.H[q] < this.H[c] && (this.ic[q] || this.k[q] > 0)); if (k.length) for (const q of k) this._koy(q, dk / k.length, this.T[c], this.s[c] * 0.6); else this._koy(c, dk, this.T[c], this.s[c]); } }
     this.surum++; return iz / l.length;
   }
 
   /** Soğuma: ince yer çabuk, kalın yer yavaş. Güneşli ama serin sabah */
-  sogu(dt) { this.gecen += dt; if ((this._sb = (this._sb || 0) + dt) < 0.2) return; const g = this._sb; this._sb = 0; const { k, T } = this; for (let c = 0; c < k.length; c++) if (k[c] > 1e-5) T[c] += (HAVA - T[c]) * (1 - exp(-g / (170 + 3300 * min(0.09, k[c])))); this.surum++; }
+  sogu(dt, taban = HAVA) { this.gecen += dt; if ((this._sb = (this._sb || 0) + dt) < 0.2) return; const g = this._sb; this._sb = 0; const { k, T } = this; for (let c = 0; c < k.length; c++) if (k[c] > 1e-5) T[c] = max(min(T[c], taban), T[c] + (HAVA - T[c]) * (1 - exp(-g / (170 + 3300 * min(0.09, k[c]))))); this.surum++; }
   /** Malzemenin ortalama ısısı */
   get isi() { let t = 0, m = 0; for (let c = 0; c < this.k.length; c++) { t += this.k[c] * this.T[c]; m += this.k[c]; } return m > 1e-4 ? t / m : HAVA; }
   /** Çukura giren kabarık hacim ihtiyacına göre doluluk 0…1+ */
