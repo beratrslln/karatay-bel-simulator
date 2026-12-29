@@ -32,7 +32,7 @@ export default {
       ['Gez sen. Biz arkada kar topu oynarız.'] ], duzel: ['İndirdi. Asfalt göründü.'] },
     alcak: { kim: '', bek: 9, ofke: 0.1, kademe: [
       ['Kıvılcım var. Yol kürenir, yontulmaz.', 'Ses asfalttan geliyor. Bir parmak yukarı.'],
-      ['Yine kazıyorum. Sabaha bu yamayı da ben yaparım.', 'Bıçak eriyor. Müdür bunu maaştan keser.'],
+      ['Yine kazıyorum. Sabaha bu yamayı da ben yaparım.', 'Bıçak eriyor. Yedeği de yok kasada.'],
       ['Bravo. Karı bıraktım, asfaltı kürüyorum.', 'Zehra Teyze’nin çukurunu ben mi açtım yoksa?'],
       ['Sorarlarsa: kar çok sertti.'] ], duzel: ['Bir parmak yetti. Ses kesildi.'] },
     yigin: { kim: AM, bek: 9, ofke: 0.1, kademe: [

@@ -56,8 +56,8 @@ export default {
   yazi: [
     [1.6, 4.2, 'Uyumadım usta.'], [5.4, 9.4, 'Ben bu saatte hiç uyumam ki.'],
     [12.6, 16.8, 'Dört buçukta kalkarım. Botumu kapının önünde giyerim.'], [17.6, 20.2, 'Evdekiler uyanmasın.'], [21.2, 24.8, 'Yolda kimse selam vermez. Görmez ki.'],
-    [26.6, 29.8, 'Burası bizim belediye. Karatay.'], [30.8, 34.8, 'Adımı sorsan bilmezler. “Sahadaki” derler.'], [35.8, 40.4, 'Bir kere yukarı çıktım. “Botun çamur” dediler. İndim.'],
-    [42.4, 44.6, 'Kırılmadım.'], [46.2, 48.8, 'Azıcık kırıldım.'], [50.2, 54.4, 'O akşam şu defteri aldım.'],
+    [26.6, 29.8, 'Burası bizim belediye. Karatay.'], [30.8, 34.8, 'Adımı sorsan bilmezler. “Sahadaki” derler.'], [35.8, 40.4, 'Bir kere yukarı çıktım. Botum çamurdu. Utandım, indim.'],
+    [42.4, 44.6, 'Kimse bir şey demedi.'], [46.2, 48.8, 'Kendime azıcık kırıldım.'], [50.2, 54.4, 'O akşam şu defteri aldım.'],
     [56.4, 60.8, 'Nerde çukur var, hangi konteyner boş… yazıyorum.'], [61.8, 65.0, 'Seksen mahalle. Çoğunu süpürdüm.'], [65.8, 69.0, 'Bir yeri süpürdün mü, tanıyorsun.'],
     [70.6, 73.8, 'Ne yazdığımı kimse sormadı daha.'], [74.8, 77.6, 'Sorarlar belki. Bir gün.'], [79.4, 83.6, 'Acemi! Sana diyom! Tut şu konteyneri!', 'Cemal Usta']
   ],

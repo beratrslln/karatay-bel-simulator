@@ -4,7 +4,7 @@ const KIM = [[/müdür|saffet/i, 'm'], [/cemal/i, 'c'], [/nermin/i, 'n'], [/tunc
 /** Müziğin beklediği sözler, metinden bulunur (ağız değişse de kökü tutar). Sahne kendisi `an: { ad: sn }` verirse o geçer */
 const ANLAR = {
   ben: { cik: /yukarı çı[kg][dt]/i, giril: /c[ıi]k [gk]ırıl/i, defter: /defteri al/i },
-  g3cay: { soru: /^bu ne/i, kurek: /küre[gğ]ine bak/i, deklansor: /deklan/i }, g6son: { saydim: /say(dı|mış)/i, kagat: /[kg][aâ][gğ][aı][td].*gelme/i, yazdim: /yazdım/i, kapanacak: /[kg]apa(n|t)/i, kim: /[kg]im (dedi|didi|söyle)/i }, g6gec: { saydim: /say(dı|mış)/i, kagat: /[kg][aâ][gğ][aı][td].*gelme/i, yazdim: /yazdım/i, kapanacak: /[kg]apa(n|t)/i, kim: /[kg]im (dedi|didi|söyle)/i },
+  g3cay: { soru: /^bu ne/i, kurek: /sırası değil/i, deklansor: /deklan/i }, g6son: { saydim: /say(dı|mış)/i, kagat: /[kg][aâ][gğ][aı][td].*gelme/i, yazdim: /yazdım/i, kapanacak: /[kg]apa(n|t)/i, kim: /[kg]im (dedi|didi|söyle)/i }, g6gec: { saydim: /say(dı|mış)/i, kagat: /[kg][aâ][gğ][aı][td].*gelme/i, yazdim: /yazdım/i, kapanacak: /[kg]apa(n|t)/i, kim: /[kg]im (dedi|didi|söyle)/i },
   'kar-sonu': { goster: /g[öo]s[td]er/i }, surgun: { benim: /bura(sı|m)/i }, birlik: { kac: /[kg]aç [kg]i[şs]i/i }
 };
 export const cizelge = (s, ad = s.ad) => {

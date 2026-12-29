@@ -47,3 +47,7 @@ test('uzun bekleyişte bölümün resmi durur, perde kalkınca gider; her bölü
   const a = p.resim('yol'), b = p.resim('cay'); await Promise.all([a, b]); assert.equal(l.length, 2, 'geç gelen eski resim konmaz'); assert.match(l[1].src, /cay/); globalThis.Image = class { decode() { return Promise.reject(new Error('yok')); } }; await p.resim('kar'); assert.equal(p.r, null, 'inmeyen resim oyunu durdurmaz');
   const ad = /BOLUM_RESMI = (\[[^\]]+\])/.exec(oku('js/menu.js'))[1].match(/'(\w+)'/g).map(q => q.slice(1, -1)); assert.equal(ad.length, 10); for (const q of ad) assert.ok(fs.existsSync(new URL(`../public/medya/${q}.webp`, import.meta.url)), q); assert.match(oku('js/oyun.js'), /kararma\.resim\(BOLUM_RESMI\[n\]\)/);
 });
+test('kurgu uyarısı: bölüm resmiyle birlikte perdede yazar, okunacak kadar kalır, perde kalkınca gider', async () => {
+  const p = new Gecis(eleman()); assert.equal(p.uyari.hidden, true); p.resim('x'); assert.equal(p.uyari.hidden, false); assert.match(p.uyari.textContent, /kurgudur/); await p.in(true); let t = performance.now(); await p.oku(200); assert.ok(performance.now() - t > 120); t = performance.now(); await p.oku(200); assert.ok(performance.now() - t < 60, 'ikinci kez beklemez'); p.resim(null); assert.equal(p.uyari.hidden, true);
+  assert.match(oku('js/oyun.js'), /if \(n === 1\) await kararma\.oku\(\)/); assert.match(oku('js/bilgi.js'), /kişiler, olaylar ve konuşmalar kurgudur/); assert.match(oku('index.html'), /Kişiler ve olaylar kurgudur/);
+});

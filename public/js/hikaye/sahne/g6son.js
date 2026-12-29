@@ -60,7 +60,7 @@ export const kapanis = gec => {
     ],
     her(d, t, dt) { d.v.f.adim(dt); },
     yazi: [...(gec ? [[2.2, 5.0, 'Yol açık artık! Yürüsün tramvay!', 'Cemal Usta'], [B[1] + 0.8, B[1] + 3.6, 'On bir yolcu, on dakika. Yazıldı.', 'Nermin']] : [[1.0, 3.4, 'Raydan çekil Acemi! Geliyor!', 'Cemal Usta'], [B[1] + 0.8, B[1] + 3.2, 'Geçti. …Ohh, geçti.', 'Cemal Usta']]),
-      [B[2] + 3.3, B[2] + 6.0, 'İki hafta önce yazdım Müdürüm.', 'Acemi'], [B[3] + 3.3, B[3] + 6.4, 'Ben o ağaçları senden önce saydım.', 'Müdür'], [B[4] + 0.6, B[4] + 2.6, 'Bak, haritada da duruyor!', 'Acemi'], [B[4] + 3.6, B[4] + 7.2, 'O harita da kapanacak. Kanal yedi izinsizmiş.', 'Müdür'], [B[5] + 0.9, B[5] + 4.2, 'Yarın pazar yerine gidiyorsun. Tek başına.', 'Müdür'], [B[6] + 2.8, B[6] + 5.6, 'İzinsizmiş… Kim dedi ona?']],
+      [B[2] + 3.3, B[2] + 6.0, 'İki hafta önce yazdım Müdürüm.', 'Acemi'], [B[3] + 3.3, B[3] + 6.4, 'Ben o ağaçları senden önce saydım.', 'Müdür'], [B[4] + 0.6, B[4] + 2.6, 'Bak, haritada da duruyor!', 'Acemi'], [B[4] + 3.6, B[4] + 7.2, 'Harita şimdilik kapanacak. Kanal yedi izinsizmiş.', 'Müdür'], [B[5] + 0.9, B[5] + 4.2, 'Yarın pazar yerinde iş var. Sana güveniyorum.', 'Müdür'], [B[6] + 2.8, B[6] + 5.6, 'İzinsizmiş… Kim dedi ona?']],
     iz: { perde: [[0, 0], [SON - 1.7, 0], [SON - 0.2, 1]], serit: [[0, 0], [1.2, 1], [SON, 1]], akis: [[0, 1], [SON, 1]], ses: [[0, 1], [T1, 0.8], [B[2], 0.4], [B[3], 0.22], [B[5], 0.2], [SON - 1, 0.12], [SON, 0]] }
   };
 };

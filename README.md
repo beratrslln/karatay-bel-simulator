@@ -99,7 +99,8 @@ Oyun duraklayınca görüntü ekranda kalır ama yeniden çizilmez; menünün ar
 | `js/oyun-muzik.js` | Hikâye dışındaki müzik (menü, uçuş, yürüyüş, tramvay) ve araç radyosu; kanallar `hikaye/muzik/parca-serbest.js` içindeki `KANAL` |
 | `js/sehir-ses.js`, `ses-kayit.js`, `public/ses/` | Şehrin, binilen arabanın ve tramvayın sesi: gerçek kayıtlar, three.js ses sınıflarıyla yerinden çalınır. Hangi dosyanın hangi bölümü çalınacak `ses-kayit.js` içindedir. Motorun iki kaydı (rölanti ve yüksek devir) hep aynı devri söyleyecek hızda çalınır |
 | `js/simgeler.js`, `yapi-liste.js`, `yapilar/*.js` | Simge yapılar; her yapı kendi dosyasında |
-| `js/yapi-isik.js` | Simge yapıların gece ışığı: duvar dibindeki projektörler ve lambalar açılışta küçük bir üç boyutlu ışık haritasına yazılır, yüzey geceleyin onu okur |
+| `js/yapi-isik.js` | Simge yapıların gece ışığı: duvar dibindeki projektörler ve lambalar açılışta küçük bir üç boyutlu ışık haritasına yazılır (yapının hazır kaydında saklanır), yüzey geceleyin onu okur |
+| `js/yapi-ag.js` | Simge yapıların ortak ağları: aynı malzemeyi kullanan parçalar bütün yapılarda tek ağda toplanır, çizim çağrısı azalır. Köşeler yapının kendi ekseninde kalır; yapının yeri renk verisinin dördüncü değeriyle bir çizelgeden okunur. Hafif düzeylerde kullanılmaz |
 | `js/ortak.js`, `inceleme.html` | Modelleme takımı ve tek yapıyı inceleme sayfası (`inceleme.html?yapi=mevlana`); eğimli yerdeki yapı gerçek arazisiyle gösterilir. Çarpışma kutusu `engel(x, z, gen, der, yuk, don)` yere kadar iner; yedinci değer (taban yüksekliği) verilirse havada asılı kalır: altından yürünür, uçak çarpar |
 | `js/yerleske.js`, `yerleske-plan.js` | NEÜ Köyceğiz ve Akyokuş'un ortak parçaları (cephe, blok, saha, otopark) ile teras, meydan ve yol kotları |
 | `public/veri/` | Hazır harita verisi |

@@ -112,7 +112,7 @@ const adimlar = [
       const y = b.kam; y.p.x += 0.004 * sin(G.z * 0.7); y.p.y += 0.004 * sin(G.z * 0.9 + 1);
     },
     her(dt, v, d) {
-      const G = d.G, h = G.b.h; if (!h.oturdu) return false; if (!h.bitti_) return false; G.son += dt; if (G.son > 0.3) { if (de(d, 'm1', 'Müdür', 'Bana da “sen küreğine bak” dediler.', 0.6)) d.muzik?.vurgu?.('nokta'); de(d, 'm2', 'Müdür', 'Ben de baktım.', 0.9); de(d, 'm3', 'Müdür', 'Yirmi sekiz yıl.', 1.5); de(d, 'm4', 'Müdür', 'Sen bakmadın. İyi ettin.', 2.4); de(d, 'm5', 'Müdür', 'Al onları, yukarı gel.', 1.6); } return G.son > 1.5 && !d.konusuyor && (G.bk2 = (G.bk2 || 0) + dt) > 1.6;
+      const G = d.G, h = G.b.h; if (!h.oturdu) return false; if (!h.bitti_) return false; G.son += dt; if (G.son > 0.3) { if (de(d, 'm1', 'Müdür', 'Bana “sen küreğine bak” dediler.', 0.6)) d.muzik?.vurgu?.('nokta'); de(d, 'm2', 'Müdür', 'Ben de baktım.', 0.9); de(d, 'm3', 'Müdür', 'Yirmi sekiz yıl.', 1.5); de(d, 'm4', 'Müdür', 'Sen bakmadın. İyi ettin.', 2.4); de(d, 'm5', 'Müdür', 'Al onları, yukarı gel.', 1.6); } return G.son > 1.5 && !d.konusuyor && (G.bk2 = (G.bk2 || 0) + dt) > 1.6;
     }, bitir(v, d) { sade(false); basKoy(d, true); d.G.mes = false; d.oyuncu.birak(0); d.isci.elHedef('sag', null).elHedef('sol', null); v.isik = 0; } },
   { ad: 'cekmece', sahne: 'cekmece', kur(v, d) { onKur(v, d); d.yap([]); d.saat(SABAH + 0.42); } },
   { ad: 'karar', hedef: (v, d) => d.G?.krr === 1 ? 'Müdür’e cevap ver' : '',

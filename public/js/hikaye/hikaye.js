@@ -13,7 +13,7 @@ import * as THREE from 'three'; import { Ilerleme, Gorevler } from './is.js'; im
 
 const ORTAK_KISA = kisalt(ORTAK), V = new THREE.Vector3(), kalem = (e, s, ...c) => { const o = document.createElement(e); if (s) o.className = s; o.append(...c); return o; };
 /** Hikâye ekranındaki liste. Dosyası olmayan görev henüz oynanmaz */
-export const LISTE = [[1, 'İlk sabah', 'Mevlana Caddesi, 05.30', 1], [2, 'Aynı çukur', 'Mahalle yolu, 10.00', 1], [3, 'Çay molası', 'Şantiye, 15.00', 1], [4, 'Mesai sonrası', 'Çarşı, 23.00', 1], [5, 'Kar gecesi', 'Karatay mahalleleri, 02.30', 1], [6, 'Fırtına', 'Tramvay yolu, 18.40', 1], [7, 'Sürgün', 'Pazar yeri, 20.00', 1], [8, 'En kalabalık gece', 'Mevlana Meydanı', 1], [9, 'Yeni âdet', 'Belediyenin önü ve meydan', 1], [10, 'Canlı Karatay', 'Bütün şehir', 1]].map(([no, ad, yer, hazir]) => ({ no, ad, yer, hazir: !!hazir }));
+export const LISTE = [[1, 'İlk sabah', 'Mevlana Caddesi, 05.30', 1], [2, 'Aynı çukur', 'Mahalle yolu, 10.00', 1], [3, 'Çay molası', 'Şantiye, 15.00', 1], [4, 'Mesai sonrası', 'Çarşı, 23.00', 1], [5, 'Kar gecesi', 'Karatay mahalleleri, 02.30', 1], [6, 'Fırtına', 'Tramvay yolu, 18.40', 1], [7, 'Boş pazar', 'Pazar yeri, 20.00', 1], [8, 'En kalabalık gece', 'Mevlana Meydanı', 1], [9, 'Yeni âdet', 'Belediyenin önü ve meydan', 1], [10, 'Canlı Karatay', 'Bütün şehir', 1]].map(([no, ad, yer, hazir]) => ({ no, ad, yer, hazir: !!hazir }));
 
 export class Hikaye {
   /** o: yonetmen'in aldıkları + { yaya, kum, yonet, sahneOyna(ad) → söz, bitti(no), oku, yaz, titret } */

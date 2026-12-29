@@ -46,6 +46,6 @@ export default {
         e.grup.visible = t > 9 && t < 14; if (e.grup.visible) { e.git(K.x(0.12 + 0.75 * (1 - gel) + 0.8 * don), K.y0, K.z(-0.62), Math.PI + 0.12); K.ic(P, 0.34 - 0.33 * in_ + 0.42 * al); if (t > 10.1 && t < 13) e.elHedef('sag', P, { avuc: V.set(-0.5, -0.2, 0.85).normalize(), boru: B.set(-0.7, 0.7, 0), sik: 0.2 + 0.45 * yum(11.25, 11.6, t), r: 0.003 }); else e.elHedef('sag', null); e.adim(dt); d.isciGor(e); } K.kagitAl(v.kag, al);
       }, cik(d) { d.v.el.grup.visible = false; } }
   ],
-  yazi: [[0.6, 2.6, 'Dilekçe yazıyorum. Ağaç için.', 'Acemi'], [3.0, 4.6, 'Kime vereceksin onu?', 'Cemal Usta'], [4.9, 6.0, 'Müdür’e.', 'Acemi'], [6.9, 8.3, '…Okumaz o.', 'Cemal Usta'], [8.8, 10.3, 'Okur herhalde.', 'Acemi'], [11.9, 14.6, 'Kâğıtları kutuya bırakın. Ben götürürüm.', 'Tuncay'], [15.8, 18.0, 'Yağmur yağmasın da.']],
+  yazi: [[0.6, 2.6, 'Dilekçe yazıyorum. Ağaç için.', 'Acemi'], [3.0, 4.6, 'Kime vereceksin onu?', 'Cemal Usta'], [4.9, 6.0, 'Müdür’e.', 'Acemi'], [6.9, 8.3, '…Eline geçer mi ki?', 'Cemal Usta'], [8.8, 10.3, 'Geçer herhalde.', 'Acemi'], [11.9, 14.6, 'Kâğıtları kutuya bırakın. Ben götürürüm.', 'Tuncay'], [15.8, 18.0, 'Yağmur yağmasın da.']],
   iz: { perde: [[0, 0], [18.9, 0], [19.4, 1], [19.9, 1], [20.9, 0], [33.4, 0], [34.8, 1]], serit: [[0, 1], [34.8, 1]], akis: [[0, 1], [34.8, 1]], ses: [[0, 0.3], [11, 0.8], [18, 0.6], [19.4, 0], [34.8, 0]], poz: [[0, 1.1], [19.3, 1.1], [19.4, 1.25], [34.8, 1.25]] }
 };

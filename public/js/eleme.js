@@ -7,7 +7,7 @@ import { KS, HS, Ufuk, disarida, sirtPayi, isigaBakar, isiktanDonuk } from './ku
 const DUZ = new Float64Array(24), KON = new THREE.Vector3();
 /** Üç boyutlu ışık kutusu mu (gölge aşaması), yoksa kameranın görüş kutusu mu */
 export const golgeMi = f => f.planes[0].normal.dot(f.planes[1].normal) < -0.999;
-const duzle = f => { for (let q = 0; q < 6; q++) { const p = f.planes[q], n = p.normal; DUZ[q * 4] = n.x; DUZ[q * 4 + 1] = n.y; DUZ[q * 4 + 2] = n.z; DUZ[q * 4 + 3] = p.constant; } return DUZ; };
+export const duzle = f => { for (let q = 0; q < 6; q++) { const p = f.planes[q], n = p.normal; DUZ[q * 4] = n.x; DUZ[q * 4 + 1] = n.y; DUZ[q * 4 + 2] = n.z; DUZ[q * 4 + 3] = p.constant; } return DUZ; };
 
 // Örtücü binalar 100 m'lik karelerde durur. Ufuk, uzaklığı artan halkalar hâlinde saklanır: bir şey ancak kendisinden yakındaki binaların arkasında kalabilir.
 const KARE = 100, HALKA = [40, 70, 110, 160, 230, 320, 450, 640], HALKA2 = HALKA.map(h => h * h), OTESI = HALKA.at(-1);
@@ -48,7 +48,8 @@ export class GozDugumu extends THREE.LOD { constructor() { super(); this.name = 
 
 // Aralık listesi: aradaki boşluk küçükse iki aralık birleşir. Aralıklar tek çoklu çağrıyla gittiği için ayrı aralık ucuzdur, aradaki gereksiz üçgen ise köşe işler: 3000'den 150'ye inince çarşı üstünde 180 bin üçgen eksilir, işlemci süresi değişmez
 let BOSLUK = 150;
-class Aralik { constructor(n) { this.bas = new Int32Array(n); this.say = new Int32Array(n); this.n = 0; this.top = 0; } bosalt() { this.n = this.top = 0; } ekle(b, s) { const n = this.n; if (n && b - this.bas[n - 1] - this.say[n - 1] <= BOSLUK) { const y = b + s - this.bas[n - 1]; this.top += y - this.say[n - 1]; this.say[n - 1] = y; return; } this.bas[n] = b; this.say[n] = s; this.top += s; this.n = n + 1; } }
+/* kes(): sonraki aralık öncekine eklenmez. Birleşik ağda (yapi-ag.js) yapılar uzaklık sırasıyla gelir, aradaki boşluk da kapalı bir yapının parçası olabilir */
+class Aralik { constructor(n) { this.bas = new Int32Array(n); this.say = new Int32Array(n); this.n = this.top = this.kok = 0; } bosalt() { this.n = this.top = this.kok = 0; } kes() { this.kok = this.n; } ekle(b, s) { const n = this.n; if (n > this.kok && b - this.bas[n - 1] - this.say[n - 1] <= BOSLUK) { const y = b + s - this.bas[n - 1]; this.top += y - this.say[n - 1]; this.say[n - 1] = y; return; } this.bas[n] = b; this.say[n] = s; this.top += s; this.n = n + 1; } }
 
 /** Hücre hücre saklanan seçim. Göz (ya da güneş) hücrenin payından az kıpırdadıysa kümeler yeniden sınanmaz. Seçim o pay kadar temkinli yapılır: listede görünmesi gereken hiçbir küme eksik olmaz, birkaç fazlası olabilir */
 class Sakli { constructor(m, n) { this.bas = new Int32Array(n); this.say = new Int32Array(n); this.adet = new Int32Array(m).fill(-1); this.g = new Float64Array(m * 6); this.no = new Int32Array(m); this.gizli = new Uint8Array(m); } }
@@ -64,15 +65,21 @@ const doldur = (l, ilk, no, S) => { const n = S.adet[no]; for (let i = ilk; i < 
  */
 export class KumeAg extends THREE.Mesh {
   constructor(geo, malz, { k, h }, { ayrintiUzak = Infinity, arka = false } = {}) {
-    super(geo, malz); this.K = k; this.H = h; this.ayrintiUzak = ayrintiUzak; this.arka = arka; this.kapali = null; this.sakli = [null, null, null]; const n = k.length / KS; this.ana = new Aralik(n); this.golge = new Aralik(n); this.boy = geo.index.array instanceof Uint16Array ? 2 : 4; this.adet = geo.index.count;
+    super(geo, malz); this.K = k; this.H = h; this.ayrintiUzak = ayrintiUzak; this.arka = arka; this.kapali = null; this.tam = false; this.sakli = [null, null, null]; const n = k.length / KS; this.ana = new Aralik(n); this.golge = new Aralik(n); this.boy = geo.index.array instanceof Uint16Array ? 2 : 4; this.adet = geo.index.count;
     this.onBeforeRender = (c, s, kam, g) => { if (kam.layers.mask & 1) goz.yuk = c.getRenderTarget()?.height || c.domElement.height || 1080; /* küçük ayna resmi ana görüntünün ölçüsünü bozmasın */ this._ilk(g, this.ana); }; this.onAfterRender = (c, s, kam, g) => this._gerisi(c, g, this.ana); this.onBeforeShadow = (c, o, kam, gk, g) => this._ilk(g, this.golge); this.onAfterShadow = (c, o, kam, gk, g) => this._gerisi(c, g, this.golge);
   }
-  intersectsFrustum(f) { if (KumeAg.hepsi) return super.intersectsFrustum(f) && this._hepsi(golgeMi(f) ? this.golge : this.ana); return golgeMi(f) ? this._golgeSec(f) : this._sec(f); }
+  /* tam: ısıtmada (oyun.js) ağın bütünü çizilir, görüş alanına bakılmaz */
+  intersectsFrustum(f) { if (this.tam) return this._hepsi(golgeMi(f) ? this.golge : this.ana); if (KumeAg.hepsi) return super.intersectsFrustum(f) && this._hepsi(golgeMi(f) ? this.golge : this.ana); return golgeMi(f) ? this._golgeSec(f) : this._sec(f); }
   _kutu() { const { H } = this, b = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; for (let h = 0; h < H.length; h += HS) for (let e = 0; e < 3; e++) { if (H[h + 3 + e] < b[e]) b[e] = H[h + 3 + e]; if (H[h + 6 + e] > b[e + 3]) b[e + 3] = H[h + 6 + e]; } return b; }
   _hepsi(l) { const { K, H, kapali } = this; l.bosalt(); for (let h = 0, no = 0; h < H.length; h += HS, no++) if (!kapali?.[no]) for (let a = H[h] * KS, b = a + H[h + 1] * KS; a < b; a += KS) l.ekle(K[a], K[a + 1]); return l.n > 0; }
   _sec(f) {
-    const { K, H, kapali, ana } = this, pl = duzle(f), { x, y, z } = goz, AU = this.ayrintiUzak, S = goz.ana && KumeAg.sakla ? this.sakli[0] ||= new Sakli(H.length / HS, K.length / KS) : null, G = S?.g, B = this.kutu ||= this._kutu(); ana.bosalt(); if (disarida(pl, B[0], B[1], B[2], B[3], B[4], B[5]) || goz.gizli(B[0], B[1], B[2], B[3], B[4], B[5])) return false;   // önce bütünü: ağ toptan görünmüyorsa hücrelerine bakılmaz
-    for (let h = 0, no = 0; h < H.length; h += HS, no++) {
+    const pl = duzle(f), B = this.kutu ||= this._kutu(); this.ana.bosalt(); if (disarida(pl, B[0], B[1], B[2], B[3], B[4], B[5]) || goz.gizli(B[0], B[1], B[2], B[3], B[4], B[5])) return false;   // önce bütünü: ağ toptan görünmüyorsa hücrelerine bakılmaz
+    this._hucreSec(pl, 0, this.H.length); return this.ana.n > 0;
+  }
+  /** h0'dan h1'e kadar hücre satırlarının görünen kümelerini ana listesine ekler */
+  _hucreSec(pl, h0, h1) {
+    const { K, H, kapali, ana } = this, { x, y, z } = goz, AU = this.ayrintiUzak, S = goz.ana && KumeAg.sakla ? this.sakli[0] ||= new Sakli(H.length / HS, K.length / KS) : null, G = S?.g;
+    for (let h = h0, no = h0 / HS; h < h1; h += HS, no++) {
       if (kapali?.[no]) continue; const x0 = H[h + 3], y0 = H[h + 4], z0 = H[h + 5], x1 = H[h + 6], y1 = H[h + 7], z1 = H[h + 8]; if (disarida(pl, x0, y0, z0, x1, y1, z1)) continue; if (S) { if (S.no[no] !== goz.no) { S.no[no] = goz.no; S.gizli[no] = goz.gizli(x0, y0, z0, x1, y1, z1) ? 1 : 0; } if (S.gizli[no]) continue; } else if (goz.gizli(x0, y0, z0, x1, y1, z1)) continue;
       const g = no * 6; if (S && S.adet[no] >= 0 && Math.abs(y - G[g + 1]) <= G[g + 5] && Math.hypot(x - G[g], z - G[g + 2]) <= G[g + 3] && goz.yarim >= G[g + 4] && goz.yarim <= G[g + 4] * 1.1) { doldur(ana, H[h], no, S); continue; }
       const uz = Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(y0 - y, 0, y - y1), Math.max(z0 - z, 0, z - z1)), yuk = Math.max(0, y - y1), yat = S ? PAY + (PAY_UZ + 0.0002 * Math.min(100, yuk)) * uz : 0, dus = S ? PAY_Y + PAY_YUZ * uz + 0.03 * yuk : 0, pay = yat + dus, yarim = S ? goz.yarim * 0.96 : goz.yarim, q = 1 + pay, ic = x > x0 - q && x < x1 + q && y > y0 - q && y < y1 + q && z > z0 - q && z < z1 + q;
@@ -80,17 +87,16 @@ export class KumeAg extends THREE.Mesh {
       for (let a = ilk * KS, b = son * KS; a < b; a += KS) if (ic || K[a + 13] >= enaz && sirtPayi(K, a, x, y, z) >= (S ? -oynar(K, a, yat, dus) : 0)) { if (!S) { ana.ekle(K[a], K[a + 1]); continue; } if (b0 >= 0 && K[a] - b0 - s0 <= BOSLUK) { s0 = K[a] + K[a + 1] - b0; continue; } if (b0 >= 0) { S.bas[ilk + n] = b0; S.say[ilk + n++] = s0; } b0 = K[a]; s0 = K[a + 1]; }
       if (!S) continue; if (b0 >= 0) { S.bas[ilk + n] = b0; S.say[ilk + n++] = s0; } S.adet[no] = n; G[g] = x; G[g + 1] = y; G[g + 2] = z; G[g + 3] = yat; G[g + 4] = yarim; G[g + 5] = dus; doldur(ana, ilk, no, S);
     }
-    return ana.n > 0;
   }
-  _golgeSec(f) {
-    const { K, H, kapali, golge } = this, pl = duzle(f), L = isik.yon.value, genis = Math.abs(pl[3] + pl[7]) > 500, S = KumeAg.sakla ? this.sakli[genis ? 2 : 1] ||= new Sakli(H.length / HS, K.length / KS) : null, G = S?.g, pay = S ? ISIK_PAY : 0, donuk = this.arka ? isigaBakar : isiktanDonuk; golge.bosalt();
-    for (let h = 0, no = 0; h < H.length; h += HS, no++) {
+  _golgeSec(f) { this.golge.bosalt(); this._golgeHucre(duzle(f), 0, this.H.length); return this.golge.n > 0; }
+  _golgeHucre(pl, h0, h1) {
+    const { K, H, kapali, golge } = this, L = isik.yon.value, genis = Math.abs(pl[3] + pl[7]) > 500, S = KumeAg.sakla ? this.sakli[genis ? 2 : 1] ||= new Sakli(H.length / HS, K.length / KS) : null, G = S?.g, pay = S ? ISIK_PAY : 0, donuk = this.arka ? isigaBakar : isiktanDonuk;
+    for (let h = h0, no = h0 / HS; h < h1; h += HS, no++) {
       if (kapali?.[no] || disarida(pl, H[h + 3], H[h + 4], H[h + 5], H[h + 6], H[h + 7], H[h + 8])) continue;   // geniş haritanın bir gözü yarım metreden büyüktür: mahya, çanak ayağı gibi ayrıntı oraya düşmez
       const g = no * 6; if (S && S.adet[no] >= 0 && Math.hypot(L.x - G[g], L.y - G[g + 1], L.z - G[g + 2]) <= pay) { doldur(golge, H[h], no, S); continue; } let b0 = -1, s0 = 0, n = 0; const ilk = H[h];
       for (let a = ilk * KS, b = (genis ? H[h + 2] : ilk + H[h + 1]) * KS; a < b; a += KS) if (!donuk(K, a, L.x, L.y, L.z, pay)) { if (!S) { golge.ekle(K[a], K[a + 1]); continue; } if (b0 >= 0 && K[a] - b0 - s0 <= BOSLUK) { s0 = K[a] + K[a + 1] - b0; continue; } if (b0 >= 0) { S.bas[ilk + n] = b0; S.say[ilk + n++] = s0; } b0 = K[a]; s0 = K[a + 1]; }
       if (!S) continue; if (b0 >= 0) { S.bas[ilk + n] = b0; S.say[ilk + n++] = s0; } S.adet[no] = n; G[g] = L.x; G[g + 1] = L.y; G[g + 2] = L.z; doldur(golge, ilk, no, S);
     }
-    return golge.n > 0;
   }
   // İlk aralığı three.js çizer (program, köşe düzeni ve malzeme onun işidir); gerisi aynı bağlarla tek çoklu çağrıda gider
   _ilk(g, a) { g.drawRange.start = a.bas[0]; g.drawRange.count = a.say[0]; }

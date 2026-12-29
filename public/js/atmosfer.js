@@ -1,7 +1,7 @@
 // Bütün malzemelerin paylaştığı ışık, sis ve gece ayarı.
 // three.js'in hazır gölgelendirici parçaları burada bir kez değiştirilir; malzemelere tek tek dokunmak gerekmez.
 // Bu dosya, ilk malzeme oluşturulmadan önce içe aktarılmalıdır.
-import * as THREE from 'three'; import { YAPI_ISIK, YAPI_KOSE_BAS, YAPI_KOSE, YAPI_PIKSEL } from './yapi-isik.js';
+import * as THREE from 'three'; import { YAPI_ISIK, YAPI_KOSE_BAS, YAPI_KOSE, YAPI_PIKSEL, TABLO_BAS, TABLO_RENK, TABLO_KOSE, TABLO_DUNYA } from './yapi-isik.js';
 
 // Float32Array bilerek seçildi: three.js bunu kopyalamaz, bütün malzemeler aynı belleği okur.
 //  0-2 güneş yönü (dünya) | 3 gece (0 gündüz, 1 gece) | 4 sis yoğunluğu | 5 sis yükseklik düşüşü | 6 zaman (sn) | 7 güneş saçılımı
@@ -58,6 +58,10 @@ for (const ad of ['basic', 'lambert', 'phong', 'standard', 'physical', 'points',
 }
 
 const C = THREE.ShaderChunk;
+
+// Birleşik yapı ağları (yapi-ag.js): köşe, yapının yerine çizelgeden taşınır; gölge haritasına yazan derinlik gölgelendiricisi de aynı kodu kullanır
+THREE.ShaderLib.depth.uniforms.yapiTablo = YAPI_ISIK.yapiTablo; C.common += TABLO_BAS; C.color_vertex += TABLO_RENK;
+for (const [ad, satir, ek] of [['project_vertex', 'vec4 mvPosition = vec4( transformed, 1.0 );', TABLO_KOSE], ['worldpos_vertex', 'vec4 worldPosition = vec4( transformed, 1.0 );', TABLO_DUNYA]]) { if (!C[ad].includes(satir)) throw new Error('atmosfer: ' + ad); C[ad] = C[ad].replace(satir, satir + ek); }
 
 export const SIS_GLSL = /* glsl */`
   vec3 sisUygula(vec3 renk, vec3 isin, float kameraY) {

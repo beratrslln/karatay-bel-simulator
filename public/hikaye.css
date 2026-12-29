@@ -69,6 +69,8 @@ body:has(#perde:not([hidden])) .hEkran { visibility: hidden; }   /* duraklatınc
 @media (prefers-reduced-motion: reduce) { .gecisPerde.acik .gecisResim { animation: none; } }
 .gecisPerde span { z-index: 1; position: absolute; left: 0; right: 0; bottom: max(8vh, 34px); text-align: center; color: #a9a49a; font-size: 15px; letter-spacing: .04em; opacity: 0; }
 .gecisPerde.acik span { animation: gecisYaz 1.6s 1.1s ease-in-out infinite alternate; }
+/* kurgu uyarısı: resmin altında, "Hazırlanıyor"un üstünde */
+.gecisKurgu { position: absolute; z-index: 1; left: 0; right: 0; bottom: calc(max(8vh, 34px) + 40px); margin: 0 auto; padding: 0 24px; max-width: 46em; text-align: center; text-wrap: balance; font-size: clamp(15px, 1.25vw, 20px); line-height: 1.45; color: #f0ece2; text-shadow: 0 1px 6px #000; } .gecisKurgu[hidden] { display: none; }
 @keyframes gecisYaz { from { opacity: .15; } to { opacity: .9; } }
 .kopru { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: #050505; opacity: 0; transition: opacity .6s; }
 .kopru.acik { opacity: 1; }

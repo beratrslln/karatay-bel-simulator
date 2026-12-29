@@ -125,7 +125,7 @@ export function malzeme(ad) {
   const m = new THREE.MeshStandardMaterial({ map: D, roughness: t.puruz, metalness: t.metal || 0, vertexColors: true, side: THREE.DoubleSide });
   if (ayrinti.yuksek && KABART[ad]) { m.normalMap = kabartma(D, KABART[ad]); m.normalScale.setScalar(1); }
   m.defines.AYDINLATMA = (t.isik ? 0.05 : ['cim', 'yaprak', 'zemin', 'su'].includes(ad) ? 0.12 : 0.62).toFixed(2);
-  if (t.isik) m.defines.CAM_ISIK = t.isik.toFixed(2);
+  if (t.isik) m.defines.CAM_ISIK = t.isik.toFixed(2); if (!ayrinti.hafif) m.defines.YAPI_TABLO = 1;   // yapıların ortak ağı (yapi-ag.js)
   m.shadowSide = THREE.DoubleSide;
   m.name = ad; m.userData.olcek = t.olcek; m.userData.renk = t.renk; depo.set(ad, m); return m;
 }
@@ -136,7 +136,7 @@ export function ozelMalzeme(ad, gen, yuk, ciz, { olcek = 0, puruz = 0.8, metal =
   const r = rastgele(tohum);
   const m = new THREE.MeshStandardMaterial({ map: doku(gen, yuk, (g, w, h) => ciz(g, w, h, r), { tekrar: true, hemen }), roughness: puruz, metalness: metal, vertexColors: true, side: THREE.DoubleSide, alphaTest: saydam ? 0.5 : 0 });
   if (ayrinti.yuksek && !saydam) m.normalMap = kabartma(m.map, 0.6);
-  m.defines.AYDINLATMA = aydinlatma.toFixed(2); if (camIsik) m.defines.CAM_ISIK = camIsik.toFixed(2);
+  m.defines.AYDINLATMA = aydinlatma.toFixed(2); if (camIsik) m.defines.CAM_ISIK = camIsik.toFixed(2); if (!ayrinti.hafif) m.defines.YAPI_TABLO = 1;
   m.name = ad; m.userData.olcek = olcek; m.userData.renk = '#ffffff'; depo.set(ad, m); return m;
 }
 

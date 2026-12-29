@@ -1,4 +1,4 @@
-// 7. görev, "Sürgün": boş pazar yeri, tek başına. Burada kızan ses yoktur; Acemi kendine çıkışır. Sonra telefon titrer, telsiz açılır, her biri kendi ağzıyla başkaları gelir; aynı hataya artık onlar laf atar (adı -b ile biten olaylar).
+// 7. görev, "Boş pazar": boş pazar yeri, tek başına. Burada kızan ses yoktur; Acemi kendine çıkışır. Sonra telefon titrer, telsiz açılır, her biri kendi ağzıyla başkaları gelir; aynı hataya artık onlar laf atar (adı -b ile biten olaylar).
 // Ağız: tasarim/agiz.md. İpler: kaybolan dilekçe (Müdür'e hiç varmadı; Acemi bunu bilmez, 8'de öğrenir), haritanın sahibi, Cemal'in itirafı, Şeb-i Arus.
 const N = 'Nermin', C = 'Cemal Usta', A = 'Acemi', T = 'Telsiz', ZT = 'Zehra Teyze', AM = 'Ambulans';
 export default {
@@ -33,7 +33,7 @@ export default {
     tezgah: { bek: 10, ofke: 0.05, kademe: [
       ['Tezgâhı yıkıyorum. Yer aşağıda Acemi.', 'Demire vuruyor su, bana geri geliyor.'],
       ['Sırılsıklam oldum. Tezgâhta bir leke yok ama.', 'Tenteye yağmur yağdırdım. Alkış yok.'],
-      ['Bravo. Pazarcıya cila, belediyeye fatura.'],
+      ['Bravo. Tezgâh parlıyor, yer duruyor.'],
       ['Yere bak. Yere.'] ], duzel: ['Suyu yere indirdim. Üstüm kuruyor.'] },
     dizime: { bek: 16, ofke: 0.04, kademe: [
       ['Ayağımın ucuna sıkıyorum. Çizmemi yıkadım.', 'Dibime vuruyorum. Çamur üstüme geliyor.'],
@@ -47,7 +47,7 @@ export default {
     uzak: { bek: 26, ofke: 0.05, kademe: [
       ['Pazar o yanda. Ben nereye gidiyorum?', 'Eve bu yandan gidilmez zaten.'],
       ['Gidersem “kaçtı” derler. Dönüyorum.', 'Yolu biliyorum. O yüzden dönüyorum.'],
-      ['Sürgün yerinden de kaçılır mı? Olmaz.', 'Bir adım daha atarsam geri dönmem. Dön.'],
+      ['İş yarım bırakılır mı? Olmaz.', 'Bir adım daha atarsam geri dönmem. Dön.'],
       ['Harita bende. Kaybolmaya bahanem yok.'] ], duzel: ['Döndüm. Kaçmadım.'] },
     // ---- arkadaşlar gelince aynı hatalara onlar laf atar ----
     'israf-b': { kim: C, bek: 14, ofke: 0.06, kademe: [
@@ -89,7 +89,7 @@ export default {
     'nokta-1': { bek: 0, kademe: [[[['', 'Telefon titredi. Harita kapalıydı ama.'], ['', '“Nermin.” Söz yok. Yalnız bir ışık.']]]] },
     'nokta-2': { bek: 0, kademe: [[[['', '“Aziziye, süpürge. Burası temiz.” Kim bu?'], ['', 'Kanal yok, ölçer yok. Telefonuma yazmış.']]]] },
     'nokta-3': { bek: 0, kademe: [[[['', '“Sedirler, çöp kamyonu. İkisi boş çıktı.”'], ['', 'Ölçeri susturdular. İnsanı susturamadılar.']]]] },
-    'nokta-4': { bek: 0, kademe: [[[[T, 'Kanaldan ben, Fetih’teyim. Mazgal tıkalı, yazdım.'], [T, 'Bizim müdüre deme ha.']]]] },
+    'nokta-4': { bek: 0, kademe: [[[[T, 'Kanaldan ben, Fetih’teyim. Mazgal tıkalı, yazdım.'], [T, 'Adımı da yazıver.']]]] },
     'nokta-5': { bek: 0, kademe: [[[[T, 'Samanpazarı, bahçe. Bu harita açık mı kapalı mı kuzum?'], [A, 'Kapalı.'], [T, 'İyi. Ben yine de yazdım.']]]] },
     'nokta-7': { bek: 0, kademe: [[[[AM, 'Karaman Caddesi, ambulans. Kar gecesi yolu bu açtı bana.'], [AM, 'Rampayı ben yazdım. Herkes görsün.']]]] },
     'nokta-9': { bek: 0, kademe: [[[[N, 'Üç Yedi. Santrali arayan arayana, haritayı soruyorlar.'], [N, 'Bu sefer de kimseye bir şey demedim. Yolluyorum.']]]] },

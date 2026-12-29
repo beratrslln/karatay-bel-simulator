@@ -46,6 +46,6 @@ export function damgaDoku() {
   // yolda çalışma işareti: kırmızı kenarlı üçgen, içinde kürekle çalışan adam (kendi çizimim)
   x.strokeStyle = G; x.lineWidth = 11; x.beginPath(); x.moveTo(955, 314); x.lineTo(1008, 406); x.lineTo(902, 406); x.closePath(); x.stroke(); x.fillStyle = x.strokeStyle = R; x.beginPath(); x.arc(952, 347, 6, 0, 7); x.fill(); x.lineWidth = 8; x.beginPath(); x.moveTo(950, 357); x.lineTo(944, 374); x.lineTo(953, 384); x.lineTo(952, 396); x.moveTo(944, 374); x.lineTo(935, 396); x.stroke(); x.lineWidth = 5; x.beginPath(); x.moveTo(950, 359); x.lineTo(962, 369); x.lineTo(969, 366); x.stroke(); x.lineWidth = 3; x.beginPath(); x.moveTo(957, 360); x.lineTo(977, 384); x.stroke(); x.beginPath(); x.moveTo(966, 397); x.quadraticCurveTo(978, 378, 991, 397); x.fill();
   // rögar kapağındaki kabartma yazı
-  yaz('KARATAY', 896, 446, 40, 232, R, 700); yaz('KANALİZASYON', 896, 482, 28, 232, R, 700);
+  yaz('KONYA', 896, 446, 40, 232, R, 700); yaz('KANALİZASYON', 896, 482, 28, 232, R, 700);
   const g = x.getImageData(0, 0, DW, DH).data, d = new Uint8Array(DW * DH * 4); for (let y = 0; y < DH; y++) d.set(g.subarray(y * DW * 4, (y + 1) * DW * 4), (DH - 1 - y) * DW * 4); c.width = c.height = 1; return { d, w: DW, h: DH, ad: 'is-damga', sabit: true };
 }

@@ -7,7 +7,7 @@ export const KOPRU = {
   4: ['“Kapağını açmadan nerden bileceksin?” dedi Müdür.', 'Güldüler. Biri çayını içmedi, o da güldü.', 'Cevabı biliyorum aslında. Kamyon geri gelirken ötüyor ya… ordan.'],
   5: ['Ölçerler Nermin’in açtığı yedinci kanaldan sesleniyor.', 'Defterin resmini telefona koydum, noktalar üstünde yanıyor.', '“Canlı bu” dedi Nermin. Adı öyle kaldı: Canlı Karatay.', 'Dün gece kanalda biri daha vardı. Dinliyordu.', 'Kar başladı. Rampaya astırdığım sekizinci, eksi altı yazıyor.'],
   6: s => [DEFTERLE(s) ? 'Bebek yetişti. Yolu defter bildi.' : 'Bebek yetişti. Zar zor. Defter biliyordu, ben dinlemedim.', 'Canlı Karatay’a artık yirmi üç kişi bakıyor. Kamyon boşa gitmiyor.', 'Raylara eğilmiş bir ağaç var. Üçgen çizdim.', 'Dilekçeyi verdim. İki hafta oldu, ses yok.'],
-  7: ['“Bana öyle bir kâğıt gelmedi” dedi Müdür. İnanmadım.', 'Ölçerleri de biliyorlar. Biri söylemiş. Kim?', 'Yedinci kanalı susturacaklar. Canlı Karatay kapanıyor.', 'Bu akşam bir kâğıt geldi. Altında Müdür’ün imzası.'],
+  7: ['“Bana öyle bir kâğıt gelmedi” dedi Müdür. İnanmadım.', 'Ölçerleri de biliyorlar. Biri söylemiş. Kim?', 'Yedinci kanalı susturacaklar. Canlı Karatay kapanıyor.', 'Bu akşam bir görev yazısı geldi. İmza yeri boş.'],
   8: ['Ölçerler sustu, sahadakiler yazdı. Harita yine doldu.', 'Söyleyen Cemal Usta’ymış. İkimiz de hortumu bırakmadık.', 'Büro kış planı yapmış. Altında Tuncay’ın adı. Bu gece ona uyacağız.', 'Bu gece Şeb-i Arus. On binler geliyor.'],
   9: ['Şehir bir gece ayakta durdu.', 'Onun planında da çay izi var. Benim bardağımın izi.', 'Müdür “Sabah belediyenin önüne gel” dedi. Sesi ilk kez alçaktı.']
 };

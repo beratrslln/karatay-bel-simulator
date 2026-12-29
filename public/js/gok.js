@@ -24,7 +24,7 @@ const sahte = children => ({ visible: true, layers: KAPALI, children }), ciplak 
 const sade = o => { if (!o.userData.uzak?.isInstancedMesh) return o; let k = sadeler.get(o); if (!k) sadeler.set(o, k = Object.create(o.userData.uzak, { visible: { value: true }, children: { value: [] }, count: { get: () => o.count } })); return k; };
 /** Görünür ve gölge düşüren ağları l'ye ekler */
 const topla = (o, l) => { if (!o.visible) return l; if (o.isMesh && o.castShadow && o.layers.test(KAT0)) l.push(sade(o)); for (const c of o.children) topla(c, l); return l; };
-const yuk = o => { const g = o.geometry, t = Array.isArray(o.material) ? g.groups.reduce((a, q) => a + q.count, 0) : (g.index || g.attributes.position)?.count || 0; return t / 3 * (o.isInstancedMesh ? o.count : g.isInstancedBufferGeometry ? Math.min(g.instanceCount, 1e5) : 1); };
+const yuk = o => { if (o.golgeYuk !== undefined) return o.golgeYuk; /* birleşik yapı ağı (yapi-ag.js): yalnız haritaya giren yapıların üçgenleri */ const g = o.geometry, t = Array.isArray(o.material) ? g.groups.reduce((a, q) => a + q.count, 0) : (g.index || g.attributes.position)?.count || 0; return t / 3 * (o.isInstancedMesh ? o.count : g.isInstancedBufferGeometry ? Math.min(g.instanceCount, 1e5) : 1); };
 const yerinde = (o, sahne) => { for (let k = o; k; k = k.parent) { if (!k.visible) return false; if (k === sahne) return true; } return false; };
 /** Topluluktan biri merkezin R yakınında mı */
 const icinde = (o, m, R) => { const a = o.instanceMatrix.array; for (let i = 0; i < o.count; i++) if (Math.abs(a[i * 16 + 12] - m.x) < R && Math.abs(a[i * 16 + 14] - m.z) < R) return true; return false; };

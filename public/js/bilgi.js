@@ -68,6 +68,7 @@ export const KAYNAK = [
   `Ekran: ${B('https://motion.dev', 'Motion')} (MIT) ve ${B('https://open-props.style', 'Open Props')} (MIT). Yazı tipi: ${B('https://github.com/lettersoup/Sofia-Sans', 'Sofia Sans')} ve ${B('https://github.com/TypeTogether/Playpen-Sans', 'Playpen Sans')} (SIL OFL 1.1).`,
   `Spor araba: ${B('https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept', 'Car Concept')}, Eric Chadwick, Darmstadt Graphics Group GmbH, 2024 (${B('https://creativecommons.org/licenses/by/4.0/', 'CC BY 4.0')}); oyun için değiştirildi. Prius: Ian Chen, Open Robotics (CC0).`,
   `Sesler: ${B('https://bigsoundbank.com', 'BigSoundBank')}, Joseph Sardin (CC0); araba sesleri ${B('https://github.com/pmndrs/racing-game', 'pmndrs racing-game')} (MIT).`,
+  'Hikâyedeki kişiler, olaylar ve konuşmalar kurgudur. Gerçek kişilerle ve kurumların işleyişiyle ilgisi yoktur.',
   'Hikâyedeki konuşma sesleri yapay zekâyla üretildi (Google Gemini); gerçek bir kişinin sesi değildir.',
   'Kat sayısı bilinmeyen binaların yüksekliği tahminidir. Haritada kaydı olmayan evler uydu görüntüsündeki dokuya göre dolduruldu; gerçek ev değildir.',
 ];

@@ -27,7 +27,7 @@ export class Itiraf {
       ...(s === 'cemal' ? [{ cek: 'defter', sure: 0.1, gir: () => this.defterVer() }, ...iki([['Defterin tezgâhta kalmış.', 0.9], ['Doğru çizmişsin.', 3.6, { sonra: 1.4, cik: () => { this.D?.boz(); this.D = null; } }]])] : []),
       ...iki([['Ben söyledim.', s === 'cemal' ? 0.9 : 2.2, { cek: 'yansi' }], ['Ölçerleri de, geceleri de.', 1.3], ...(s === 'tuncay' ? [['Başkasını sandın, değil mi? Sanma. Bendim.', 1.5]] : s === 'nermin' ? [['Nermin’den bilme. O hiçbir şey demedi.', 1.5]] : []), ['Yedi tane saydım. Sekizinciyi bilmiyordum.', 1.3], ['Kanaldaki da bendim. Kaşığım çınladı, bildin sandım.', 1.5], ['Gece vakti, elektrikle, tek başına. Korktum.', 1.6]]),
       { sure: 4.2, gir: () => d.muzik?.sus?.(3) },   // uzun susma: yalnız damlayan su
-      ...iki([['Seni işten alacaklardı.', 0], ['Pazar yerini ben istedim.', 1.2, { sonra: 2.6, don: 1 }]]),
+      ...iki([['Seni sahadan alacaklardı.', 0], ['Pazar yerini ben istedim.', 1.2, { sonra: 2.6, don: 1 }]]),
       { ad: 'karar', gir: () => this.kararBasla() },
       { ad: 'son', gir: () => this.sonBasla() }
     ];

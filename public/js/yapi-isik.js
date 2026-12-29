@@ -2,15 +2,27 @@
 // Böylece ışık kaynağından yayılır, uzaklaştıkça söner ve kaynağa bakmayan yüz karanlık kalır; piksel başına yalnız bir doku okunur.
 import * as THREE from 'three'; import { HS } from './kume.js';
 const SIRA = 4, ENCOK = 4, YUVA = 512;   // haritada yan yana ve üst üste yuva sayısı; sıkıştırılan en büyük ışık; çizelgedeki yer sayısı
+/** Birleşik ağlardaki (yapi-ag.js) yapıların yeri: [x, y, z (ağın ortak noktasından, m), gece ışığı çizelgesindeki sırası ya da -1]. 0. satır boştur */
+export const TABLO_YER = 128;
 /** three.js malzeme kurarken değerleri kopyalar; bunlar ortaktır, kopyası kendisidir */
 const tek = o => Object.assign(o, { clone() { return this; } });
 const harita = tek(new THREE.Data3DTexture(new Uint8Array([128, 128, 128, 0]), 1, 1, 1)), cizelge = tek(new THREE.DataTexture(new Float32Array(YUVA * 3 * 4), YUVA, 3, THREE.RGBAFormat, THREE.FloatType)); harita.minFilter = harita.magFilter = THREE.LinearFilter; harita.needsUpdate = cizelge.needsUpdate = true;
+const tablo = tek(new THREE.DataTexture(new Float32Array(TABLO_YER * 4), TABLO_YER, 1, THREE.RGBAFormat, THREE.FloatType)); tablo.needsUpdate = true;
 /** Bütün simge yapı malzemelerinin paylaştığı değerler */
-export const YAPI_ISIK = { yapiIsik: { value: harita }, yapiYer: { value: cizelge }, yapiKar: { value: tek(new THREE.Vector2(1, 1)) }, yapiBol: { value: tek(new THREE.Vector3(1, 1, 1)) } };
+export const YAPI_ISIK = { yapiIsik: { value: harita }, yapiYer: { value: cizelge }, yapiKar: { value: tek(new THREE.Vector2(1, 1)) }, yapiBol: { value: tek(new THREE.Vector3(1, 1, 1)) }, yapiTablo: { value: tablo } };
+/** YAPI_TABLO tanımlı malzemede (ortak.js) rengin dördüncü değeri yapının çizelgedeki sırasıdır: 65535 (1,0) ayrı duran ağ, 65535 - n birleşik ağda n. yapı. Bu değer görüntüye geçmez */
+const TABLO_VAR = 'defined( YAPI_TABLO ) && defined( USE_COLOR_ALPHA )';
+export const TABLO_BAS = `\n#ifdef YAPI_TABLO\n  uniform highp sampler2D yapiTablo;\n#endif`;
+export const TABLO_RENK = `\n#if ${TABLO_VAR}\n  vColor.a = 1.0;\n#endif\n`;
+export const TABLO_DUNYA = `\n#if ${TABLO_VAR}\n  worldPosition.xyz += yapiT.xyz;\n#endif\n`;
+export const TABLO_KOSE = `\n#if ${TABLO_VAR}\n  vec4 yapiT = vec4( 0.0, 0.0, 0.0, -2.0 ); { int yn = int( ( 1.0 - color.a ) * 65535.0 + 0.5 ); if ( yn > 0 ) yapiT = texelFetch( yapiTablo, ivec2( yn, 0 ), 0 ); } mvPosition.xyz += yapiT.xyz;\n#endif\n`;
 /** Köşe: yapının haritadaki yeri, yapının dünyadaki yerinden bulunur (malzeme paylaşıldığı için ağ başına değer verilemez) */
 export const YAPI_KOSE_BAS = 'varying vec3 vYapi; flat varying vec4 vYuva; uniform highp sampler2D yapiYer; uniform vec2 yapiKar; uniform float evren[8];';
-export const YAPI_KOSE = p => `vYuva = vec4(-1.0); vYapi = vec3(0.0); if (evren[3] > 0.004) { vec2 yo = floor(modelMatrix[3].xz + 0.5); int yi = int(mod(yo.x * yapiKar.x + yo.y * yapiKar.y, ${YUVA}.0)); vec4 y0 = texelFetch(yapiYer, ivec2(yi, 0), 0);
-  if (y0.w > 0.5 && abs(y0.x - yo.x) + abs(y0.y - yo.y) < 0.5) { vYapi = (${p}) * texelFetch(yapiYer, ivec2(yi, 1), 0).xyz + texelFetch(yapiYer, ivec2(yi, 2), 0).xyz; vYuva = vec4(float(int(y0.z) % ${SIRA}), float(int(y0.z) / ${SIRA} % ${SIRA}), float(int(y0.z) / ${SIRA * SIRA}), 1.0); } }`;
+export const YAPI_KOSE = p => `vYuva = vec4(-1.0); vYapi = vec3(0.0); if (evren[3] > 0.004) { vec2 yo = floor(modelMatrix[3].xz + 0.5); int yi = int(mod(yo.x * yapiKar.x + yo.y * yapiKar.y, ${YUVA}.0)); bool yt = false;
+#if ${TABLO_VAR}
+  if (yapiT.w > -1.5) { yt = true; yi = int(floor(yapiT.w + 0.5)); }
+#endif
+  vec4 y0 = texelFetch(yapiYer, ivec2(max(yi, 0), 0), 0); if (y0.w > 0.5 && (yt ? yi >= 0 : abs(y0.x - yo.x) + abs(y0.y - yo.y) < 0.5)) { vYapi = (${p}) * texelFetch(yapiYer, ivec2(yi, 1), 0).xyz + texelFetch(yapiYer, ivec2(yi, 2), 0).xyz; vYuva = vec4(float(int(y0.z) % ${SIRA}), float(int(y0.z) / ${SIRA} % ${SIRA}), float(int(y0.z) / ${SIRA * SIRA}), 1.0); } }`;
 /** Piksel: yapiIsigi(n) dünyadaki yüzey yönüne düşen ışık; haritası olmayan parçada eski düz değer */
 export const YAPI_PIKSEL = `varying vec3 vYapi; flat varying vec4 vYuva; uniform highp sampler3D yapiIsik; uniform vec3 yapiBol;
   float yapiIsigi(vec3 n) { if (vYuva.w < 0.0) return mix(1.0, 0.12, smoothstep(0.4, 0.85, n.y)); vec4 t = texture(yapiIsik, (clamp(vYapi, 0.02, 0.98) + vYuva.xyz) * yapiBol); vec3 y = (t.xyz * 255.0 - 128.0) / 127.0; return t.w * t.w * ${ENCOK}.0 * (max(dot(y, n), 0.0) + 0.05 + 0.2 * (1.0 - min(1.0, length(y)))); }`;
@@ -29,11 +41,16 @@ export function haritaYap(u, sinir, [X, Y, Z]) {
   const a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9], kat = (x, y, z, r, yu) => { a[0] = Math.min(a[0], x - r); b[0] = Math.max(b[0], x + r); a[2] = Math.min(a[2], z - r); b[2] = Math.max(b[2], z + r); a[1] = Math.min(a[1], y - 2); b[1] = Math.max(b[1], y + yu); };
   for (const p of P) kat(p[0], p[1], p[2], 9, 6); for (const l of L) kat(l.x, l.y, l.z, 12, 5); for (const k of u.carpisma || []) if (k.yuk >= 4) { const r = Math.hypot(k.gen, k.der) / 2 + 3; kat(k.x, k.t || 0, k.z, r, k.yuk - (k.t || 0) + 8); }
   if (sinir) for (let i = 0; i < 3; i++) { a[i] = Math.max(a[i], sinir[i] - 1.5); b[i] = Math.min(b[i], sinir[i + 3] + 1.5); } const B = [X, Y, Z], h = B.map((n, i) => Math.max(0.1, b[i] - a[i]) / n), S = new Float32Array(X * Y * Z), V = new Float32Array(X * Y * Z * 3), yat = Math.max(h[0], h[2]);
-  const isit = (x, y, z, R, f) => { const i0 = Math.max(0, Math.floor((x - R - a[0]) / h[0])), i1 = Math.min(X - 1, Math.floor((x + R - a[0]) / h[0])), j0 = Math.max(0, Math.floor((y - R - a[1]) / h[1])), j1 = Math.min(Y - 1, Math.floor((y + R - a[1]) / h[1])), k0 = Math.max(0, Math.floor((z - R - a[2]) / h[2])), k1 = Math.min(Z - 1, Math.floor((z + R - a[2]) / h[2]));
-    for (let k = k0; k <= k1; k++) for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const dx = a[0] + (i + 0.5) * h[0] - x, dy = a[1] + (j + 0.5) * h[1] - y, dz = a[2] + (k + 0.5) * h[2] - z, q = dx * dx + dy * dy + dz * dz; if (q >= R * R) continue; const e = f(dx, dy, dz, q) * (1 - q / R / R); if (e <= 0) continue; const g = e / Math.sqrt(q + 0.3), n = (k * Y + j) * X + i; S[n] += e; V[n * 3] -= dx * g; V[n * 3 + 1] -= dy * g; V[n * 3 + 2] -= dz * g; } };
+  // Hücre ortasının ışığa uzaklığı eksen eksen önden hesaplanır; satırın küreye girmeyen uçları ve koninin dışı hiç hesaplanmaz (binlerce projektör var, açılışın en uzun işlerinden biriydi)
+  const DX = new Float64Array(X), KX = new Float64Array(X), ekle = (n, e, dx, dy, dz, q) => { const g = e / Math.sqrt(q + 0.3); S[n] += e; V[n * 3] -= dx * g; V[n * 3 + 1] -= dy * g; V[n * 3 + 2] -= dz * g; }, son = (n, v, i) => Math.min(n - 1, Math.floor((v - a[i]) / h[i])), bas = (v, i) => Math.max(0, Math.floor((v - a[i]) / h[i]));
+  const isit = (x, y, z, R, satir) => { const i0 = bas(x - R, 0), i1 = son(X, x + R, 0), j0 = bas(y - R, 1), j1 = son(Y, y + R, 1), k0 = bas(z - R, 2), k1 = son(Z, z + R, 2), RR = R * R; for (let i = i0; i <= i1; i++) { const d = DX[i] = a[0] + (i + 0.5) * h[0] - x; KX[i] = d * d; }
+    for (let k = k0; k <= k1; k++) { const dz = a[2] + (k + 0.5) * h[2] - z; for (let j = j0; j <= j1; j++) { const dy = a[1] + (j + 0.5) * h[1] - y; if (dy * dy + dz * dz >= RR) continue; let p = i0, r = i1; while (p <= r && KX[p] + dy * dy + dz * dz >= RR) p++; while (r >= p && KX[r] + dy * dy + dz * dz >= RR) r--; if (p <= r) satir((k * Y + j) * X, p, r, dy, dz, R); } } };
   // projektör: yukarıya ve duvara dönük geniş koni; aydınlattığı duvarın arkasına geçmez
-  for (const [x, y, z, nx, nz, d, R, guc] of P) { const w = (d + 0.45 * yat) ** 2; isit(x, y, z, R, (dx, dy, dz, q) => { const ic = dx * nx + dz * nz, r = Math.sqrt(q) + 0.01, c = (dy * 0.85 + ic * 0.53) / r, ark = Math.max(0, ic - d - 1.2 * yat) / (3 + 0.3 * Math.max(0, dy)), yan = Math.abs(dx * nz - dz * nx) / (Math.max(0, dy) * 0.42 + d * 0.8 + 0.4 * yat); return guc * 4.4 * w / (q * 0.4 + w) * Math.max(0, Math.min(1, c * 1.7 - 0.1)) * Math.max(0, 1 - ark) * Math.exp(-yan * yan * 0.9); }); }
-  for (const l of L) { const g = Math.min(1.6, 0.35 + 0.3 * (l.boy || 3)); isit(l.x, l.y, l.z, 10 + 3 * (l.boy || 3), (dx, dy, dz, q) => g * 7 / (q + 5)); }
+  let nx = 0, nz = 0, d = 0, w = 0, guc = 0; const projektor = (n, p, r0, dy, dz, R) => { const ust = Math.max(0, dy), ab = 3 + 0.3 * ust, yb = ust * 0.42 + d * 0.8 + 0.4 * yat; for (let i = p; i <= r0; i++) { const dx = DX[i], q = KX[i] + dy * dy + dz * dz, ic = dx * nx + dz * nz, r = Math.sqrt(q) + 0.01, c = (dy * 0.85 + ic * 0.53) / r, koni = Math.max(0, Math.min(1, c * 1.7 - 0.1)); if (koni === 0) continue; const ark = Math.max(0, 1 - Math.max(0, ic - d - 1.2 * yat) / ab); if (ark === 0) continue;
+    const yan = Math.abs(dx * nz - dz * nx) / yb, e = guc * 4.4 * w / (q * 0.4 + w) * koni * ark * Math.exp(-yan * yan * 0.9) * (1 - q / R / R); if (e > 0) ekle(n + i, e, dx, dy, dz, q); } };
+  for (const p of P) { [, , , nx, nz, d, , guc] = p; w = (d + 0.45 * yat) ** 2; isit(p[0], p[1], p[2], p[6], projektor); }
+  let parlak = 0; const lamba = (n, p, r, dy, dz, R) => { for (let i = p; i <= r; i++) { const q = KX[i] + dy * dy + dz * dz, e = parlak * 7 / (q + 5) * (1 - q / R / R); if (e > 0) ekle(n + i, e, DX[i], dy, dz, q); } };
+  for (const l of L) { parlak = Math.min(1.6, 0.35 + 0.3 * (l.boy || 3)); isit(l.x, l.y, l.z, 10 + 3 * (l.boy || 3), lamba); }
   const D = new Uint8Array(X * Y * Z * 4); for (let n = 0; n < S.length; n++) { const s = S[n], o = n * 4; for (let e = 0; e < 3; e++) D[o + e] = Math.round(128 + 127 * (s > 1e-5 ? V[n * 3 + e] / s : 0)); D[o + 3] = Math.round(255 * Math.sqrt(Math.min(1, s / ENCOK))); }
   return { olcek: h.map((q, i) => 1 / (q * B[i])), kayma: a.map((q, i) => -q / (h[i] * B[i])), D, X, Y, Z };
 }
@@ -47,8 +64,10 @@ export function sinirBul(kok) { const s = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; let
 export class YapiIsik {
   /** kucuk: telefon düzeyi (harita sekizde bir) */
   constructor(kucuk = false) { this.boy = kucuk ? [32, 14, 32] : [64, 28, 64]; this.liste = []; }
-  /** x, z: yapının dünyadaki yeri; u: kurulan yapının verisi (carpisma, isiklar) */
-  ekle(x, z, u, sinir) { const H = haritaYap(u, sinir, this.boy); if (H) this.liste.push({ x: Math.floor(x + 0.5), z: Math.floor(z + 0.5), H }); return H; }
+  /** x, z: yapının dünyadaki yeri; u: kurulan yapının verisi (carpisma, isiklar); hazir: önceki açılışta saklanan harita (null: ışığı yok, undefined: saklı değil) */
+  ekle(x, z, u, sinir, hazir) { const H = hazir === null || hazir?.X === this.boy[0] ? hazir : haritaYap(u, sinir, this.boy); if (H) this.liste.push({ x: Math.floor(x + 0.5), z: Math.floor(z + 0.5), H }); return H; }
+  /** Yapının yer çizelgesindeki sırası (bitir() sonrasında); haritası yoksa -1 */
+  satir(x, z) { x = Math.floor(x + 0.5); z = Math.floor(z + 0.5); const { x: A, y: B } = YAPI_ISIK.yapiKar.value, i = (((x * A + z * B) % YUVA) + YUVA) % YUVA, q = cizelge.image.data; return q[i * 4 + 3] && q[i * 4] === x && q[i * 4 + 1] === z ? i : -1; }
   /** Haritaları tek dokuda toplar ve yer çizelgesini kurar */
   bitir() {
     const L = this.liste, [X, Y, Z] = this.boy, kat = Math.ceil(L.length / SIRA / SIRA); if (!L.length) return this; const W = X * SIRA, H = Y * SIRA, D = new Uint8Array(W * H * Z * kat * 4), kalan = (v, A, B) => (((v.x * A + v.z * B) % YUVA) + YUVA) % YUVA;

@@ -8,10 +8,14 @@
 // Perde inikken oyun ve film ilerlemez; kare de çizilmez, yalnız duzgun() beklerken çizilir (cizilir). Derlenmemiş programla çizilen tek kare oyunu saniyelerce durdururdu. Sıra numarası: in() ya da ac() çağrılınca eski bekleyişler sonuçsuz kalır.
 import { resimAl } from '../resimler.js';
 const SURE = 240, IYI = 120, bekle = ms => new Promise(r => setTimeout(r, ms));
+/** Hikâye açılırken perdede, görev listesinde ve Kaynaklar'da yazar */
+export const KURGU = 'Bu hikâyedeki kişiler, olaylar ve konuşmalar kurgudur. Gerçek kişilerle ve kurumların işleyişiyle ilgisi yoktur.';
 export class Gecis {
-  constructor(kok = document.body) { const e = this.e = document.createElement('div'), y = document.createElement('span'); e.className = 'gecisPerde'; e.hidden = true; e.setAttribute('role', 'status'); y.textContent = 'Hazırlanıyor'; e.append(y); kok.append(e); this.kapali = this.cizilir = this.kara = false; this.no = 0; this.say = 0; this.iyi = 0; this.soz = null; }
+  constructor(kok = document.body) { const e = this.e = document.createElement('div'), y = document.createElement('span'); e.className = 'gecisPerde'; e.hidden = true; e.setAttribute('role', 'status'); y.textContent = 'Hazırlanıyor'; e.append(y); const u = this.uyari = document.createElement('p'); u.className = 'gecisKurgu'; u.textContent = KURGU; u.hidden = true; e.append(u); kok.append(e); this.kapali = this.cizilir = this.kara = false; this.no = 0; this.say = 0; this.iyi = 0; this.soz = null; }
   /** Uzun bekleyişte siyah yerine bölümün resmi durur, ağır ağır yaklaşır (hareketi ekran kartı yürütür). Perde kalkınca gider */
-  async resim(ad) { if (this.ad === ad) return; this.ad = ad; this.r?.remove(); this.r = null; if (!ad) return; const i = await resimAl(ad).catch(() => null); if (!i || this.ad !== ad) return; i.className = 'gecisResim'; this.r = i; this.e.prepend(i); }
+  async resim(ad) { if (this.ad === ad) return; this.ad = ad; this.uyari.hidden = !ad; this.uyariT = performance.now(); this.r?.remove(); this.r = null; if (!ad) return; const i = await resimAl(ad).catch(() => null); if (!i || this.ad !== ad) return; i.className = 'gecisResim'; this.r = i; this.e.prepend(i); }
+  /** Kurgu uyarısı perdede okunacak kadar kalır; hazırlık daha uzun sürdüyse hiç beklemez */
+  async oku(ms = 4500) { if (this.uyari.hidden || !this.kara) return; const k = this.uyariT + ms - performance.now(); if (k > 0) await bekle(k); }
   /** hemen: görüntü zaten siyahsa solma beklenmez. Tam kararınca çözülür */
   in(hemen = false) {
     if (this.kara) return this.soz; if (!this.kapali) { this.kapali = true; this.cizilir = false; this.no++; } this.kara = true; const e = this.e; clearTimeout(this.z); e.classList.toggle('hemen', hemen); e.hidden = false; void e.offsetWidth; e.classList.add('acik'); return this.soz = bekle(hemen ? 34 : SURE + 40);   // iki kare payı: siyah ekrana gerçekten çıksın

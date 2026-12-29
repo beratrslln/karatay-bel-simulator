@@ -66,7 +66,7 @@ function olay(d, o) {
   const G = d.G, S = G.S, i = o.is, s = i?.semt ?? -1; if (o.tur === 'dogdu') { i.kendin = !!KAPI[i.tur] && !!(i.kapi = KAPI[i.tur].yer(d, G.C.ag, i)); soyle(d, 'Nermin', `${SEMT[s]?.[0] || i.yer}: ${IS[i.tur].ad.toLocaleLowerCase('tr')}.`, 5); } else if (o.tur === 'bitti') { const elle = G.is?.no === i.no; S.bitti(s, { elle, tasti: i.tasti }); if (!i.tasti) d.duzeldi?.('tasti'); if (elle) d.an?.('elle-bitti'); else if (S.r() < 0.5) d.an?.('mahalle-bitti', { kim: SEMT[s]?.[0] }); else if (o.arac) d.an?.('bitti-' + o.arac, { kim: G.C.kimlik(o.arac) }); G.kay = 1; } else if (o.tur === 'tasti') { S.tasti(s); if (d.tepki && !d.tepki('mahalle-' + i.tur, { kim: SEMT[s]?.[0] })) d.tepki('tasti'); }
 }
 function sehirOlayi(d, o) {
-  const G = d.G; if (o.tur === 'rutbe') { const a = o.rutbe.ac.map(t => ARAC[t].ad).join(', '); d.muzik?.vurgu?.('basari'); G.C.soyle('Müdür', o.rutbe.ad === 'Müdür' ? 'Masam senin artık. Çekmece boş, sen doldur.' : `${o.rutbe.ad} oldun. Hayırlı olsun.${a ? ` ${a} aracı da sende.` : ''}`, 0.8); kilitler(d); if (o.rutbe.oto || G.S.k.rutbe >= 2) G.oto = true; G.kay = 1; } else if (o.tur === 'gun') { hava(d); G.kay = 1; }
+  const G = d.G; if (o.tur === 'rutbe') { const a = o.rutbe.ac.map(t => ARAC[t].ad).join(', '); d.muzik?.vurgu?.('basari'); G.C.soyle('Müdür', o.rutbe.ad === 'Müdür' ? 'Ben emekli oluyorum. Masa sana emanet.' : `${o.rutbe.ad} oldun. Hayırlı olsun.${a ? ` ${a} aracı da sende.` : ''}`, 0.8); kilitler(d); if (o.rutbe.oto || G.S.k.rutbe >= 2) G.oto = true; G.kay = 1; } else if (o.tur === 'gun') { hava(d); G.kay = 1; }
 }
 /** Günün havası: karlı gün. Tuncay o gün meydandadır, küreğe hâlâ alışamamıştır */
 const TUN = [468.2, 98.6], TUN_UZAK = 90;

@@ -1,6 +1,6 @@
 // "npm run liste" üretir, elle değiştirme.
-self.SURUM = '7b185edf504b';
-self.DUNYA = 'd36f560c1760';
+self.SURUM = '26d5ccdfffef';
+self.DUNYA = 'dd704cac7727';
 self.DOSYALAR = [
  "./",
  "arayuz.css",
@@ -324,6 +324,7 @@ self.DOSYALAR = [
  "js/tramvay.js",
  "js/ucus.js",
  "js/uzakyol.js",
+ "js/yapi-ag.js",
  "js/yapi-isik.js",
  "js/yapi-liste.js",
  "js/yapilar/agizdis1.js",
