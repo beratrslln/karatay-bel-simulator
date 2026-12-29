@@ -167,7 +167,7 @@ export class Is {
   /** Kutu (u eksenine koşut); kat: K ya da I. mal metreyle döşenir */
   kutu(u0, u1, v0, v1, y0, y1, mal, renk, o = {}) { const G = (o.ince ? this.I : this.K).g(mal, renk); kut(G, [(u0 + u1) / 2, y0, (v0 + v1) / 2], [1, 0], u1 - u0, y1 - y0, v1 - v0, o.alt ?? false, typeof mal === 'string' ? 6 : mal.userData.olcek || 6); return this; }
   /** Yazı: yolun a noktasında başlar, gen boyunca; y alt kot */
-  yazi(yol, a, gen, y, ad, d = 0.06, o = {}) { const [i, x0, x1] = YZ[ad], h = gen * 64 / (x1 - x0), N = yol.n(a), P0 = yol.k(a, d), P1 = yol.k(a + gen, d), ters = (P1[0] - P0[0]) * N[2] - (P1[1] - P0[1]) * N[0] < 0, [p, q] = ters ? [P1, P0] : [P0, P1], v0 = 1 - (i * 64 + 62) / 1024, v1 = 1 - (i * 64 + 2) / 1024; (o.ince === false ? this.K : this.I).g(YAZI(), '#ffffff').dort([p[0], y, p[1]], [q[0], y, q[1]], [q[0], y + h, q[1]], [p[0], y + h, p[1]], N, [[x0 / 1024, v0], [x1 / 1024, v0], [x1 / 1024, v1], [x0 / 1024, v1]]); return this; }
+  yazi(yol, a, gen, y, ad, d = 0.06, o = {}) { const [i, x0, x1] = YZ[ad], h = gen * 64 / (x1 - x0), N = yol.n(a), P0 = yol.k(a, d), P1 = yol.k(a + gen, d), ters = (P1[0] - P0[0]) * N[2] - (P1[1] - P0[1]) * N[0] < 0, [p, q] = ters ? [P1, P0] : [P0, P1], v0 = 1 - (i * 64 + 56) / 1024, v1 = 1 - (i * 64 + 2) / 1024, y0 = y + h * 0.1; /* alt satırın İ noktaları bu satıra taşar; harflerin altındaki boşluk kesilir */ (o.ince === false ? this.K : this.I).g(YAZI(), '#ffffff').dort([p[0], y0, p[1]], [q[0], y0, q[1]], [q[0], y + h, q[1]], [p[0], y + h, p[1]], N, [[x0 / 1024, v0], [x1 / 1024, v0], [x1 / 1024, v1], [x0 / 1024, v1]]); return this; }
 
   // ---------- arazi üstü ----------
   /** Döşeme: çokgen araziye serilir. d: araziden pay */

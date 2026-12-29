@@ -11,6 +11,10 @@ export const YAPILAR = {   // ad: [enlem, boylam, yarıçap m]
   meramtip: [37.88532, 32.43216, 260], meramdevlet: [37.86099, 32.44586, 210], meramtipeski: [37.8763, 32.4313, 230],
   beyhekim: [37.98845, 32.48380, 230], beyhekim2: [37.99150, 32.47975, 210], beyhekim3: [37.99085, 32.48650, 230], beyhekim4: [37.99397, 32.48505, 170],
   ozelhast1: [37.88406, 32.45634, 160], ozelhast2: [37.89373, 32.49605, 140],
+  ozelhast9: [37.97928, 32.52287, 130], ozelhast10: [37.94513, 32.50212, 140], ozelhast11: [37.96546, 32.51707, 140], ozelhast12: [37.898674, 32.485064, 110],
+  agizdis1: [37.94948, 32.49224, 130], agizdis2: [37.87245, 32.48637, 110],
+  ozelhast3: [37.865746, 32.491132, 90], ozelhast4: [37.87949, 32.44871, 110], ozelhast5: [37.86655, 32.48728, 90], ozelhast13: [37.866825, 32.499338, 100],
+  ozelhast6: [37.878122, 32.488908, 90], ozelhast7: [37.877864, 32.489117, 90], ozelhast8: [37.87698, 32.49426, 90], karataypol: [37.866735, 32.503805, 100],
   kadindogum: [37.91041, 32.50084, 180],
   m1avm: [37.95106, 32.49621, 330], otogar: [37.95049, 32.50946, 240], selcuker: [37.94874, 32.49158, 170], kelebek: [37.94858, 32.46187, 170], kelebekpark: [37.949436, 32.463349, 230]
 };
@@ -24,7 +28,7 @@ for (const [ad, [e, b, R]] of Object.entries(YAPILAR)) {
   for (const o of hepsi) {
     if (gor.has(o.type + o.id)) continue; gor.add(o.type + o.id);
     // özel hastanelerde gerçek ad ve iletişim bilgisi dosyaya yazılmaz
-    const t = /^ozelhast/.test(ad) && o.tags && (o.tags.amenity || o.tags.healthcare) ? Object.fromEntries(Object.entries(o.tags).filter(([k]) => !/name|operator|brand|website|contact|phone|email|wiki/.test(k))) : o.tags || {};
+    const t = /^ozelhast/.test(ad) && o.tags && (o.tags.amenity || o.tags.healthcare || !o.tags.highway && /hastane|hospital/i.test(o.tags.name + o.tags.building)) ? Object.fromEntries(Object.entries(o.tags).filter(([k]) => !/name|operator|brand|website|contact|phone|email|wiki/.test(k))) : { ...o.tags }; for (const k of Object.keys(t)) if (/website|contact|phone|email|fax|^url$|mobile|facebook|instagram|twitter/i.test(k)) delete t[k];   // iletişim bilgisi hiçbir yapının dosyasına yazılmaz
     if (o.geometry) { const n = cevir(o.geometry); if (yakin(n)) sekiller.push({ id: o.type[0] + o.id, t, n }); }
     else if (o.members) for (const m of o.members) if (m.geometry) { const n = cevir(m.geometry); if (yakin(n)) sekiller.push({ id: 'r' + o.id, rol: m.role, t, n }); }
   }
