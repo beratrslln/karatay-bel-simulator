@@ -381,8 +381,8 @@ export class Yapici {
     const g = new THREE.PlaneGeometry(gen, yuk); g.translate(0, yuk / 2, 0); return this.ekle(m, g, o);
   }
 
-  /** Çarpışma kutusu: jet buna girerse çarpar. x,z merkez; gen,der boyut; yuk tepe yüksekliği; don radyan */
-  engel(x, z, gen, der, yuk, don = 0) { const p = new THREE.Vector3(x, 0, z).applyMatrix4(this.m), a = Math.atan2(-this.m.elements[2], this.m.elements[0]); this.carpisma.push({ x: p.x, z: p.z, gen, der, yuk: yuk + p.y, don: don + a, t: p.y }); return this; }
+  /** Çarpışma kutusu: jet buna girerse çarpar. x,z merkez; gen,der boyut; yuk tepe yüksekliği; don radyan. alt verilirse kutu havada asılıdır: tabanı o yükseklikte kalır, altından yürünür (içi gezilen kubbenin üstü) */
+  engel(x, z, gen, der, yuk, don = 0, alt = null) { const p = new THREE.Vector3(x, 0, z).applyMatrix4(this.m), a = Math.atan2(-this.m.elements[2], this.m.elements[0]); this.carpisma.push({ x: p.x, z: p.z, gen, der, yuk: yuk + p.y, don: don + a, t: p.y }); if (alt !== null) Object.assign(this.carpisma.at(-1), { t: alt + p.y, y0: alt + p.y, asili: true }); return this; }
   /** Gece parlayan nokta (kırmızı ikaz lambası, fener): renk ve boy (m) */
   lamba(x, y, z, renk = '#ffd9a0', boy = 3) { const p = new THREE.Vector3(x, y, z).applyMatrix4(this.m); this.isiklar.push({ x: p.x, y: p.y, z: p.z, renk, boy }); return this; }
 

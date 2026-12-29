@@ -132,7 +132,7 @@ const ic = p => p[0] > SINIR.x0 && p[0] < SINIR.x1 && p[1] > SINIR.z0 && p[1] < 
 const yollar = [], tuneller = [], graf = new Map(), SANTIYE = 11, bagli = s => s <= 7 || s === SANTIYE;
 for (const e of ul) {
   const t = e.tags, yapim = t.highway === 'construction' && t.construction in SINIF && SINIF[t.construction] <= 6; if (!t.highway || !(t.highway in SINIF || yapim) || t.area === 'yes' || t.covered === 'yes') continue;
-  let altgecit = t.tunnel && t.tunnel !== 'no'; if (altgecit && (yapim || SINIF[t.highway] > 6)) continue;
+  let altgecit = t.tunnel && t.tunnel !== 'no' && t.tunnel !== 'building_passage'; if (altgecit && (yapim || SINIF[t.highway] > 6)) continue;
   if (altgecit && !nk(e.geometry).every(ic)) { if (uzunluk(nk(e.geometry)) > 250) continue; altgecit = false; }   // şehir dışındaki kısa alt geçit yer düzeyinde çizilir
   if (yapim) t.highway = t.construction;   // yapımı süren yol: şantiye sınıfı
   const s = yapim ? SANTIYE : SINIF[t.highway], tek = t.oneway === 'yes' || t.junction === 'roundabout', L = parseInt(t.lanes); let g = yapim ? (SINIF[t.construction] === 0 ? 14 : 8) : L ? L * 3.4 + 0.6 : GEN[s]; if (!L && !tek && s <= 2) g *= 1.35; if (s === 7 && /Sokak|Sokağı|Çıkmaz/.test(t.name || '')) g = 4.4;

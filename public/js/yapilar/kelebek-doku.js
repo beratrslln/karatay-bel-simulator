@@ -1,6 +1,6 @@
 // Kelebekler Vadisi'nin dokuları ve yapım yardımcıları. kelebek.js (sera ve meydan) ile kelebekpark.js (park) kullanır, tek başına yapı değildir.
 import * as THREE from 'three';
-import { doku, ozelMalzeme } from '../ortak.js';
+import { ayrinti, doku, ozelMalzeme } from '../ortak.js';
 import { Ag, benek, gri, leke } from '../yerleske.js';
 
 export const PI = Math.PI, ara = (a, b, t) => a + (b - a) * t, kis = (v, a, b) => Math.max(a, Math.min(b, v)), yum = t => { t = kis(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -18,6 +18,26 @@ export class Kap {
   g(mal, renk = '#ffffff', uv, hucre) { const k = (typeof mal === 'string' ? mal : mal.name) + renk + (uv || '') + (hucre || ''); let v = this.m.get(k); if (!v) this.m.set(k, v = { mal, renk, uv, hucre, G: new Orgu() }); return v.G; }
   bas() { const f = () => { for (const { mal, renk, uv, hucre, G } of this.m.values()) if (!G.bos && hucre) { const q = uvH(hucre, [0.06, 0.94, 0.06, 0.94]), kt = v => { v = ((v % 2) + 2) % 2; return v > 1 ? 2 - v : v; }; for (let i = 0; i < G.u.length; i += 2) { G.u[i] = ara(q[0][0], q[1][0], kt(G.u[i])); G.u[i + 1] = ara(q[0][1], q[3][1], kt(G.u[i + 1])); } } for (const { mal, renk, uv, G } of this.m.values()) if (!G.bos) this.y.ekle(mal, G.geo(), { renk, uv: uv || (typeof mal === 'string' ? 'kutu' : 'aynen') }); }; this.ince ? this.y.ince(f) : f(); }
 }
+
+/** Yakına gelince açılan ayrıntı: uz(kamera, yapının yeri) gözün uzaklığını verir, sinir metreden yakınsa içindekiler çizilir (three.js düğümü çizimden önce kendisi yoklar) */
+export class Perde extends THREE.LOD {
+  constructor(uz, sinir) { super(); this.name = 'perde'; this.uz = uz; this.sinir = sinir; this.acik = true; }
+  update(kam) { const k = kam.matrixWorld.elements, m = this.matrixWorld.elements, v = this.uz(k[12] - m[12], k[13] - m[13], k[14] - m[14]) < this.sinir * (this.acik ? 1.12 : 1); this.acik = v; for (const c of this.children) c.visible = v; }
+}
+/** Ayrı biriktirilen ince parçaları ana yapının ayrıntı grubuna perdeyle ekler */
+export function perdele(kok, y, uz, sinir) { const g = y.bitir(), p = new Perde(uz, sinir), u = kok.userData, v = g.userData; for (const kat of ['kaba', 'ince']) for (const o of [...v[kat].children]) p.add(o); u.ince.add(p); u.ucgen += v.ucgen; u.ag += v.ag; u.carpisma.push(...v.carpisma); u.isiklar.push(...v.isiklar); return p; }
+/** Yapının kendi ayrıntı grubunu perdeler; gece ışıkları dışarıda kalır */
+export function perdeKoy(kok, uz, sinir) { const g = kok.userData.ince, p = new Perde(uz, sinir); for (const o of [...g.children]) if (!o.material?.userData.led) p.add(o); g.add(p); return p; }
+/** Hiç çizilmeyen ağlar (uzak kabuk, döşeme tavanı) kapalı grupta durur: çizici her karede kümelerini yoklamasın */
+export function gizle(kok) { for (const kat of ['kaba', 'ince']) { const g = kok.userData[kat], l = g.children.filter(o => o.material?.visible === false); if (!l.length) continue; const q = new THREE.Group(); q.name = 'gizli'; q.visible = false; q.add(...l); g.add(q); } }
+/** Üst üste binen yapraklar: önce yalnız derinlikleri çizilir, sonra her pikselde yalnız en öndeki yaprak boyanır. Görüntü değişmez; yaprağın ardında kalan şehir de boyanmaz. Köşeler ortaktır, bellek artmaz (yalnız yüksek düzey) */
+export function onDerin(kok, ad) {
+  if (ayrinti.hafif) return; const l = []; kok.traverse(o => { if (o.isMesh && o.material.name === ad) l.push(o); }); if (!l.length) return;
+  const m = l[0].material, D = onDerin[ad] ||= { on: Object.assign(new THREE.MeshBasicMaterial({ map: m.map, alphaTest: m.alphaTest, side: m.side, colorWrite: false, polygonOffset: true, polygonOffsetFactor: 0.5, polygonOffsetUnits: 1 }), { name: ad + '-derin' }), asil: Object.assign(m.clone(), { defines: { ...m.defines }, onBeforeCompile: m.onBeforeCompile, customProgramCacheKey: m.customProgramCacheKey, depthWrite: false }) };
+  for (const o of l) { const g = new THREE.BufferGeometry(); g.setIndex(o.geometry.index); for (const k in o.geometry.attributes) g.setAttribute(k, o.geometry.attributes[k]); g.boundingSphere = o.geometry.boundingSphere; g.userData = { ...o.geometry.userData }; const b = new THREE.Mesh(g, D.on); b.name = 'derin su'; /* bu adla biten ağa gölge açılmaz */ b.matrixAutoUpdate = false; b.renderOrder = -1; o.material = D.asil; o.parent.add(b); }
+}
+/** İki yüzü de saydam cam: three.js bunu iki geçişte çizer ve her karede malzemeyi iki kez yeniler. Arka ve ön yüz ayrı ağ olunca görüntü aynı kalır, o iş kalkar */
+export function ikiYuz(o) { if (ayrinti.hafif) return; const yap = s => { const m = o.material.clone(); m.side = s; m.defines = { ...o.material.defines }; m.onBeforeCompile = o.material.onBeforeCompile; m.customProgramCacheKey = o.material.customProgramCacheKey; return m; }, C = ikiYuz.m ||= [yap(THREE.BackSide), yap(THREE.FrontSide)], b = new THREE.Mesh(o.geometry, C[1]); b.name = o.name + '-on'; b.matrixAutoUpdate = false; b.castShadow = b.receiveShadow = false; b.renderOrder = o.renderOrder + 0.5; o.material = C[0]; o.parent.add(b); }
 
 // ---------- biçimler ----------
 /** Yönlü kutu: o alt yüzün ortası, t uzun eksenin yönü [x, z] */
@@ -45,6 +65,8 @@ export function kure(G, p, r, kat = 0, e = [1, 1, 1], ust = false) {
 }
 /** Çelik düğümün üstündeki yuvarlak kapak: n yönüne bakan küçük kubbe */
 export function dugme(G, p, n, r, m = 6) { const a = birim(capraz(n, Math.abs(n[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0])), b = capraz(n, a), H = [[1, 0, 0.35], [0.74, 0.72, 0.75]].map(([w, y, e]) => Array.from({ length: m }, (_, i) => { const t = i / m * 2 * PI, d = arti(a.map(v => v * Math.cos(t)), b, Math.sin(t)); return [arti(arti(p, d, r * w), n, r * y), birim(arti(d, n, e * 1.6))]; })), U = [[0, 0], [0.05, 0], [0.05, 0.05], [0, 0.05]], T = arti(p, n, r); for (let i = 0; i < m; i++) { const j = (i + 1) % m, q = [H[0][i], H[0][j], H[1][j], H[1][i]]; G.dortN(q.map(v => v[0]), q.map(v => v[1]), U); G.ucN([H[1][i][0], H[1][j][0], T], [H[1][i][1], H[1][j][1], n], U); } }
+/** Uzaktan bakılan düğüm: beş yüzlü alçak koni, yumuşak gölgelenir */
+export function tepecik(G, p, n, r, m = 5) { const a = birim(capraz(n, Math.abs(n[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0])), b = capraz(n, a), K = Array.from({ length: m }, (_, i) => { const t = i / m * 2 * PI, d = arti(a.map(v => v * Math.cos(t)), b, Math.sin(t)); return [arti(p, d, r), birim(arti(d, n, 0.7))]; }), T = arti(p, n, r * 0.9), U = [[0, 0], [0.05, 0], [0.05, 0.05]]; for (let i = 0; i < m; i++) { const q = K[i], w = K[(i + 1) % m]; G.ucN([q[0], w[0], T], [q[1], w[1], n], U); } }
 /** Düşey silindir ya da koni */
 export function sil(G, x, y, z, r0, r1, yuk, n = 10, kapak = false) { const E = (r0 - r1) / Math.max(0.01, yuk), Q = i => { const a = i / n * 2 * PI, c = Math.cos(a), s = Math.sin(a); return [[x + c * r0, y, z + s * r0], [x + c * r1, y + yuk, z + s * r1], birim([c, E, s]), a]; }; for (let i = 0; i < n; i++) { const p = Q(i), q = Q(i + 1), u = r0 / 4; G.dortN([p[0], q[0], q[1], p[1]], [p[2], q[2], q[2], p[2]], [[p[3] * u, 0], [q[3] * u, 0], [q[3] * u, yuk / 4], [p[3] * u, yuk / 4]]); if (kapak) G.uc([x, y + yuk, z], p[1], q[1], [0, 1, 0]); } }
 /** 3B noktalardan geçen yumuşak çizgi */
@@ -135,8 +157,9 @@ export const CAM = () => { const m = ozelMalzeme('kb-cam', 512, 512, (g, w, h, r
   g.clearRect(0, 0, w, h); const s = w / 2; for (let k = 0; k < 4; k++) { g.save(); g.translate((k % 2) * s, (k >> 1) * s); g.beginPath(); g.rect(0, 0, s, s); g.clip(); const v = [1, 0.82, 1.18, 0.92][k], a = [0.5, 0.6, 0.44, 0.55][k], d = g.createLinearGradient(0, 0, s * 0.5, s); d.addColorStop(0, `rgba(${70 * v | 0},${138 * v | 0},${140 * v | 0},${a})`); d.addColorStop(1, `rgba(${36 * v | 0},${98 * v | 0},${104 * v | 0},${a + 0.06})`); g.fillStyle = d; g.fillRect(0, 0, s, s); g.strokeStyle = 'rgba(20,40,44,.96)'; g.lineWidth = 8; g.beginPath(); g.moveTo(0, s); g.lineTo(s, s); g.moveTo(0, s); g.lineTo(s / 2, 0); g.lineTo(s, s); g.stroke(); g.restore(); }
 }, { puruz: 0.07, metal: 0.3, aydinlatma: 0.05, tohum: 223 });
   if (!m.transparent) { m.transparent = true; m.depthWrite = false; m.normalMap = null; m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', '{ float nv = abs(dot(normalize(vViewPosition), normal)); diffuseColor.a = mix(diffuseColor.a, 1.0, 0.72 * pow(1.0 - nv, 2.6)); if (diffuseColor.a < 0.93) diffuseColor.a *= 1.0 - 0.72 * evren[3]; }\n#include <opaque_fragment>'); }; m.customProgramCacheKey = () => 'kb-cam'; } return m; };
-/** Uzaktaki kaba hâlde camın yerine geçen koyu kabuk. Hiç çizilmez; yalnız telefon düzeyinin uzak ağına (hafif-dunya.js) renk ve biçim verir, çünkü oraya saydam ağ girmez */
-let uzak = null; export const UZAKCAM = () => { if (!uzak) { uzak = new THREE.MeshBasicMaterial({ color: '#ffffff', vertexColors: true, visible: false }); uzak.name = 'kb-uzakcam'; uzak.defines = { AYDINLATMA: '0.30' }; uzak.userData.olcek = 1; uzak.userData.renk = '#356e7b'; } return uzak; };
+/** Uzaktaki kaba hâlde camın yerine geçen koyu kabuk. Hiç çizilmez; yalnız telefon düzeyinin uzak ağına (hafif-dunya.js) renk ve biçim verir, çünkü oraya saydam ağ girmez. O ağ rengi köşeden okur: doku 4 x 4 düz renktir (olcek verilmez, yoksa ortalaması okunur). Satırlar diklikten düzlüğe: dik yanlarda içerinin yeşili, tepede göğün yansıması; sütunlar koyu cam, açık cam, kafes, görünmez tavan */
+export const UZAKRENK = ['#12302e', '#173a37', '#44625f', '#1c3034', '#12333a', '#184249', '#456a73', '#1c3034', '#163c49', '#1d4d5b', '#507a88', '#1c3034', '#1f4c5e', '#286075', '#628b9c', '#1c3034'], uzakUv = k => [(k % 4 + 0.5) / 4, 1 - ((k >> 2) + 0.5) / 4];
+let uzak = null; export const UZAKCAM = () => { if (!uzak) { uzak = new THREE.MeshBasicMaterial({ color: '#ffffff', vertexColors: true, visible: false, map: doku(64, 64, g => UZAKRENK.forEach((c, i) => { g.fillStyle = c; g.fillRect(i % 4 * 16, (i >> 2) * 16, 16, 16); }), { tekrar: false, hemen: true }) }); uzak.name = 'kb-uzakcam'; uzak.defines = { AYDINLATMA: '0.30' }; uzak.userData.renk = '#356e7b'; } return uzak; };
 
 /** Meydan taşı: 8 m; 40 x 20 cm bej-gri plaklar, su izleri */
 export const TAS = () => one(ozelMalzeme('kb-zemin-tas', 1024, 1024, (g, w, h, r) => {
@@ -177,7 +200,7 @@ export const BITKI = () => { const m = ozelMalzeme('kb-bitki', 1024, 1024, (g, w
   goz(13, () => { obek(260, 0.56, v => ye(v * 0.9), 16); for (let i = 0; i < 90; i++) { const a = r() * 6.3, q = Math.sqrt(r()) * 100; g.fillStyle = i % 3 ? '#e0b022' : '#ecd06a'; g.beginPath(); g.arc(S / 2 + Math.cos(a) * q, S * 0.5 + Math.sin(a) * q * 0.86, 4.6, 0, 7); g.fill(); } });
   goz(14, () => { for (let k = 0; k < 9; k++) { const a = -PI / 2 + (k - 4) * 0.23 + (r() - 0.5) * 0.1, L = 190 + r() * 46; for (let s = 24; s < L; s += 7) { const t = s / L, x = S / 2 + Math.cos(a) * s * 0.94, y = S - 4 + Math.sin(a) * s + t * t * 30 * Math.abs(k - 4) / 3; for (const e of [-1, 1]) yap(x + e * 15, y - 8, a + e * 0.8, 20 * (1 - 0.4 * t), 4.2, ye(r() * 0.8 + 0.2 * t, 0.4)); } } });
 }, { puruz: 0.8, aydinlatma: 0.95, saydam: true, tohum: 239 });
-  if (!m.userData.kbB) { m.userData.kbB = 1; m.alphaTest = 0.42; m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  normal = normalize(vNormal);'); /* kartın iki yüzü de aynı ışığı alır */ }; m.customProgramCacheKey = () => 'kb-bitki'; } return m; };
+  if (!m.userData.kbB) { m.userData.kbB = 1; m.alphaTest = 0.42; m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  normal = normalize(vNormal);').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  if (evren[3] > 0.004) totalEmissiveRadiance += diffuseColor.rgb * vec3(0.92, 0.84, 0.36) * evren[3] * 0.6 * yapiIsigi((vec4(-normal, 0.0) * viewMatrix).xyz);'); /* kartın iki yüzü de aynı ışığı alır; geceleyin alttan vuran lamba yaprağın içinden geçer */ }; m.customProgramCacheKey = () => 'kb-bitki'; } return m; };
 
 // ---------- kelebekler ----------
 let kelebekM = null;

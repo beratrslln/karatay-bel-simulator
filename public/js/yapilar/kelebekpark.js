@@ -1,11 +1,11 @@
 // Kelebekler Vadisi Parkı: seranın doğusundaki tören meydanı ve havuzlar, Macera Kompleksi, Çiçek Bahçesi, ağaçlı yürüyüş yolu ve çimdeki taş desenler.
 // Yerleşim uydu görüntüsünden (metre, seranın merkezine göre), kulelerin ve kaydırakların biçimi park fotoğraflarından. Yükseklikler (15 m kule, 13 m çocuk kulesi) belediye haberinden.
 // Tahmini: çiçek renklerinin sırası, su fıskiyeleri, kelebekli direk heykelin yeri, oyun aletlerinin iç ayrıntısı.
-import { ozelMalzeme, Yapici, rastgele } from '../ortak.js';
+import { ayrinti, ozelMalzeme, Yapici, rastgele } from '../ortak.js';
 import { xz } from '../cografya.js';
 import { kot, leke, benek } from '../yerleske.js';
 import { LEDM, ledCizgi, ledNokta, YERISIK } from './selcuker-doku.js';
-import { ara, ara3, arti, B, birim, BITKI, boru, capr, capraz, CIM, cubuk, daire, egri2, egri3, eksi, hucreUv, Kap, kay, kenar, kis, kure, kut, pano, PI, ser, sil, uvH, uvU } from './kelebek-doku.js';
+import { ara, ara3, arti, B, birim, BITKI, boru, capr, capraz, CIM, cubuk, daire, egri2, egri3, eksi, hucreUv, Kap, kay, kenar, kis, kure, kut, pano, perdeKoy, PI, ser, sil, uvH, uvU } from './kelebek-doku.js';
 
 const [SX, SZ] = xz(37.94858, 32.46187), [OX, OZ] = xz(37.949436, 32.463349), DX = OX - SX, DZ = OZ - SZ, TABAN = kot(OX, OZ) + 0.05;
 /** Seranın merkezine göre verilen yerleri parkın eksenine çevirir */
@@ -132,5 +132,7 @@ export function kur() {
     const [cx, cz] = N(...[[-3.8, -197.1]][0]); ciz(daire(cx, cz, 8, 34, 0.5).slice(0, 26), false, 0.5); for (let i = 0; i < 6; i++) { const f = don0(cx + DX, cz + DZ, i * PI / 3, 1); ciz(egri2([[1, 0], [3, -1.8], [6.4, 0], [3, 1.8]].map(f), 1, true), true); ciz(egri2([[3.2, 0], [5, -2.4], [6.8, -2.9]].map(f), 1)); } ciz(daire(cx, cz, 1.3, 9), true);
     const cicekC = (x, z, b, n) => { const f = don0(x, z, 0.3, b); ciz(daire(...f([0, 0]), b * 0.28, 9), true); for (let i = 0; i < n; i++) { const a = i / n * 2 * PI, c = f([Math.cos(a) * 0.64, Math.sin(a) * 0.64]); ciz(daire(...c, b * 0.32, 9), true, 0.28); } }; for (const [p, b, n] of [[[[29.1, -174.2]][0], 4.6, 6], [[[37.6, -185.7]][0], 5.4, 9], [[[46.2, -197.3]][0], 4.2, 5], [[[22.7, -165.8]][0], 1.8, 0], [[[53.2, -206.1]][0], 2.4, 0]]) cicekC(...p, b, n);
     { const f = don0(...[[95.1, -162.8]][0], 0.35, 7.6); for (const l of [[[-0.9, -0.2], [-0.4, -0.7], [0.1, -0.2], [0, 0.4], [-0.5, 0.3]], [[0, 0.4], [0.1, -0.3], [0.5, -0.9], [1, -0.4], [0.6, 0.3]], [[-0.1, -0.2], [0.15, -0.8], [0.45, -0.85], [0.2, -0.1]]]) ciz(egri2(l.map(f), 1, true), true, 0.42); ciz(egri2([[0.1, 0.4], [0.2, 0.9], [-0.1, 1.3]].map(f), 1), false, 0.42); } }
-  K.bas(); I.bas(); L.bas(); const g = y.bitir(); g.traverse(o => { if (o.isMesh && o.name === 'kaba:su') o.castShadow = false; }); return g;
+  K.bas(); I.bas(); L.bas(); const g = y.bitir(); g.traverse(o => { if (o.isMesh && o.name === 'kaba:su') o.castShadow = false; });
+  // ince parçalar parkın kullanılan yerlerine yaklaşınca açılır; yükseldikçe daha uzaktan görünür
+  const yer = YOL_YOK.map(([x, z, r]) => [x - OX, z - OZ, r]); perdeKoy(g, (x, u, z) => { let d = 1e9; for (const [a, b, r] of yer) d = Math.min(d, Math.hypot(x - a, z - b) - r); return Math.max(0, d) - 1.5 * Math.max(0, u - 25); }, ayrinti.hafif ? 45 : 125); return g;
 }
