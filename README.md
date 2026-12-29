@@ -1,6 +1,6 @@
 # Konya Simülasyonu
 
-Tarayıcıda oynanan 3B Konya oyunu. Üç kipi vardır: **Canlı Karatay** (hikâye: belediyede sahada çalışan bir işçinin projesi), **Online** (arkadaşlarla aynı şehirde) ve **Uçak** (Konya'nın üzerinde jet uçuşu). Şehir gerçek ölçüsündedir (1 birim = 1 metre): arazi, yollar, binalar ve pistler gerçek harita verisinden kurulur; Mevlana Müzesi, Alaeddin Tepesi, Karatay Belediyesi gibi yapılar fotoğraflara bakılarak tek tek modellendi.
+Tarayıcıda oynanan 3B Konya oyunu. Üç kipi vardır: **Canlı Karatay** (hikâye: belediyede sahada çalışan bir işçinin projesi), **Online** (arkadaşlarla aynı şehirde) ve **Serbest** (Konya'nın üzerinde jet uçuşu). Şehir gerçek ölçüsündedir (1 birim = 1 metre): arazi, yollar, binalar ve pistler gerçek harita verisinden kurulur; Mevlana Müzesi, Alaeddin Tepesi, Karatay Belediyesi gibi yapılar fotoğraflara bakılarak tek tek modellendi.
 
 ## Çalıştırma
 
@@ -31,6 +31,7 @@ Testler: `npm test`. Ağ denemeleri (`test/oda-dayanik.test.js`) zaman ölçer; 
 Menüdeki **Online** ile oda kurulur, 4 harfli kod ya da bağlantı gönderilir. Bir odada en çok 8 kişi olur. Aynı ağda herkes `http://<bilgisayarın adresi>:5190` adresinden girer; farklı yerlerden oynamak için sunucunun internette yayında olması gerekir.
 
 - **Düzen:** oyuncu kendi uçağını beklemeden sürer, durumunu saniyede en çok 30 kez yollar; ötekiler kısa bir payla geçmişten, aradaki noktalar doldurularak çizilir. Pay hattın titremesine göre kendini ayarlar.
+- **Uçak türü:** paket büyümez, tür dönüş dördeyinin boyunda taşınır (`oda-paket.js`). Ötekiler o uçağın sade modelini görür; eski sürümdeki oyuncu NF-5 görür.
 - **Yol:** oyuncular önce doğrudan bağlanmayı dener (WebRTC), olmazsa sunucu üzerinden oynanır. Doğrudan yolda oyuncuların internet adresi birbirine görünür. `sunucu.mjs` bunun için aynı kapıda UDP üzerinden STUN yanıtı da verir; TURN yoktur.
 - **Çarpışma:** jet jete, jet yayaya, yaya yayaya. İki taraf da kendi ekranında hesaplar, sonuç bildirimle eşlenir. Odada düşen uçak düştüğü yerin üstünde yeniden doğar.
 - **Kopma:** yer 90 sn saklanır, oyuncu aynı numarayla döner. Yavaş hatta eski durumlar atlanır, görüntü geride kalmaz.
@@ -40,10 +41,11 @@ Yayınlarken: sunucu WebSocket (`/oda`) desteklemelidir, yalnız dosya sunan bar
 
 ## Oyun
 
-Menüde üç kip yan yana durur; fare, dokunma, klavye okları ya da oyun koluyla gezilir. Hikâye, bırakılan görevden sürer; biten görevin sahneleri yeniden izlenebilir. Hikâye dokuz görevdir; sonunda bütün şehri Canlı Karatay haritasından yönettiğin serbest oyun açılır. Arabada **T** radyo kanalını değiştirir. **Uçak** kipinde:
+Ana menüde altta üç kart vardır: **Hikâye**, **Online**, **Serbest**. Arkadaki büyük resim seçili karta göre değişir: Hikâye’de sıradaki görevin sahnesi, Online’da üstünden iki uçak geçen on yer sırayla, Serbest’te seçilen uçak. Resimler geceden gündüze döner; Ayarlar’daki "Menüde gün doğuşu" bunu kapatır, bilgisayar yetişemezse kendiliğinden kapanır. Fare, dokunma, klavye okları ya da oyun koluyla gezilir. Hikâye, bırakılan görevden sürer; biten görevin sahneleri yeniden izlenebilir. Hikâye dokuz görevdir; sonunda bütün şehri Canlı Karatay haritasından yönettiğin serbest oyun açılır. Arabada **T** radyo kanalını değiştirir. **Serbest** kipte uçağını menüden seçersin:
 
 - **Şehir turu:** otomatik pilotla ya da elle simge yapıların üstünden geçilir, her yapının bilgi kartı açılır.
 - **Yapıları gez:** kamera her yapının çevresinde döner.
+- **Uçaklar:** gösteri jeti (NF-5), yolcu uçağı, pervaneli eğitim uçağı ve gece jeti. Seçim saklanır (`ayar.ucak`). Her birinin sürati, dönüşü, kalkış hızı, motor sesi ve kamera uzaklığı ayrıdır. Yolcu uçağında **C** burundan bakar, eğitim uçağında gösterge paneli çalışır. Kol uçuşu jetlerledir: yolcu ya da eğitim uçağı seçiliyken gösteri NF-5 ile uçulur. Hikâyede uçak değişmez. Çizim yükü hiçbirinde NF-5'i geçmez.
 - **Serbest uçuş, gösteri uçuşu, zaman yarışı, Konya'ya iniş.**
 - Günün saati güneş sürüklenerek, hava düğmelerle seçilir.
 
@@ -67,7 +69,7 @@ Oyun duraklayınca görüntü ekranda kalır ama yeniden çizilmez; menünün ar
 | Yer | Görev |
 | --- | --- |
 | `public/index.html`, `oyun.css`, `arayuz.css`, `js/oyun.js` | Sayfa, görünüm, oyun döngüsü, kameralar |
-| `js/acilis.js`, `menu.js`, `resimler.js`, `akis.js`, `gun.js` | Açılıştaki resim geçişleri; üç kipli menü, görev ve uçuş listeleri; menü resimleri (`public/medya/`, hepsi oyundan çekildi); yazıların oturuşu; saat seçimi |
+| `js/acilis.js`, `menu.js`, `menu-sahne.js`, `menu-resim.js`, `resimler.js`, `akis.js`, `gun.js` | Açılıştaki resim geçişleri; üç kartlı ana menü ve arkasındaki geceden gündüze dönen resimler (`public/medya/saat/`, telefon için `k/`), görev ve uçuş listeleri; menü resimleri (`public/medya/`, hepsi oyundan çekildi); yazıların oturuşu; saat seçimi |
 | `js/mini-harita.js`, `yer-adi.js` | Oyun içi küçük harita; bulunulan sokağın adı |
 | `js/ucus.js`, `otopilot.js`, `kumanda.js`, `parmak.js` | Uçuş fiziği (gerçekçi ve kolay), asılı kalma, otomatik pilot, tuş / dokunma (aynı anda birden çok parmak) / oyun kolu |
 | `js/yaya.js` | Yürüyüş: adım, zıplama, bina ve yapılara çarpma, haritada seçilen noktaya en yakın boş yer |
@@ -94,7 +96,9 @@ Oyun duraklayınca görüntü ekranda kalır ama yeniden çizilmez; menünün ar
 | `js/otobus.js` | Belediye otobüsleri: 52, 53, 86 ve Karatay Belediyesi'nin önünden geçen 29, 30, 65, 87. Uzaktaki saate göre ilerler, yakındaki trafiğin bir aracı olur. Otobüsün yeri tek işlevden gelir (`konum`). Güzergâhı `veri/otobus.bin` içindedir, `araclar/otobus-hazirla.mjs` üretir |
 | `js/hareket.js` | Kamerayla birlikte giden ya da kımıldayan yakın nesnelerin (işçi, iş araçları) piksel piksel hareketi: birikimli kenar yumuşatma onlarda iz bırakmaz |
 | `js/hikaye/` | Hikâye kipi (aşağıda) |
-| `js/jet.js`, `jet-kokpit.js`, `jetgolge.js` | Uçak, kokpit, uçağın gölgesi |
+| `js/jet.js`, `jet-kokpit.js`, `jetgolge.js` | Gösteri jeti, kokpiti, uçağın gölgesi |
+| `js/ucaklar.js` | Seçilebilen uçakların listesi ve `ucakKur(ad, { sade })`. Dosya yalnız uçak seçilince iner. Sıra ağdaki tür numarasıdır: yeni uçak sona eklenir, en çok dört tür taşınır |
+| `js/ucak-yolcu.js`, `ucak-egitim.js`, `ucak-gece.js`, `ucak-parca.js` | Öteki uçaklar ve ortak model parçaları. Hepsi `jetKur` ile aynı arayüzü verir. Uçuş özellikleri `ucus.js` içindeki `UCUS_TURU`, tınıları `ses.js` içindeki `TINI` tablosundadır |
 | `js/havaalani.js`, `isiklar.js`, `meydan.js`, `izler.js`, `ses.js`, `yatay.js` | Pistler, gece ışıkları, Mevlana Meydanı, duman, sesler, telefonda yan ekran |
 | `js/oyun-muzik.js` | Hikâye dışındaki müzik (menü, uçuş, yürüyüş, tramvay) ve araç radyosu; kanallar `hikaye/muzik/parca-serbest.js` içindeki `KANAL` |
 | `js/sehir-ses.js`, `ses-kayit.js`, `public/ses/` | Şehrin, binilen arabanın ve tramvayın sesi: gerçek kayıtlar, three.js ses sınıflarıyla yerinden çalınır. Hangi dosyanın hangi bölümü çalınacak `ses-kayit.js` içindedir. Motorun iki kaydı (rölanti ve yüksek devir) hep aynı devri söyleyecek hızda çalınır |

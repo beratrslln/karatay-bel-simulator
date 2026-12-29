@@ -47,3 +47,8 @@ export async function resimAl(ad, on = false) { const i = new Image(); i.decodin
 export const isit = l => { for (const ad of l) if (RESIM[ad] && !cozulen.has(ad)) cozulen.set(ad, [resimAl(ad).catch(() => null), RESIM[ad].on ? resimAl(ad, true).catch(() => null) : null]); };
 /** Bir kareyi kutu olarak kurar: arka plan ve varsa ayrı duran özne */
 export async function kareYap(ad) { const r = RESIM[ad], [a, o] = await Promise.all([resimAl(ad), r.on ? resimAl(ad, true).catch(() => null) : null]), e = document.createElement('div'); e.className = 'kare'; e.dataset.ad = ad; e.style.setProperty('--ox', r.odak[0] / 100); e.style.setProperty('--oy', r.odak[1] / 100); a.className = 'arka'; e.append(a); if (o) { o.className = 'on'; e.append(o); } return e; }
+
+// ---- menünün saatli resimleri: aynı kameradan n saat (geceden gündüze), uçaklar ayrı katman. ucak: [sol %, üst %, en %, boy %] ----
+export { SAHNE_RESMI } from './menu-resim.js';
+/** i: kaçıncı saat, u: kaçıncı uçak (-1 arka plan), kucuk: telefon için 1280 en */
+export const sahneYol = (ad, i, u = -1, kucuk = false) => new URL(`../medya/saat/${kucuk ? 'k/' : ''}${ad}-${i}${u < 0 ? '' : '-u' + u}.webp`, import.meta.url).href;

@@ -1,5 +1,11 @@
 // Uçağın sesleri tarayıcıda üretilir: motor, art yakıcı, rüzgâr, uyarılar ve neyle çalınan sakin bir taksim. Şehrin sesleri gerçek kayıttır, sehir-ses.js içindedir ve aynı ana hatta bağlanır.
 const lin = (p, v, c, s = 0.08) => p.setTargetAtTime(v, c.currentTime, s);
+/** Uçağa göre tını (ucaklar.js ses alanı). [boşta, tam gazda eklenen]: gG gövde gürültüsünün gücü, gF süzgeci (Hz), tG/tF tıslama, vin türbin ıslığı (Hz), vG ıslığın gücü, guc toplam ses. pal: pervanenin gücü; tek sesli kanat vuruşu, [Hz boşta, tam gazda eklenen] */
+const TINI = {
+  jet: { gG: [0.3, 0.5], gF: [260, 900], tG: [0.1, 0.22], tF: [1500, 2600], vin: [1150, 2300], vG: 1, guc: 1, pal: 0 },
+  fan: { gG: [0.3, 0.62], gF: [150, 380], tG: [0.035, 0.09], tF: [850, 1250], vin: [390, 900], vG: 0.7, guc: 0.85, pal: 0 },
+  pervane: { gG: [0.12, 0.16], gF: [170, 330], tG: [0.012, 0.04], tF: [1900, 1300], vin: [1500, 800], vG: 0.2, guc: 0.7, pal: 0.62, palF: [84, 74] }
+};
 export class Ses {
   /** hafif: telefon. Ses daha uzun tamponla ve daha az örnekle işlenir: işlemci bir an yetişemeyince çıtırdamaz */
   constructor({ hafif = false } = {}) { this.hafif = hafif; this.bagli = true; this.susAn = 0; this.acik = true; this.muzik = true; this.k = null; }
@@ -15,12 +21,18 @@ export class Ses {
     this.ruz = kaynak(1.1); this.rF = suz('bandpass', 700, 0.5); this.rG = kz(0); this.ruz.connect(this.rF); this.rF.connect(this.rG); this.rG.connect(ana);
     this.muzKz = kz(this.muzik ? 0.5 * (this.mKat || 1) : 0); this.soyKz = kz(1); this.muzKz.connect(this.soyKz); this.soyKz.connect(ana);
   }
-  /** d: {devir, ay, surat, kokpit, uzak, doppler, calis} */
+  /** Pervane: kanat vuruşu ve katları, iki testere dalgası az akortsuz; gövdenin titremesi için yavaş dalgalanma. İlk pervaneli uçakta kurulur */
+  _pervane() {
+    const k = this.k, z = this.pG = k.createGain(), f = this.pF = k.createBiquadFilter(), n = k.createGain(), l = k.createOscillator(), lg = k.createGain(); z.gain.value = 0; f.type = 'lowpass'; f.frequency.value = 700; f.Q.value = 0.8; n.gain.value = 0.8; l.frequency.value = 6.3; lg.gain.value = 0.16; l.connect(lg); lg.connect(n.gain); l.start(); n.connect(f); f.connect(z); z.connect(this.dis);
+    return this.pal = [[1, 'sawtooth', 0.5], [1.006, 'sawtooth', 0.36], [0.2, 'triangle', 0.55], [2.004, 'square', 0.1]].map(([o, tip, g]) => { const s = k.createOscillator(), y = k.createGain(); s.type = tip; y.gain.value = g; s.connect(y); y.connect(n); s.start(); return { s, o }; });
+  }
+  /** d: {devir, ay, surat, kokpit, uzak, doppler, calis, tur: 'jet' | 'fan' | 'pervane'} */
   guncelle(d) {
-    const k = this.k; if (!k || k.state !== 'running') return; const u = d.kokpit ? 0.42 : 1 / (1 + Math.max(0, d.uzak - 18) / 150), dp = Math.min(1.7, Math.max(0.55, d.doppler || 1)), v = d.calis ? 1 : 0, r = d.devir; this.jetGuc = v * u * (0.3 + 0.7 * r + d.ay); this.jetIc = !!(v && d.kokpit); /* şehir sesi motorun altında kalsın */
+    const k = this.k; if (!k || k.state !== 'running') return; const u = d.kokpit ? 0.42 : 1 / (1 + Math.max(0, d.uzak - 18) / 150), dp = Math.min(1.7, Math.max(0.55, d.doppler || 1)), v = d.calis ? 1 : 0, r = d.devir, T = TINI[d.tur] || TINI.jet; this.jetGuc = v * u * (0.3 + 0.7 * r + d.ay) * T.guc; this.jetIc = !!(v && d.kokpit); /* şehir sesi motorun altında kalsın */
     if (v) { this.susAn = 0; if (!this.bagli) { this.bagli = true; this.motorKz.connect(this.ana); this.rG.connect(this.ana); } } else if (this.bagli) { this.susAn ||= k.currentTime; if (k.currentTime - this.susAn > 1) { this.bagli = false; this.motorKz.disconnect(); this.rG.disconnect(); } } if (!this.bagli) return;   /* yürürken susan jetin sesi boşuna hesaplanmaz */
-    lin(this.motorKz.gain, v * u * 1.05, k); lin(this.dis.frequency, d.kokpit ? 1100 : 600 + 11000 * u, k); lin(this.gG.gain, 0.3 + r * 0.5, k); lin(this.gF.frequency, (260 + r * 900) * dp, k); lin(this.tG.gain, 0.1 + r * 0.22, k); lin(this.tF.frequency, (1500 + r * 2600) * dp, k); lin(this.aG.gain, d.ay * 1.7, k); lin(this.lg.gain, d.ay * 0.4, k); lin(this.aF.frequency, 210 * dp, k); lin(this.govde.playbackRate, 0.8 * dp, k);
-    for (const o of this.vin) { lin(o.s.frequency, (1150 + r * 2300) * o.o * dp, k); lin(o.g.gain, o.v * (0.35 + 0.65 * r) * (d.kokpit ? 0.6 : 1), k); } const h = Math.min(1.3, d.surat / 260); lin(this.rG.gain, v * h * h * (d.kokpit ? 0.34 : 0.13 * u), k); lin(this.rF.frequency, 420 + h * 900, k);
+    lin(this.motorKz.gain, v * u * 1.05, k); lin(this.dis.frequency, d.kokpit ? 1100 : 600 + 11000 * u, k); lin(this.gG.gain, T.gG[0] + r * T.gG[1], k); lin(this.gF.frequency, (T.gF[0] + r * T.gF[1]) * dp, k); lin(this.tG.gain, T.tG[0] + r * T.tG[1], k); lin(this.tF.frequency, (T.tF[0] + r * T.tF[1]) * dp, k); lin(this.aG.gain, d.ay * 1.7, k); lin(this.lg.gain, d.ay * 0.4, k); lin(this.aF.frequency, 210 * dp, k); lin(this.govde.playbackRate, 0.8 * dp, k);
+    for (const o of this.vin) { lin(o.s.frequency, (T.vin[0] + r * T.vin[1]) * o.o * dp, k); lin(o.g.gain, o.v * (0.35 + 0.65 * r) * (d.kokpit ? 0.6 : 1) * T.vG, k); }
+    if (T.pal || this.pal) { const P = this.pal || this._pervane(); lin(this.pG.gain, T.pal * (0.35 + 0.65 * r), k); if (T.pal) { lin(this.pF.frequency, (d.kokpit ? 420 : 520) + r * 700, k); for (const o of P) lin(o.s.frequency, (T.palF[0] + r * T.palF[1]) * o.o * dp, k, 0.16); } } const h = Math.min(1.3, d.surat / 260); lin(this.rG.gain, v * h * h * (d.kokpit ? 0.34 : 0.13 * u), k); lin(this.rF.frequency, 420 + h * 900, k);
   }
   /** Biri konuşurken müzik geri çekilir */
   soylerken(v) { if (this.k) lin(this.soyKz.gain, v ? 0.5 : 1, this.k, v ? 0.12 : 0.5); }

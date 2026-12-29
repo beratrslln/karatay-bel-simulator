@@ -42,7 +42,7 @@ class Uzak {
   constructor(o) {
     this.no = o.no; this.d = []; this.basladi = false; this.gec = 100; this.gecHiz = 0; this.hedef = 100; this.ort = 80; this.sap = 12; this.taban = 20; this.gAn = 0; this.saatBozuk = this.koptu = false; this.kopAn = 0; this.jDevre = this.yDevre = 0; this.yer = new Fark(3); this.don = new Fark(3); this.yay = new Fark(4);
     this.yaya = { x: 0, y: 0, z: 0, bas: 0, egim: 0, surat: 0, kos: false, yerde: true, hx: 0, hy: 0, hz: 0, binek: null }; this.binek = {};
-    this.cikti = { no: o.no, ad: o.ad, renk: o.renk, bekliyor: false, jet: { x: 0, y: 0, z: 0, q: [0, 0, 0, 1], hx: 0, hy: 0, hz: 0, devir: 0, ay: 0, takim: 0, duman: false, yerde: false, askida: false, kaza: false }, yaya: null, yas: 0, pay: this.yer.p };
+    this.cikti = { no: o.no, ad: o.ad, renk: o.renk, bekliyor: false, jet: { x: 0, y: 0, z: 0, q: [0, 0, 0, 1], hx: 0, hy: 0, hz: 0, devir: 0, ay: 0, takim: 0, duman: false, yerde: false, askida: false, kaza: false, ucak: 0 }, yaya: null, yas: 0, pay: this.yer.p };
   }
   sifirla() { this.d.length = 0; this.basladi = false; this._duz(); this._yayaDuz(); }
   _duz() { this.yer.sil(); this.don.sil(); } _yayaDuz() { this.yay.sil(); }
@@ -114,7 +114,7 @@ class Uzak {
     if (a.jDevre !== this.jDevre) { this.jDevre = a.jDevre; this._duz(); } if (a.yDevre !== this.yDevre) { this.yDevre = a.yDevre; this._yayaDuz(); }
     c.bekliyor = a.bekliyor || this.koptu || T - d[d.length - 1].z > SESSIZ; j.x = H.p[0] + E.p[0]; j.y = H.p[1] + E.p[1]; j.z = H.p[2] + E.p[2]; j.hx = H.v[0] / H.kis; j.hy = H.v[1] / H.kis; j.hz = H.v[2] / H.kis;   // hız gösterilen anınkidir: çarpışma yas kadar ileri götürürken görüntünün yavaşlaması karışmaz
     dondur(R3[0], R3[1], R3[2], H.q, j.q);
-    j.devir = A.devir + (B.devir - A.devir) * u; j.ay = A.ay + (B.ay - A.ay) * u; j.takim = A.takim + (B.takim - A.takim) * u; j.duman = A.duman; j.yerde = A.yerde; j.askida = A.askida; j.kaza = A.kaza;
+    j.devir = A.devir + (B.devir - A.devir) * u; j.ay = A.ay + (B.ay - A.ay) * u; j.takim = A.takim + (B.takim - A.takim) * u; j.duman = A.duman; j.yerde = A.yerde; j.askida = A.askida; j.kaza = A.kaza; j.ucak = A.ucak || 0;
     if (H.yaya) { const y = c.yaya = this.yaya, P = a.yaya, R = b?.yaya || P; y.x = H.y[0] + G.p[0]; y.y = H.y[1] + G.p[1]; y.z = H.y[2] + G.p[2]; y.bas = sar(H.y[3] + G.p[3]); y.hx = H.yv[0] + G.v[0]; y.hy = H.yv[1] + G.v[1]; y.hz = H.yv[2] + G.v[2]; y.egim = P.egim + (R.egim - P.egim) * u; y.surat = P.surat + (R.surat - P.surat) * u; y.kos = P.kos; y.yerde = P.yerde; y.binek = P.binek ? binekAra(P.binek, R.binek, u, this.binek) : null; if (suruyor(P) && (!b?.yaya || b.ySic)) { y.binek.hiz = H.hiz; y.surat = Math.abs(H.hiz); } } else c.yaya = null;
     // duran oyuncu seyrek yollar: verisi eski sayılmaz
     const durgun = !b && T - a.z < SEYREK * 3 && Math.abs(a.hx) + Math.abs(a.hy) + Math.abs(a.hz) < 0.1 && !(a.yaya?.surat > 0.1); c.yas = durgun ? this.gec : T - H.an;
@@ -130,16 +130,16 @@ const ARABA_ARA = ['egim', 'yatis', 'hiz', 'direksiyon', 'kayma', 'devir'];
 const suruyor = y => y?.binek?.tur === 'araba';
 const al = (y, j) => j === 0 ? y.x : j === 1 ? y.y : j === 2 ? y.z : y.bas;
 
-const bosDurum = () => ({ z: 0, bekliyor: false, jet: { x: 0, y: 0, z: 0, q: [0, 0, 0, 1], hx: 0, hy: 0, hz: 0, devir: 0, ay: 0, takim: 0, duman: false, yerde: false, askida: false, kaza: false }, yaya: null });
+const bosDurum = () => ({ z: 0, bekliyor: false, jet: { x: 0, y: 0, z: 0, q: [0, 0, 0, 1], hx: 0, hy: 0, hz: 0, devir: 0, ay: 0, takim: 0, duman: false, yerde: false, askida: false, kaza: false, ucak: 0 }, yaya: null });
 function kopyala(d, s, yaya) {
-  const j = d.jet, k = s.jet; s.bekliyor = !!d.bekliyor; k.x = j.x; k.y = j.y; k.z = j.z; for (let i = 0; i < 4; i++) k.q[i] = j.q[i]; k.devir = j.devir; k.ay = j.ay; k.takim = j.takim; k.duman = !!j.duman; k.yerde = !!j.yerde; k.askida = !!j.askida; k.kaza = !!j.kaza;
+  const j = d.jet, k = s.jet; s.bekliyor = !!d.bekliyor; k.x = j.x; k.y = j.y; k.z = j.z; for (let i = 0; i < 4; i++) k.q[i] = j.q[i]; k.devir = j.devir; k.ay = j.ay; k.takim = j.takim; k.duman = !!j.duman; k.yerde = !!j.yerde; k.askida = !!j.askida; k.kaza = !!j.kaza; k.ucak = j.ucak | 0;
   const dur = s.bekliyor || k.kaza; k.hx = dur ? 0 : j.hx; k.hy = dur ? 0 : j.hy; k.hz = dur ? 0 : j.hz;                                   // duran oyun hız bildirmez, yoksa ötekilerde titrer
   if (d.yaya) { const y = d.yaya; s.yaya = yaya; yaya.x = y.x; yaya.y = y.y; yaya.z = y.z; yaya.bas = y.bas; yaya.egim = y.egim || 0; yaya.surat = dur ? 0 : y.surat || 0; yaya.kos = !!y.kos; yaya.yerde = !!y.yerde; const b = y.binek; if (b) { const h = yaya.binekYeri ||= {}; for (const k in h) if (!(k in b)) delete h[k]; const r1 = h.r1, r2 = h.r2; Object.assign(h, b); if (b.tur === 'araba') { h.r1 = renkAl(b.r1, r1); h.r2 = renkAl(b.r2, r2); if (dur) h.hiz = h.kayma = 0; } yaya.binek = h; } else yaya.binek = null; } else s.yaya = null;
 }
 /** Araç rengini kendi dizisine kopyalar: oyun aynı diziyi yerinde değiştirse de fark görülür */
 const renkAl = (k, h) => { h ||= [0, 0, 0]; for (let i = 0; i < 3; i++) h[i] = k?.[i] ?? 0; return h; }, renkFark = (a, b) => a[0] !== b[0] || a[1] !== b[1] || a[2] !== b[2];
 function degisti(a, b) {
-  const j = a.jet, k = b.jet; if (a.bekliyor !== b.bekliyor || !a.yaya !== !b.yaya || j.duman !== k.duman || j.yerde !== k.yerde || j.askida !== k.askida || j.kaza !== k.kaza) return true;
+  const j = a.jet, k = b.jet; if (a.bekliyor !== b.bekliyor || !a.yaya !== !b.yaya || j.duman !== k.duman || j.yerde !== k.yerde || j.askida !== k.askida || j.kaza !== k.kaza || j.ucak !== k.ucak) return true;
   if (fark(j.x, k.x, 0.01) || fark(j.y, k.y, 0.01) || fark(j.z, k.z, 0.01) || fark(j.hx, k.hx, 0.05) || fark(j.hy, k.hy, 0.05) || fark(j.hz, k.hz, 0.05) || fark(j.devir, k.devir, 0.01) || fark(j.ay, k.ay, 0.01) || fark(j.takim, k.takim, 0.01)) return true;
   for (let i = 0; i < 4; i++) if (fark(j.q[i], k.q[i], 0.0008)) return true;
   const y = a.yaya, w = b.yaya; return !!y && (fark(y.x, w.x, 0.01) || fark(y.y, w.y, 0.01) || fark(y.z, w.z, 0.01) || fark(y.bas, w.bas, 0.01) || fark(y.egim, w.egim, 0.02) || fark(y.surat, w.surat, 0.05) || y.kos !== w.kos || y.yerde !== w.yerde || binekDegisti(y.binek, w.binek));

@@ -40,25 +40,30 @@
 <div id="resim" class="yok" aria-hidden="true"></div>
 <main id="menu" data-ekran="ana" hidden>
   <header>
-    <h1>Konya Simülasyonu</h1><button type="button" id="menuGeri" hidden>Geri</button>
-    <nav id="menuUst" aria-label="Oyun"><button type="button" id="menuHarita">Harita</button><button type="button" data-ac="ayarlar">Ayarlar</button><button type="button" data-ac="yardim">Tuşlar</button><button type="button" data-ac="kaynaklar">Kaynaklar</button><button type="button" data-tam hidden>Tam ekran</button><button type="button" data-kur hidden>Telefona yükle</button></nav>
+    <button type="button" id="menuGeri" hidden>Geri</button>
+    <nav id="menuUst" aria-label="Oyun"><button type="button" id="menuKip" aria-current="page">Hikâye</button><button type="button" id="menuHarita">Harita</button><button type="button" data-ac="ayarlar">Ayarlar</button><button type="button" data-ac="yardim">Tuşlar</button><button type="button" id="menuCik">Çıkış</button></nav>
+    <div id="menuYan"><button type="button" data-tam hidden>Tam ekran</button><button type="button" data-kur hidden>Telefona yükle</button><button type="button" data-ac="kaynaklar">Kaynaklar</button><span>v1.0</span></div>
   </header>
   <div id="paneller">
-    <section class="panel" data-kip="hikaye"><div class="panelResim" aria-hidden="true"></div><div class="panelYazi"><h2>Canlı Karatay</h2><p id="hikayeNot"></p><div class="satir"><button type="button" class="ana" id="hikayeSur">Başla</button><button type="button" class="cizgili" id="hikayeListe">Görevler</button></div></div></section>
-    <section class="panel" data-kip="online"><div class="panelResim" aria-hidden="true"></div><div class="panelYazi"><h2>Online</h2><p>Aynı şehirde birlikte uç, sür, yürü</p><div class="satir"><button type="button" class="ana" id="menuOda">Arkadaşınla oyna</button></div></div></section>
-    <section class="panel" data-kip="ucak"><div class="panelResim" aria-hidden="true"></div><div class="panelYazi"><h2>Uçak</h2><p>Şehir turu, serbest uçuş, yarış, iniş</p><div class="satir"><button type="button" class="ana" id="ucakAc">Uçuş seç</button></div></div></section>
+    <h1 id="logo" aria-label="Konya Simülasyonu"><svg viewBox="0 0 330 104" aria-hidden="true"><path d="M20 104v-9h22V80h4c1-15 13-25 28-27v-7l1.500-4 1.500 4v7c15 2 27 12 28 27h4v9h9V38h-3v-5h3.500V17L122 1l3.500 16v16h3.500v5h-3v51h11V74h9v-7c4-14 17-23 32-25v-8l1.500-5 1.500 5v8c15 2 28 11 32 25v7h9v15h13V62h-2v-5h3V41c0-1 1-2 2-2.500L256 12v-6l1.500-5 1.500 5v6l19 26.500c1 .500 2 1.500 2 2.500v16h3v5h-2v27h12v15z"/><path class="oyuk" d="M242 44v44M248.500 44v44M255 44v44M261.500 44v44M268 44v44M274.500 44v44"/></svg><b>Konya</b><span>Simülasyonu</span></h1>
+    <section class="panel" data-kip="hikaye"><p class="ust" id="hikayeNo"></p><h2 id="hikayeAd">Canlı Karatay</h2><p class="yer" id="hikayeNot"></p><p class="metin" id="hikayeMetin"></p><div class="satir"><button type="button" class="ana" id="hikayeSur">Başla</button><button type="button" class="cizgili" id="hikayeListe">Görevler</button></div></section>
+    <section class="panel" data-kip="online" hidden><p class="ust" id="onlineYer"></p><h2>Online</h2><p class="metin">Bir oda kur, arkadaşın koduyla gelsin. Aynı şehirde birlikte uçun, sürün, yürüyün.</p><div class="satir"><button type="button" class="ana" id="menuOda">Arkadaşınla oyna</button></div></section>
+    <section class="panel" data-kip="ucak" hidden><p class="ust">Uçağını seç</p><div id="ucakSec"><button type="button" class="ok" id="ucakOnce" aria-label="Önceki uçak"></button><h2 id="ucakAd" aria-live="polite">NF-5</h2><button type="button" class="ok ileri" id="ucakSonra" aria-label="Sonraki uçak"></button></div><p class="yer" id="ucakHiz"></p><p class="metin" id="ucakMetin"></p><div class="satir"><button type="button" class="ana" id="ucakUc">Uç</button><button type="button" class="cizgili" id="ucakAc">Uçuş seç</button></div></section>
+    <div id="kartlar" role="group" aria-label="Oyun kipi"><button type="button" class="kart" data-kip="hikaye"><i aria-hidden="true"></i><b>Hikâye</b></button><button type="button" class="kart" data-kip="online"><i aria-hidden="true"></i><b lang="en">Online</b></button><button type="button" class="kart" data-kip="ucak"><i aria-hidden="true"></i><b>Serbest</b></button></div>
+    <p id="slogan">Konya’yı keşfet, yaşa, hisset</p><p id="menuIpucu" aria-hidden="true"><kbd>Enter</kbd> Seç <kbd>Esc</kbd> Çıkış</p>
   </div>
   <section class="liste" id="hikayeEkran" aria-label="Canlı Karatay hikâyesi" hidden>
     <div class="sutun"><h2>Canlı Karatay</h2><p class="kurgu">Kişiler ve olaylar kurgudur.</p><ol id="isler"></ol></div>
     <div class="ayrinti"><h3></h3><p></p><div class="satir"></div></div>
   </section>
-  <section class="liste" id="ucakEkran" aria-label="Uçak" hidden>
-    <div class="sutun"><h2>Uçak</h2><nav id="gorevler" aria-label="Uçuşlar"></nav>
+  <section class="liste" id="ucakEkran" aria-label="Serbest uçuş" hidden>
+    <div class="sutun"><h2>Serbest</h2><nav id="gorevler" aria-label="Uçuşlar"></nav>
       <div id="ucusAyar"><div id="gunes"></div><div class="secim" id="havaSec" role="group" aria-label="Hava"></div><div class="secim" id="zorSec" role="group" aria-label="Uçuş kipi"></div></div></div>
     <div class="ayrinti"><h3></h3><p></p><div class="satir"></div></div>
   </section>
   <section id="bitti" aria-label="Görev bitti" hidden><div class="bant"><p>Görev bitti</p><h2></h2><p class="sure"></p><div class="satir"></div></div></section>
   <p id="menuHata" role="alert"></p><p id="menuBekle">Hazırlanıyor</p>
+  <section id="cikis" aria-label="Çıkış" hidden><h2>Oyundan çıktın</h2><p>Kaldığın yer kayıtlı. Bu sekmeyi kapatabilirsin.</p><button type="button" class="ana">Oyuna dön</button></section>
 </main>
 
 <div id="ucusArayuz" hidden>

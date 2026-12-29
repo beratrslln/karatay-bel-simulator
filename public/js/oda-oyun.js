@@ -1,10 +1,10 @@
 // Aynı odada oynama: ağ, çarpışma, öteki oyuncuların görünümü ve oda ekranı burada oyun döngüsüne bağlanır.
 import { OdaAg } from './oda-ag.js'; import { Carpisma, jetKutusu } from './carpisma.js'; import { Oyuncular } from './oyuncular.js'; import { odaEkrani } from './oda-ekran.js';
 export class OdaOyun {
-  /** h: oyunun verdiği araçlar (sahne, ucus, duman, ses, ekran, mesaj, pencere, durum(), yaya(), binek(), tramYer(), trafik(), arabaKur(), dumanVar(), kaza(), dunya(), dunyaKur(), basla(), menu(), yanina(), …) */
+  /** h: oyunun verdiği araçlar (sahne, ucus, duman, ses, ekran, mesaj, pencere, durum(), yaya(), binek(), tramYer(), trafik(), arabaKur(), dumanVar(), kaza(), ucakNo(), dunya(), dunyaKur(), basla(), menu(), yanina(), …) */
   constructor(h) {
     this.h = h; const ag = this.ag = new OdaAg({ adres: location.origin.replace(/^http/, 'ws') + new URL('./oda', location.href).pathname }); this.carp = new Carpisma(); this.liste = []; this.kare = 0; this.sars = 0; this.oynadi = false;
-    this.d = { z: 0, bekliyor: true, jet: { x: 0, y: 0, z: 0, q: [0, 0, 0, 1], hx: 0, hy: 0, hz: 0, devir: 0, ay: 0, takim: 0, duman: false, yerde: false, askida: false, kaza: false }, yaya: null }; this.ben = { no: 0, jet: this.d.jet, yaya: null }; this.y = { x: 0, y: 0, z: 0, bas: 0, egim: 0, surat: 0, kos: false, yerde: true };
+    this.d = { z: 0, bekliyor: true, jet: { x: 0, y: 0, z: 0, q: [0, 0, 0, 1], hx: 0, hy: 0, hz: 0, devir: 0, ay: 0, takim: 0, duman: false, yerde: false, askida: false, kaza: false, ucak: 0 }, yaya: null }; this.ben = { no: 0, jet: this.d.jet, yaya: null }; this.y = { x: 0, y: 0, z: 0, bas: 0, egim: 0, surat: 0, kos: false, yerde: true };
     this.oyuncular = new Oyuncular({ sahne: h.sahne, isle: h.isle }); this.ekran = odaEkrani({ ag, pencere: h.pencere, ses: h.ses, mesaj: h.mesaj, oku: h.oku, yaz: h.yaz, basla: () => h.basla(), cik: () => this.cik(), yanina: no => this.yanina(no), dunya: () => h.dunya() });
     ag.on('geldi', e => h.mesaj(`${e.oyuncu.ad} odaya girdi`, 2.5)); ag.on('gitti', e => h.mesaj(`${e.oyuncu.ad} ayrıldı`, 2.5)); ag.on('dunya', d => { if (!ag.kurucu) h.dunyaKur(d); });
     ag.on('durum', () => this.isit());
@@ -17,7 +17,7 @@ export class OdaOyun {
   /** Bu oyuncunun durumunu ağa yazılacak biçime getirir. Menüdeyken uçak vitrindedir: son gerçek durum "bekliyor" olarak kalır */
   _topla() {
     const h = this.h, u = h.ucus, d = this.d, j = d.jet, dr = h.durum(), yaya = h.yaya(); d.bekliyor = !(dr === 'ucus' || dr === 'yaya') || document.hidden; if (dr === 'menu') return this.oynadi; this.oynadi = true;
-    j.x = u.konum.x; j.y = u.konum.y; j.z = u.konum.z; j.q[0] = u.yon.x; j.q[1] = u.yon.y; j.q[2] = u.yon.z; j.q[3] = u.yon.w; j.hx = u.hiz.x + u.sav.x; j.hy = u.hiz.y + u.sav.y; j.hz = u.hiz.z + u.sav.z; j.devir = u.devir; j.ay = u.ay; j.takim = u.takim; j.duman = h.dumanVar(); j.yerde = u.yerde; j.askida = u.askida; j.kaza = h.kaza();
+    j.x = u.konum.x; j.y = u.konum.y; j.z = u.konum.z; j.q[0] = u.yon.x; j.q[1] = u.yon.y; j.q[2] = u.yon.z; j.q[3] = u.yon.w; j.hx = u.hiz.x + u.sav.x; j.hy = u.hiz.y + u.sav.y; j.hz = u.hiz.z + u.sav.z; j.devir = u.devir; j.ay = u.ay; j.takim = u.takim; j.duman = h.dumanVar(); j.yerde = u.yerde; j.askida = u.askida; j.kaza = h.kaza(); j.ucak = h.ucakNo?.() || 0;
     if (yaya) { const y = this.y; y.x = yaya.x; y.y = yaya.y; y.z = yaya.z; y.bas = yaya.bas; y.egim = yaya.egim; y.surat = yaya.surat || 0; y.kos = y.surat > 4; y.yerde = yaya.yerde; y.binek = h.binek?.()?.ag?.() || null; if (y.binek) { y.kos = false; y.yerde = true; } d.yaya = y; } else d.yaya = null; this.ben.no = this.ag.no; this.ben.yaya = d.yaya; return true;
   }
   /** an: karenin zamanı (requestAnimationFrame damgası). Verilmezse kare içindeki oynama uçağı titretir */

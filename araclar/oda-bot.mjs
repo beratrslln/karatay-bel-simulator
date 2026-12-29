@@ -3,6 +3,7 @@
 //   hareket: daire | oyna (tuşlara rasgele basan oyuncu gibi) | yanyana (ilk oyuncunun 14 m sağında) | takip (60 m arkasında) | carpis (ona doğru uçar) | yuru | kos | in-yuru (uçar, iner, yürür, koşar, biner, kalkar)
 //            araba (şehir yolunda sürer: hızlanır, döner, durur, geri gider; b=0|1 biçim, renk=#c9222a) | tram (no=<n> numaralı tramvayda duran, yürüyen yolcu)
 //   adres=ws://localhost:5190/oda  sayi=1  merkez=x,z (verilmezse ilk oyuncunun yanı)  yukseklik=250 (yerden, m)  ad=Bot  sure=60 (sn, verilmezse Ctrl+C'ye kadar)
+//   ucak=0|1|2|3: gösteri jeti, yolcu, eğitim, gece jeti (ucaklar.js sırası); ucak=1,2,3 botlara sırayla dağıtır
 //   ag=iyi|ev|mobil|kotu: bağlantısı ag-bozucu.mjs ile bozulur      sessiz=1: yalnız kodu yazar
 import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
@@ -12,12 +13,13 @@ import { OdaAg } from '../public/js/oda-ag.js';
 import { Carpisma, jetKutusu } from '../public/js/carpisma.js';
 import { Yaya, Tabanlar } from '../public/js/yaya.js';
 import { paketAc } from '../public/js/paket.js';
+import { UCAK } from '../public/js/ucaklar.js';
 import { yukseklikci } from '../public/js/izgara.js';
 registerHooks({ resolve(ad, b, s) { return ad === 'three' ? { url: new URL('../public/vendor/three/three.module.js', import.meta.url).href, shortCircuit: true } : s(ad, b); } });
 const { Ucus } = await import('../public/js/ucus.js'), { Trafik } = await import('../public/js/trafik.js');
 
 export const HAREKET = ['daire', 'oyna', 'yanyana', 'takip', 'carpis', 'yuru', 'kos', 'in-yuru', 'araba', 'tram'];
-const KOVALA = new Set(['yanyana', 'takip', 'carpis']), TEKER = -1.42, ADLAR = ['Bot', 'Şems', 'Alaeddin', 'Meram', 'Sille', 'Karatay', 'Selçuk', 'Beyşehir'], MERKEZ = [3300, 900], SINIR = [-8000, -15000, 10000, 5600];
+const KOVALA = new Set(['yanyana', 'takip', 'carpis']), TEKER = [-1.42, -3.3, -1.6, -1.42], ADLAR = ['Bot', 'Şems', 'Alaeddin', 'Meram', 'Sille', 'Karatay', 'Selçuk', 'Beyşehir'], MERKEZ = [3300, 900], SINIR = [-8000, -15000, 10000, 5600];
 const sin = (v, a, b) => v < a ? a : v > b ? b : v, sar = a => Math.atan2(Math.sin(a), Math.cos(a)), bekle = ms => new Promise(r => setTimeout(r, ms));
 const rasgele = t => () => { t = t + 0x6D2B79F5 | 0; let r = Math.imul(t ^ t >>> 15, 1 | t); r = r + Math.imul(r ^ r >>> 7, 61 | r) ^ r; return ((r ^ r >>> 14) >>> 0) / 4294967296; };
 const veri = ad => { const b = readFileSync(new URL('../public/veri/' + ad, import.meta.url)); return paketAc(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); };
@@ -32,10 +34,10 @@ let trafik = null; const yollar = () => {
 
 /** Tek bot. ag: OdaAg (yoksa yalnız kendi hareketi). sira: birden çok bot birbirine girmesin diye yer payı */
 export class Bot {
-  constructor({ ag = null, hareket = 'daire', merkez = null, yukseklik = 250, sira = 0, tohum = 1 + sira, b = 0, renk = null, no = 0 } = {}) {
+  constructor({ ag = null, hareket = 'daire', merkez = null, yukseklik = 250, sira = 0, tohum = 1 + sira, b = 0, renk = null, no = 0, ucak = 0 } = {}) {
     if (!HAREKET.includes(hareket)) throw new Error('Bilinmeyen hareket: ' + hareket);
-    Object.assign(this, { ag, hareket, merkez, yukseklik, sira }); this.bicim = b; this.renk = renk || [201, 34, 42]; this.tramNo = no; this.arac = this.binek = null; this.r = rasgele(tohum); this.ucus = new Ucus({ zemin, tekerY: TEKER, pist: () => false }); this.yaya = null; this.yuruyor = false; this.carp = new Carpisma(); this.t = 0; this.evre = 'uc'; this.evreAn = 0; this.kazaT = 0; this.hedef = null; this.bek = 0; this.sikisti = 0; this.liste = []; this.carpma = []; this.basladi = false; this.onYon = null; this.onDonus = 0; this.tus = { yatis: 0, burun: 0, gaz: 0.5 }; this.tusSure = 0;
-    this.d = { z: 0, bekliyor: false, jet: { x: 0, y: 0, z: 0, q: [0, 0, 0, 1], hx: 0, hy: 0, hz: 0, devir: 0, ay: 0, takim: 0, duman: false, yerde: false, askida: false, kaza: false }, yaya: null }; this.y = { x: 0, y: 0, z: 0, bas: 0, egim: 0, surat: 0, kos: false, yerde: true };
+    Object.assign(this, { ag, hareket, merkez, yukseklik, sira }); this.bicim = b; this.renk = renk || [201, 34, 42]; this.tramNo = no; this.arac = this.binek = null; this.r = rasgele(tohum); this.ucus = new Ucus({ zemin, tekerY: TEKER[ucak], tur: UCAK[ucak].tur, pist: () => false }); this.yaya = null; this.yuruyor = false; this.carp = new Carpisma(); this.t = 0; this.evre = 'uc'; this.evreAn = 0; this.kazaT = 0; this.hedef = null; this.bek = 0; this.sikisti = 0; this.liste = []; this.carpma = []; this.basladi = false; this.onYon = null; this.onDonus = 0; this.tus = { yatis: 0, burun: 0, gaz: 0.5 }; this.tusSure = 0;
+    this.d = { z: 0, bekliyor: false, jet: { x: 0, y: 0, z: 0, q: [0, 0, 0, 1], hx: 0, hy: 0, hz: 0, devir: 0, ay: 0, takim: 0, duman: false, yerde: false, askida: false, kaza: false, ucak }, yaya: null }; this.y = { x: 0, y: 0, z: 0, bas: 0, egim: 0, surat: 0, kos: false, yerde: true };
     ag?.on('olay', e => { if (e.ad !== 'carpma') return; const s = this.carp.gelen(e.kim, e.veri); if (s) this._uygula(s, true); });
   }
   get jet() { return this.ucus.konum; }
@@ -180,7 +182,7 @@ if (process.argv[1] && import.meta.url.toLowerCase() === pathToFileURL(process.a
   try {
     if (a.ag) { const u = new URL(adres); bozucu = await agBoz({ hedef: `${u.hostname}:${u.port || 80}`, ag: a.ag, tohum: Date.now() }); adres = `ws://127.0.0.1:${bozucu.kapi}${u.pathname}`; }
     for (let i = 0; i < sayi; i++) {
-      const ag = new OdaAg({ adres }), ad = a.ad ? a.ad + (sayi > 1 ? ' ' + (i + 1) : '') : ADLAR[i], bot = new Bot({ ag, hareket: hareket[i % hareket.length], merkez: a.merkez ? a.merkez.split(',').map(Number) : null, ...(a.yukseklik && { yukseklik: +a.yukseklik }), sira: i, b: sin(Math.round(+a.b || 0), 0, 15), no: sin(Math.round(+a.no || 0), 0, 255), renk: /^#?[0-9a-f]{6}$/i.test(a.renk) ? [0, 2, 4].map(k => parseInt(a.renk.replace('#', '').slice(k, k + 2), 16)) : null }); botlar.push(bot);
+      const ag = new OdaAg({ adres }), ad = a.ad ? a.ad + (sayi > 1 ? ' ' + (i + 1) : '') : ADLAR[i], bot = new Bot({ ag, hareket: hareket[i % hareket.length], merkez: a.merkez ? a.merkez.split(',').map(Number) : null, ...(a.yukseklik && { yukseklik: +a.yukseklik }), sira: i, b: sin(Math.round(+a.b || 0), 0, 15), no: sin(Math.round(+a.no || 0), 0, 255), ucak: sin(Math.round(+(l => l[i % l.length])(String(a.ucak || 0).split(',')) || 0), 0, 3), renk: /^#?[0-9a-f]{6}$/i.test(a.renk) ? [0, 2, 4].map(k => parseInt(a.renk.replace('#', '').slice(k, k + 2), 16)) : null }); botlar.push(bot);
       if (kod) { await ag.gir(kod, { ad, renk: (3 + i) % 8 }); if (!i) console.log(ag.kod); } else { kod = (await ag.kur({ ad, renk: (3 + i) % 8, dunya: { saat: 10, hava: 'acik' } })).kod; console.log(kod); }
       yaz(`${ad} girdi: oyuncu ${ag.no}, ${bot.hareket}`); ag.on('durum', d => { yaz(`${ad}: ${d.durum} ${d.metin}`); if (d.durum === 'kapali' && !bitti) { botlar.splice(botlar.indexOf(bot), 1); if (!botlar.length) cik(1); } });
       ag.on('geldi', e => i || yaz(`${e.oyuncu.ad} geldi`)); ag.on('gitti', e => i || yaz(`${e.oyuncu.ad} gitti`)); ag.on('olay', e => yaz(`${ad}: olay ${e.ad} (${e.kim}) ${JSON.stringify(e.veri)}`));
