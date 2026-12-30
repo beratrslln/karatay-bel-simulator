@@ -4,7 +4,7 @@
 import * as THREE from 'three'; import { sik } from '../yonetmen.js'; import { bulutKat, isik } from '../../atmosfer.js'; import { karAc } from '../hava/kar.js'; import { YAMA, yamaKur } from '../yuzey/asfalt.js'; import { izGizle } from '../izler.js'; import { Kova } from '../alet/kova.js'; import { Sardunya } from '../alet/cicek.js'; import { bedenEk } from '../alet/beden.js'; import { cayBardagi } from '../arac/esya.js'; import { Buhar } from '../buhar.js'; import { Kalabalik, uzakTut } from '../kalabalik.js'; import { IkiHarita, ESKI, YENI } from '../is/iki-harita.js'; import { GeceMeydan, PERDE, DUGUM, icinde } from '../meydan/gece.js'; import { IsikSehir } from '../meydan/isik-sehir.js'; import { SecimYeri, yelekli } from '../meydan/secim-yeri.js'; import { azKar } from '../canli-sokak.js'; import { Dosya } from '../is/dosya.js';
 const { sin, cos, hypot, atan2, max, min, PI } = Math, V = new THREE.Vector3(), W = new THREE.Vector3(), U = new THREE.Vector3(), M = new THREE.Matrix4(), Y1 = new THREE.Vector3(0, 1, 0), yum = (a, b, v) => { v = sik((v - a) / (b - a)); return v * v * (3 - 2 * v); }, kar = (a, b, t) => a + (b - a) * t;
 /** Sokak: u doğuya, w güneye (2. görevin ekseni) */
-export const sokak = (u, w) => [YAMA.yer[0] + u, YAMA.yer[1] + w], SABAH = 7.9, SOKAK = { basla: [-26, -1.2], kova: [-7.35, 3.55], kapi: [-8.2, 4.4] };
+export const sokak = (u, w) => [YAMA.yer[0] + u, YAMA.yer[1] + w], SABAH = 7.9, SOKAK = { basla: [-13, -1.2], kova: [-7.35, 3.55], kapi: [-8.2, 4.4] };
 /** Belediyenin önü: kamyonet doğuya bakar, kasası kişiye dönüktür */
 export const KAMYON = [336, 632], KASA = [332.3, 632], GIRIS = [320.3, 600.4], CIZGI = 28;
 /** Akşam: perde alçak, projektör yerde; önünden yürüyenin gölgesi tam boy şehre düşer */

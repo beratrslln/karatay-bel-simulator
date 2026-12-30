@@ -40,6 +40,8 @@ export class KarAlani {
     R.direnc = ileri > 0 ? kesit * (9500 + 650 * v * v) + R.yuk * 6200 + (kesim < 0.012 ? 2600 : 0) : 0; return R;
   }
   _topla() { let t = 0; for (const v of this.yuk) t += v; return t; }
+  /** Kürenmiş sıra: ortadaki yari eninde kar kalmaz, yandan geri dökülen iki kenara çekilir */
+  serbest(i, yari) { if (i < 0 || i >= this.n) return; const L = []; let t = 0; for (let j = 0; j < EN; j++) { const u = Math.abs(sutunY(j)), k = i * EN + j; if (u < yari + 0.01) { const z = 0.006 + 0.01 * gur(i * 0.21, j * 0.6), f = this.h[k] - z; if (f > 0.004) { t += f; this.h[k] = z; this.iz[k] = Math.max(this.iz[k], 0.8); } } else if (u < yari + 0.85) L.push(k); } if (t < 1e-4) return; for (const k of L) this.h[k] += t * SIKI / L.length; this._kirli(i); }
   /** Bıçak kalkınca önündeki yığın yerde kalır */
   birak(x, z, bas, yakin, en = 2.9) { const B = this.yuk, N = B.length, o = this._o; let i0 = 1e9, i1 = 0; for (let k = 0; k < N; k++) { if (B[k] < 1e-6) continue; const u = (k + 0.5) / N * en - en / 2; for (let q = 0; q < 4; q++) { const f = 0.15 + q * 0.2; this.serit.bul(x + Math.cos(bas) * u + Math.sin(bas) * f, z + Math.sin(bas) * u - Math.cos(bas) * f, yakin, o); this._ekle(o.s, o.y, B[k] / 4); const i = Math.round(o.s / this.serit.ds); i0 = Math.min(i0, i); i1 = Math.max(i1, i); } B[k] = 0; } if (i1) for (let t = 0; t < 3; t++) this._otur(Math.max(1, i0 - 3), Math.min(this.n - 2, i1 + 3), 0); }
   /** Yığın dik duramaz: komşu hücreler arasındaki fark eğim sınırını aşınca akar */
