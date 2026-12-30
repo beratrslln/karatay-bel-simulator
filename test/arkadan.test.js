@@ -1,0 +1,9 @@
+// Yürürken arkadan bakış: kamera kişinin arkasındadır, duvara girmez, kişi gittiği yöne döner, gözden bakışa geçince gövde yönü silinir.
+import { test } from 'node:test'; import assert from 'node:assert/strict'; import { oyundan } from './ortam.js'; import { THREE } from './sahte.js';
+globalThis.document ??= { createElement: () => ({ getContext: () => new Proxy({}, { get: () => () => ({ addColorStop() {} }), set: () => true }), style: {} }) };
+const { Arkadan, bosluk } = await oyundan('js/arkadan.js');
+const yaya = o => ({ x: 0, y: 0, z: 0, gozY: 0, bas: 0, egim: 0, vx: 0, vz: 0, surat: 0, yerde: true, ucaklar: [], ucak: null, tabanlar: null, zemin: () => 0, kutular: () => [], ...o }), kam = () => new THREE.PerspectiveCamera(60, 1.7, 0.1, 100);
+const kur = y => { const s = new THREE.Scene(), A = new Arkadan({ sahne: s }), k = kam(); for (let i = 0; i < 90; i++) A.kamera(1 / 60, k, y); return [A, k]; };
+test('kamera kişinin arkasında ve yerin üstündedir', () => { const [, k] = kur(yaya()); assert.ok(k.position.z > 2.4 && k.position.z < 3.4, 'z ' + k.position.z); assert.ok(k.position.y > 1.2 && k.position.y < 2.6); });
+test('arkada duvar varsa kamera duvarın önünde kalır; yukarı bakınca yere girmez', () => { const d = { x: 0, z: 1.6, a: 5, b: 0.1, h: 4, y0: 0, cs: 1, sn: 0 }, [, k] = kur(yaya({ kutular: () => [d] })); assert.ok(k.position.z < 1.45, 'z ' + k.position.z); const [, q] = kur(yaya({ egim: 1.2 })); assert.ok(q.position.y > 0.1, 'y ' + q.position.y); assert.ok(bosluk(yaya(), 0, 1.5, 0, 0, 0, 1, 3) === 3); });
+test('kişi gittiği yöne döner, kameranın yönü değişmez; gizlenince gövde yönü silinir', () => { const y = yaya({ vx: 2.7, surat: 2.7 }), [A] = kur(y); assert.ok(Math.abs(y.govde - Math.PI / 2) < 0.1, 'gövde ' + y.govde); assert.equal(y.bas, 0); assert.ok(A.pilot.grup); A.gizle(y); assert.equal(y.govde, undefined); assert.equal(A.pilot.grup.visible, false); });

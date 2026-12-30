@@ -9,7 +9,7 @@ const V = new THREE.Vector3(), V2 = new THREE.Vector3(), Q = new THREE.Quaternio
 const YAKIN = 340, KOYU = '#1d2530', BEYAZ = '#f1eee6', AF_KIRMIZI = '#c8101f';
 export const oyuncuRengi = i => RENKLER[((i | 0) % RENKLER.length + RENKLER.length) % RENKLER.length];
 /** Açık renkli oyuncuda amblem ve şeritler koyu olur, yoksa beyaz üstünde kaybolur */
-const acikMi = r => { C.set(r); return C.r * 0.2126 + C.g * 0.7152 + C.b * 0.0722 > 0.5; }, beyazMi = r => { C.set(r); return Math.min(C.r, C.g, C.b) > 0.55; };
+export const acikMi = r => { C.set(r); return C.r * 0.2126 + C.g * 0.7152 + C.b * 0.0722 > 0.5; }, beyazMi = r => { C.set(r); return Math.min(C.r, C.g, C.b) > 0.55; };
 
 // ---- boya: jet.js dokusundaki kırmızı oyuncunun rengine döner; kamburdaki numara ve seri numarası dokuda yana kaydırılır ----
 const BOYA_GLSL = /* glsl */`
@@ -52,7 +52,7 @@ function iskeletKopyala(asil) {
 }
 
 /** Yürüyenin ayağının altındaki yumuşak gölge: gölge haritası olmayan düzeyde de yere basar */
-let lekeG = null, lekeM = null; const lekeKur = () => { lekeG ||= new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2); lekeM ||= new THREE.ShaderMaterial({ name: 'leke', transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, vertexShader: 'varying vec2 vU; void main() { vU = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'varying vec2 vU; void main() { float a = pow(max(0.0, 1.0 - dot(vU, vU)), 1.6) * 0.4; if (a < 0.004) discard; gl_FragColor = vec4(0.01, 0.014, 0.025, a); }' }); const l = new THREE.Group(); l.name = 'leke'; for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(lekeG, lekeM); m.renderOrder = 7; l.add(m); } return l; };   // iki ayak ve gövde
+let lekeG = null, lekeM = null; export const lekeKur = () => { lekeG ||= new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2); lekeM ||= new THREE.ShaderMaterial({ name: 'leke', transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, vertexShader: 'varying vec2 vU; void main() { vU = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'varying vec2 vU; void main() { float a = pow(max(0.0, 1.0 - dot(vU, vU)), 1.6) * 0.4; if (a < 0.004) discard; gl_FragColor = vec4(0.01, 0.014, 0.025, a); }' }); const l = new THREE.Group(); l.name = 'leke'; for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(lekeG, lekeM); m.renderOrder = 7; l.add(m); } return l; };   // iki ayak ve gövde
 
 const PILOT = 14;   // pilotun ve koltuğun kemiği (jet.js)
 /** Havuzdaki yer: bir jet, bir pilot, iki kanat ucu buharı. Oyuncu gelince boyanır, gidince gizlenip geri konur */

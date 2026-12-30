@@ -18,7 +18,7 @@ export class OdaOyun {
   _topla() {
     const h = this.h, u = h.ucus, d = this.d, j = d.jet, dr = h.durum(), yaya = h.yaya(); d.bekliyor = !(dr === 'ucus' || dr === 'yaya') || document.hidden; if (dr === 'menu') return this.oynadi; this.oynadi = true;
     j.x = u.konum.x; j.y = u.konum.y; j.z = u.konum.z; j.q[0] = u.yon.x; j.q[1] = u.yon.y; j.q[2] = u.yon.z; j.q[3] = u.yon.w; j.hx = u.hiz.x + u.sav.x; j.hy = u.hiz.y + u.sav.y; j.hz = u.hiz.z + u.sav.z; j.devir = u.devir; j.ay = u.ay; j.takim = u.takim; j.duman = h.dumanVar(); j.yerde = u.yerde; j.askida = u.askida; j.kaza = h.kaza(); j.ucak = h.ucakNo?.() || 0;
-    if (yaya) { const y = this.y; y.x = yaya.x; y.y = yaya.y; y.z = yaya.z; y.bas = yaya.bas; y.egim = yaya.egim; y.surat = yaya.surat || 0; y.kos = y.surat > 4; y.yerde = yaya.yerde; y.binek = h.binek?.()?.ag?.() || null; if (y.binek) { y.kos = false; y.yerde = true; } d.yaya = y; } else d.yaya = null; this.ben.no = this.ag.no; this.ben.yaya = d.yaya; return true;
+    if (yaya) { const y = this.y; y.x = yaya.x; y.y = yaya.y; y.z = yaya.z; y.bas = yaya.govde ?? yaya.bas; y.egim = yaya.egim; y.surat = yaya.surat || 0; y.kos = y.surat > 4; y.yerde = yaya.yerde; y.binek = h.binek?.()?.ag?.() || null; if (y.binek) { y.kos = false; y.yerde = true; } d.yaya = y; } else d.yaya = null; this.ben.no = this.ag.no; this.ben.yaya = d.yaya; return true;
   }
   /** an: karenin zamanı (requestAnimationFrame damgası). Verilmezse kare içindeki oynama uçağı titretir */
   adim(dt, an) {
