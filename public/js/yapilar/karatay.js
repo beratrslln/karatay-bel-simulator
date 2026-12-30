@@ -11,6 +11,7 @@
 //
 // YEREL EKSEN: a = ön cepheye bakınca sağ, b = ön (giriş), y = yukarı. Bütün noktalar (a, b) olarak yazıldı.
 import { Yapici, THREE, ozelMalzeme } from '../ortak.js';
+import { logoCiz } from '../karatay-logo.js';
 import { OSM as KOMSU, cevre, dikeyYazi, golgesiz } from './karatay-cevre.js';
 
 export const OSM = ['w265382883', ...KOMSU];
@@ -68,17 +69,7 @@ const levha = () => ozelMalzeme('karatay-yazi', 1024, 1024, (g, w, h) => {
   { const [x, y, a, b] = BOLGE.kapi; g.fillStyle = '#26313a'; g.fillRect(x, y, a, b); g.fillStyle = '#8fb4c4'; for (let i = 0; i < 4; i++) g.fillRect(x + 8 + i * a / 4, y + 8, a / 4 - 14, b - 14); }
   // logo: iki karenin kesiştiği sekiz köşeli yıldız, sivri kemer, kümbet
   const [lx, ly] = BOLGE.logo; g.save(); g.translate(lx + 256, ly + 250);
-  const kare = (y, a, renk) => { g.save(); g.rotate(a); g.fillStyle = renk; g.fillRect(-y, -y, 2 * y, 2 * y); g.restore(); };
-  kare(180, 0, BEYAZ); kare(180, Math.PI / 4, BEYAZ); kare(168, 0, YESIL); kare(167, Math.PI / 4, YESIL);
-  g.fillStyle = BEYAZ; for (const a of [0, 1, 3]) { g.save(); g.rotate(a * Math.PI / 2 + (a === 3 ? 0 : 0)); g.beginPath(); g.moveTo(0, -205); g.lineTo(31, -174); g.lineTo(-31, -174); g.fill(); g.restore(); }
-  g.fillStyle = BEYAZ; g.fillRect(-145, -140, 290, 292);
-  g.fillStyle = '#5f9f84'; g.fillRect(-131, -128, 262, 120);
-  const kemer = (w2, ust, alt) => { g.beginPath(); g.moveTo(-w2, alt); g.lineTo(-w2, ust + w2 * 0.9); g.bezierCurveTo(-w2, ust + w2 * 0.35, -w2 * 0.42, ust + 6, 0, ust); g.bezierCurveTo(w2 * 0.42, ust + 6, w2, ust + w2 * 0.35, w2, ust + w2 * 0.9); g.lineTo(w2, alt); g.closePath(); };
-  g.fillStyle = BEYAZ; kemer(143, -136, 152); g.fill(); g.fillStyle = YESIL; kemer(130, -124, 152); g.fill(); g.fillStyle = BEYAZ; kemer(100, -94, 152); g.fill(); g.fillStyle = '#101a16'; kemer(89, -82, 152); g.fill();
-  g.fillStyle = BEYAZ; g.beginPath(); g.moveTo(-9, -88); g.lineTo(9, -88); g.lineTo(12, -40); g.lineTo(96, 100); g.lineTo(88, 252); g.lineTo(-88, 252); g.lineTo(-96, 100); g.lineTo(-12, -40); g.fill();
-  g.fillStyle = YESIL; g.beginPath(); g.moveTo(0, -36); g.lineTo(82, 98); g.lineTo(-82, 98); g.fill(); g.fillRect(-76, 126, 152, 114);
-  g.fillStyle = '#5f9f84'; g.fillRect(-79, 106, 158, 14);
-  g.strokeStyle = BEYAZ; g.lineWidth = 3; for (const k of [-50, -25, 0, 25, 50]) { g.beginPath(); g.moveTo(k * 0.06, -30); g.lineTo(k, 98); g.moveTo(k, 124); g.lineTo(k, 240); g.stroke(); }
+  logoCiz(g, { beyaz: BEYAZ, yesil: YESIL, ara: '#5f9f84', ic: '#101a16' });
   g.restore();
 }, { puruz: 0.5, aydinlatma: 0.95, saydam: true });
 

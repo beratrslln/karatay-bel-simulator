@@ -41,3 +41,8 @@ test('60 kareye yetişemeyen Hızlı düzey 30 kareye oturur; hiç yetişemeyen 
   const u = new Uyarla(); oyna(u, 120, () => [30, 14]); assert.ok(u.otuz && !u.yetmiyor); const v = new Uyarla(); oyna(v, 120, () => [140, 60]); assert.ok(v.yetmiyor); const w = new Uyarla(); oyna(w, 60, () => [8, 8]); assert.ok(!w.otuz && w.kart + w.is === 0);
 });
 test('düzeyi kullanıcı seçtiyse yalnız çözünürlük, en çok iki basamak iner', () => { const u = new Uyarla({ elle: true }); oyna(u, 60, () => [8, 90]); assert.equal(u.is, 0); assert.equal(u.kart, 2); assert.equal(u.otuz, false); const v = new Uyarla({ elle: true }); oyna(v, 60, () => [90, 20]); assert.equal(v.kart + v.is, 0); });
+test('aynı kuruluşu paylaşan düzeyler oyun açıkken değişir, kuruluş alanlarına dokunulmaz', async () => {
+  const { canliMi, canliAyar } = await bizden('js/duzey.js'); for (const [a, b, v] of [['yuksek', 'orta', true], ['orta', 'yuksek', true], ['gercek', 'yuksek', true], ['gercek', 'gercek', true], ['yuksek', 'gercek', false], ['orta', 'dusuk', false], ['hafif', 'dusuk', false], ['dusuk', 'orta', false]]) assert.equal(canliMi(a, b), v, a + ' > ' + b);
+  const T = { orta: { golge: 1024, golgeSabit: 2048, golgeR: 700, trafik: 180, pr: 1.25, kenar: true, filo: 4 }, yuksek: { golge: 2048, trafik: 280, kenar: true }, gercek: { golge: 4096, golgeYakin: 2048, efekt: true, kenar: false, pikselButce: 1.15e6, karartma: 1, bulutOlcek: 0.5 } }, g = { ...T.gercek };
+  Object.assign(g, canliAyar(g, T, 'orta')); assert.ok(g.efekt && g.kenar === false && g.golgeYakin > 0 && g.golge === 1024 && g.pikselButce < 1.15e6); Object.assign(g, canliAyar(g, T, 'gercek')); assert.deepEqual([g.golge, g.golgeYakin, g.pikselButce, g.karartma, g.bulutOlcek], [4096, 2048, 1.15e6, 1, 0.5]);
+});

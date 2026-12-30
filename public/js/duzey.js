@@ -73,3 +73,13 @@ export class Uyarla {
   /** En alt basamakta da yetişemiyor: bir sonraki açılışta düzey inmeli */
   get yetmiyor() { return this.dipte >= 6; }
 }
+
+/** Oyun açıkken değişebilen düzeyler. Şehir bir kez kurulur; aynı kuruluşu paylaşan düzeyler arasında yalnız çözünürlük, gölge boyu, görüş uzaklığı, ağaç ve trafik değişir.
+ *  "En gerçekçi" kuruluş ötekilerin üstündedir: ondan aşağı ve geri anında geçilir. Birleşik hafif dünya (dusuk, hafif) ayrı kurulur. */
+export const canliMi = (dunya, yeni) => dunya === yeni || ['orta', 'yuksek'].includes(yeni) && ['orta', 'yuksek', 'gercek'].includes(dunya);
+/** Görüntü işlemesi açık kurulmuş dünyada alt düzeylerin yükü */
+export const EFEKT_YUKU = { yuksek: { pikselButce: 8.2e5, karartma: 1, bulutOlcek: 0.4 }, orta: { pikselButce: 5.6e5, karartma: 0, bulutOlcek: 0.33 } };
+/** Kuruluşa ait alanlar: açıkken değişmez */
+const KURULUS = ['hafif', 'efekt', 'kenar', 'filo', 'golgeYakinR', 'aoDilim', 'aoAdim', 'bulutAdim', 'bulutSayi'];
+/** Çalışan ayarın (g) yeni düzeydeki hâli */
+export function canliAyar(g, tablo, yeni) { const k = { ...tablo[yeni], ...(g.efekt && yeni !== 'gercek' ? EFEKT_YUKU[yeni] : null) }; for (const a of KURULUS) delete k[a]; if (g.golgeYakin && !k.golgeYakin) k.golgeYakin = yeni === 'orta' ? 1024 : 1536; return k; }

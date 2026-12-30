@@ -9,7 +9,7 @@
 //   d.iz(ad), d.supheAc(), d.kararAc(ad, { soru, satir, secenek }) → d.kararBitti   entrika: ipucu yazar, defterde seçtirir (iz.js, tasarim/entrika.md)
 //   d.basili                                        iş düğmesi basılı mı (tut: basılı tutulan iş)
 //   d.saat(saat, hava), d.trafikAz(oran), d.ses(ad, ayar), d.suren(ad), d.defter.nokta({ x, z, tur })
-import * as THREE from 'three'; import { Ilerleme, Gorevler } from './is.js'; import { Oyuncu } from './oyuncu.js'; import { etiket } from './konusan.js'; import { sik } from './yonetmen.js'; import { DefterEkran } from './defter-ekran.js'; import { hareketli } from '../hareket.js'; import { evren } from '../atmosfer.js'; import { Tepki, okuma, kisalt } from './tepki.js'; import ORTAK from './soz/ortak.js'; import { IzEkran, IZ, KISILER, izler } from './iz.js';
+import * as THREE from 'three'; import { Ilerleme, Gorevler } from './is.js'; import { Oyuncu } from './oyuncu.js'; import { etiket } from './konusan.js'; import { sik } from './yonetmen.js'; import { DefterEkran } from './defter-ekran.js'; import { hareketli } from '../hareket.js'; import { evren } from '../atmosfer.js'; import { Tepki, okuma, kisalt } from './tepki.js'; import ORTAK from './soz/ortak.js'; import { IzEkran, IZ, KISILER, izler } from './iz.js'; import { YerIsareti, yerlestir, vardi } from './yer-isareti.js';
 
 const ORTAK_KISA = kisalt(ORTAK), V = new THREE.Vector3(), kalem = (e, s, ...c) => { const o = document.createElement(e); if (s) o.className = s; o.append(...c); return o; };
 /** Hikâye ekranındaki liste. Dosyası olmayan görev henüz oynanmaz */
@@ -39,6 +39,7 @@ export class Hikaye {
   // ---- hazırlık ----
   async hazirla(no) {
     this.is ||= Promise.all([import('./isci/isci.js'), import('./arac/isarac.js'), import('./arac/esya.js'), import('./muzik/is-ses.js').catch(() => null), import('./muzik/muzik.js').catch(() => null)]); const [I, A, S, W, Z] = await this.is; this.M = { I, A, S, W, Z }; A.ortamBagla(evren); const g = this.gorevDosya = (await import(`./gorev/g${no}.js`)).default; (this.sozler ||= {})[no] ||= await import(`./soz/g${no}.js`).then(m => m.default, () => ({})); this.soyle?.hazirla('g' + no, 'sahne'); await Promise.all([I.isciHazirla({}), S.esyaHazirla(), ...(g.araclar || []).map(t => A.isAraciHazirla(t))]);
+    if (!this.yerI) { this.yerI = new YerIsareti(); this.isle?.(this.yerI.grup); this.grup.add(this.yerI.grup); }
     if (!this.isci) { this.isci = new I.Isci({ ayrinti: 0, yeniAg: q => { this.isle?.(q, true); hareketli(q); } }); this.isle?.(this.isci.grup, true); hareketli(this.isci.grup); this.grup.add(this.isci.grup); this.oyuncu = new Oyuncu({ yaya: this.yaya, isci: this.isci, zemin: this.zemin }); }
     for (const t of g.araclar || []) if (!this.araclar[t]) { this.arac(t).grup.visible = false; await new Promise(r => setTimeout(r, 0)); }   // bölümün araçları baştan kurulur: adımın ortasında kurulunca oyun takılıyordu
     if (W && this.ses.k && !this.ss) { this.ss = new W.IsSes({ k: this.ses.k, cikis: this.ses.ana }); } if (this.ss && g.sesler) this.ss.hazirla?.(g.sesler, { hal: 3 }); if (Z && this.ses.k && !this.muzik) this.muzik = this.ses.muzikAl?.(Z.Muzik) || new Z.Muzik({ k: this.ses.k, cikis: this.ses.muzKz }); this.dosyalar ||= new Map(); this.dosyalar.set(no, g); await g.hazirla?.(this); /* görevin kendi ön hazırlığı: gölgelendiriciler önden derlenir */ return g;
@@ -54,14 +55,14 @@ export class Hikaye {
   _ac() { this.e.kok.hidden = false; this.isci.grup.visible = true; }
   _kapat() { this.e.kok.hidden = true; this.topla(); }
   /** Görevin kurduğu her şeyi kaldırır */
-  topla() { this.izE?.kapat(); for (const a of Object.values(this.araclar)) { a.grup.visible = false; a.sus = false; } this.trafik.sesli = null; this.trafik.isArac = []; this.E?.grup.removeFromParent(); this.E = null; if (this.isci) { this.isci.grup.visible = false; } this.isler = []; this.sira = []; this.konusma?.ses?.dur(0.2); this.konusma = null; this.kutular = []; this.yaya.ucaklar = []; this.oyuncu?.birak(0); for (const s of this.surenler.values()) s.dur?.(0.2); this.surenler.clear(); if (this.trafikEski !== undefined) { this.trafik.yogun = this.trafikEski; this.trafikEski = undefined; } this.yonet.farBirak(); this.saatBirak(); this.defterE.kapat(); this.temizlik?.(); this.temizlik = null; this.sayac(0); this.e.telsiz.style.opacity = 0; this.dolum(null); }
+  topla() { this.izE?.kapat(); for (const a of Object.values(this.araclar)) { a.grup.visible = false; a.sus = false; } this.trafik.sesli = null; this.trafik.isArac = []; this.E?.grup.removeFromParent(); this.E = null; if (this.isci) { this.isci.grup.visible = false; } this.isler = []; this.sira = []; this.konusma?.ses?.dur(0.2); this.konusma = null; this.kutular = []; this.yaya.ucaklar = []; this.oyuncu?.birak(0); for (const s of this.surenler.values()) s.dur?.(0.2); this.surenler.clear(); if (this.trafikEski !== undefined) { this.trafik.yogun = this.trafikEski; this.trafikEski = undefined; } this.yonet.farBirak(); this.saatBirak(); this.defterE.kapat(); this.temizlik?.(); this.temizlik = null; this.sayac(0); this.e.telsiz.style.opacity = 0; this.dolum(null); this.yerI?.gizle(); this.varan = null; }
   birak() { this.g?.birak(); this._kapat(); }
 
   // ---- her kare ----
   /** g: { ileri, yan, kos, bakX, bakY } */
   adim(dt, g) {
-    if (!this.acik) return; this.t += dt; this.sonDt = dt; this.M.A.ortamGuncelle(dt); this.trafik.isArac = Object.values(this.araclar).filter(a => a.grup.visible); if (this.g.simdi?.sahne) return; if (this.sayfaAcik) g = { ileri: 0, yan: 0, kos: false, bakX: 0, bakY: 0 }; this.giris = g; const o = this.oyuncu; this.yaya.ucaklar = this.kutular; const bagli = !!o.mod?.yer; /* basamaktaki, direksiyondaki ve konteyner iten kişi, tuttuğu şey o karede yürüdükten sonra yerine konur: önce konunca bir kare geriden gelir, kare süresi değiştikçe kamyon ileri geri titrerdi */ const surer = this.gorev.sur?.(dt, g, this); if (!bagli) { o.adim(dt, g); this.g.adim(dt); } else { this.g.adim(dt); if (this.acik && !this.g.simdi?.sahne) o.adim(dt, surer ? { ...g, ileri: 0, yan: 0 } : g); } if (!this.acik) return; this._isler(); this._konus(dt); if (!this.sayfaAcik) this._dinle(dt, g); for (const a of Object.values(this.araclar)) if (a.grup.visible) a.adim(dt); this.motorlar(dt); this.E && this.gorev.esya?.(dt, this);
-    this.boyaGor(); if (this.gorevHedef !== this.g.hedef) this._yaz();
+    if (!this.acik) return; this.t += dt; this.sonDt = dt; this.M.A.ortamGuncelle(dt); this.trafik.isArac = Object.values(this.araclar).filter(a => a.grup.visible); if (this.g.simdi?.sahne) { this.yerI?.gizle(); return; } if (this.sayfaAcik) g = { ileri: 0, yan: 0, kos: false, bakX: 0, bakY: 0 }; this.giris = g; const o = this.oyuncu; this.yaya.ucaklar = this.kutular; const bagli = !!o.mod?.yer; /* basamaktaki, direksiyondaki ve konteyner iten kişi, tuttuğu şey o karede yürüdükten sonra yerine konur: önce konunca bir kare geriden gelir, kare süresi değiştikçe kamyon ileri geri titrerdi */ const surer = this.gorev.sur?.(dt, g, this); if (!bagli) { o.adim(dt, g); this.g.adim(dt); } else { this.g.adim(dt); if (this.acik && !this.g.simdi?.sahne) o.adim(dt, surer ? { ...g, ileri: 0, yan: 0 } : g); } if (!this.acik) return; this._isler(); this._konus(dt); if (!this.sayfaAcik) this._dinle(dt, g); for (const a of Object.values(this.araclar)) if (a.grup.visible) a.adim(dt); this.motorlar(dt); this.E && this.gorev.esya?.(dt, this);
+    this.boyaGor(); this._isaret(dt); if (this.gorevHedef !== this.g.hedef) this._yaz();
   }
   /** İş araçlarının motoru şehrin araç sesleriyle birlikte duyulur. Susturmak için arac.sus = true */
   motorlar(dt) { const l = this.trafik.sesli = []; for (const a of Object.values(this.araclar)) { if (!a.grup.visible || a.sus) { a.mot = null; continue; } const p = a.grup.position, m = a.mot ||= { x: p.x, y: p.y, z: p.z, v: 0, b: 4, o: 1 }, v = Math.min(20, Math.hypot(p.x - m.x, p.z - m.z) / Math.max(dt, 1e-3)); m.v += (v - m.v) * Math.min(1, dt * 6); m.x = p.x; m.y = p.y; m.z = p.z; l.push(m); } }
@@ -69,6 +70,14 @@ export class Hikaye {
   kamera(dt, kam) { return this.oyuncu.kamera(dt, kam); }
   /** Haritada ve ekranda gösterilecek yer. Adımın yer'i: [x, z, kaç metreden yakında gizlensin (3,2), yerden yüksekliği (1,4)] */
   get hedefYer() { const y = this.g?.yer; return y && Math.hypot(y[0] - this.oyuncu.x, y[1] - this.oyuncu.z) > (y[2] ?? 3.2) ? (this.hv ||= new THREE.Vector3()).set(y[0], this.zemin(y[0], y[1]) + (y[3] ?? 1.4), y[1]) : null; }
+
+  /** Gidilecek yerin yerdeki yuvarlağı (yer-isareti.js). Bütün bölümler için tek yerden: adımın yer'i neresiyse orada belirir, varınca söner */
+  _isaret(dt) {
+    const I = this.yerI, o = this.oyuncu, y = this.g?.yer; if (!I) return; if (!y || this.sayfaAcik || !Number.isFinite(y[0] + y[1])) { this.varan = null; I.adim(dt, null); return; }
+    const u = Math.hypot(y[0] - o.x, y[1] - o.z), arac = o.mod?.durus === 'otur' && !!o.mod.yer, q = yerlestir(y[0], y[1], this.kutular, arac), is = !!this.yakin && Math.hypot(this.yakin.x - y[0], this.yakin.z - y[1]) < 2.2, v = this.varan, ayni = v && Math.hypot(v[0] - y[0], v[1] - y[1]) < 0.8;
+    if (vardi({ u, r: q.r, is, mod: !!o.mod, arac, yakin: y[2] })) this.varan = [y[0], y[1]]; else if (!ayni || u > (arac ? y[2] ?? 3.2 : q.r) + 1.2) this.varan = null; /* sınırda yanıp sönmesin: biraz uzaklaşmadan yeniden belirmez */
+    I.adim(dt, q, { zemin: o.zemin, son: !!this.varan, bak: o.ky, uzak: u });
+  }
 
   // ---- yapılacak işler ----
   yap(l) { this.isler = l; }

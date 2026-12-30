@@ -15,3 +15,6 @@ test('savrulan oyuncu kayar, havalanır, sonra toparlanır; başkasının park e
   const y = new Yaya({ zemin: () => 0 }).koy(0, 0, 0), dur = { ileri: 0, yan: 0 }; y.savrul(6, 3, 0); assert.ok(!y.yerde); let en = 0; for (let i = 0; i < 180; i++) { y.adim(1 / 60, dur); en = Math.max(en, y.y); } assert.ok(en > 0.2 && y.yerde && y.x > 1.5 && y.x < 9, `x ${y.x} en ${en}`); assert.ok(y.surat < 0.1 && y.sersem === 0);
   const w = new Yaya({ zemin: () => 0 }).koy(0, 0, 0); w.ucaklar = [{ x: 0, z: -8, a: 7, b: 1, h: 2.4, y0: 0, cs: 1, sn: 0 }]; for (let i = 0; i < 240; i++) w.adim(1 / 60, { ileri: 1, yan: 0, kos: true }); assert.ok(w.z > -6.8, 'geçti ' + w.z);
 });
+test('Konuma git: yapının önünde, duvarın dışında ve yapıya dönük durulur', () => {
+  for (const [r, ek] of [[20, []], [80, []], [40, [{ x: 0, z: 45, a: 8, b: 4, h: 9, y0: 0, cs: 1, sn: 0 }]]]) { const y = { x: 0, z: 0, r }, w = new Yaya({ zemin: () => 0, kutular: () => [{ x: 0, z: 0, a: r * 0.6, b: r * 0.6, h: 20, y0: 0, cs: 1, sn: 0 }, ...ek] }), [x, z, bas] = w.onu(y, 0), u = Math.hypot(x, z); assert.ok(!w._dolu(x, z), 'dolu ' + r); assert.ok(z > r * 0.6 && u < r + 12.1, 'yer ' + x + ',' + z); assert.ok(Math.sin(bas) * -x / u + -Math.cos(bas) * -z / u > 0.97, 'yön ' + bas); }
+});

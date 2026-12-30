@@ -148,6 +148,12 @@ export class Gok {
   }
   _yansiCiz() { const y = this.yans, h = y.pm.fromScene(y.ks, 0.01); this.sahne.environment = h.texture; this.sahne.environmentIntensity = 1; y.hedef?.dispose(); y.hedef = h; }
   /** Işığın yönü değişti: bütün haritalar bir sonraki karede baştan çizilir */
+  /** Oyun açıkken gölge boyu değişir: haritalar yeni boyda kurulur, gölgelendirici aynı kalır. Ayar (golge, golgeSabit, golgeYakin, golgeR) önceden yazılmış olmalı */
+  golgeBoy() {
+    const a = this.ayar, D = this.duzen; if (!a.golge || !D) return false; const c = this.cizer, ters = c.capabilities.reversedDepthBuffer, R = this.R = a.golgeR, eski = [], e = c.getRenderTarget(); renkler.clear(); for (const l of [this.gunes, D.genis.l]) { const k = l.shadow.camera; k.left = k.bottom = -R; k.right = k.top = R; k.updateProjectionMatrix(); } D.genis.R = R * 1.5;
+    for (const [l, n, duz] of [[this.gunes, a.golge], [D.genis.l, a.golge, false], [this.sabit, a.golgeSabit], ...(this.yakin ? [[this.yakin, a.golgeYakin], [D.yakin.l, a.golgeYakin, true], [D.durgun, a.golgeYakin, true]] : [])]) { eski.push(l.shadow.map); l.shadow.mapSize.setScalar(n); golgeHaritasi(l, ters, duz); c.setRenderTarget(l.shadow.map); c.clear(false, true, false); }
+    c.setRenderTarget(e); for (const h of eski) { h?.depthTexture?.dispose(); h?.dispose(); } if (D.yakin) D.sayi = 0; this.sabitYenile(); return true;
+  }
   sabitYenile() { if (!this.ayar.golge) return; this.merkez.x = this.merkezY.x = 1e9; for (const is of [this.duzen.genis, this.duzen.yakin]) if (is) { is.on.x = 1e9; is.surer = false; } const g = this.g, s = this.sabit; s.target.position.set(0, 0, -400); s.position.copy(g.isik).multiplyScalar(8000).add(s.target.position); s.target.updateMatrixWorld(); s.shadow.needsUpdate = true; }
   /** odak: gölgenin toplanacağı nokta; zorla: içerik değişti, yeniden çiz; yakin: en keskin gölgenin ortası (yoksa olduğu gibi kalır) */
   guncelle(zaman, odak, zorla, yakin) {
