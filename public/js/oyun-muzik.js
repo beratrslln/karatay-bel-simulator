@@ -5,7 +5,7 @@ const { min, max } = Math, lin = (p, v, t, sn) => { p.cancelScheduledValues(t); 
 /** Serbest dolaşmada müzik arada susar, şehir yalnız kalır: [çalma, susma] saniye */
 export const DINLEN = { ucus: [190, 40], yuruyus: [150, 70], tramvay: [150, 50], sabah: [150, 60], gece: [150, 60] };
 /** Oyunun hâli → parça; arabada 'radyo'. undefined: olduğu gibi kalsın (duraklatma, harita), null: müzik hikâyenindir */
-export const parcaSec = (durum, { binek, hikaye, serbest, gunduz = 1 } = {}) => durum === 'film' ? null : hikaye ? serbest && durum === 'yaya' ? gunduz > 0.3 ? 'sabah' : 'gece' : serbest && durum !== 'yaya' ? undefined : null : durum === 'menu' || durum === 'gez' ? 'menu' : durum === 'ucus' ? 'ucus' : durum === 'yaya' ? binek ? binek === 'araba' ? 'radyo' : 'tramvay' : 'yuruyus' : undefined;
+export const parcaSec = (durum, { binek, hikaye, serbest, gunduz = 1 } = {}) => durum === 'film' ? null : hikaye ? serbest && durum === 'yaya' ? gunduz > 0.3 ? 'sabah' : 'gece' : serbest && durum !== 'yaya' ? undefined : null : durum === 'menu' || durum === 'gez' ? 'menu' : durum === 'ucus' ? 'ucus' : durum === 'yaya' ? binek ? binek === 'araba' ? 'radyo' : binek === 'ucak' ? 'ucus' : 'tramvay' : 'yuruyus' : undefined;
 const getir = () => Promise.all([import('./hikaye/muzik/muzik.js'), import('./hikaye/muzik/repertuvar.js')]).then(([a, b]) => ({ Muzik: a.Muzik, PARCA: b.PARCA, KANAL: b.KANAL }));
 
 export class OyunMuzik {

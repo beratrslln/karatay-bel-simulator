@@ -30,6 +30,8 @@ Testler: `npm test`. Ağ denemeleri (`test/oda-dayanik.test.js`) zaman ölçer; 
 
 Menüdeki **Online** ile oda kurulur, 4 harfli kod ya da bağlantı gönderilir. Bir odada en çok 8 kişi olur. Aynı ağda herkes `http://<bilgisayarın adresi>:5190` adresinden girer; farklı yerlerden oynamak için sunucunun internette yayında olması gerekir.
 
+Arkadaşın arabasına ya da uçağına yolcu olarak binilir: yanına yürünüp **Enter** (telefonda düğme) ya da oda listesindeki **Aracına bin**; liste düğmesi araç giderken ve havadayken de çalışır. Arabada 3, spor arabada 1, jette ve eğitim uçağında 1, yolcu uçağında 7 yolcu yeri vardır. **C** koltuk, arkadan ve kanattan bakışı değiştirir. Araç durunca inilir; havada **Kendi uçağına geç** arkadaşın yanında uçmaya başlatır.
+
 - **Düzen:** oyuncu kendi uçağını beklemeden sürer, durumunu saniyede en çok 30 kez yollar; ötekiler kısa bir payla geçmişten, aradaki noktalar doldurularak çizilir. Pay hattın titremesine göre kendini ayarlar.
 - **Uçak türü:** paket büyümez, tür dönüş dördeyinin boyunda taşınır (`oda-paket.js`). Ötekiler o uçağın sade modelini görür; eski sürümdeki oyuncu NF-5 görür.
 - **Yol:** oyuncular önce doğrudan bağlanmayı dener (WebRTC), olmazsa sunucu üzerinden oynanır. Doğrudan yolda oyuncuların internet adresi birbirine görünür. `sunucu.mjs` bunun için aynı kapıda UDP üzerinden STUN yanıtı da verir; TURN yoktur.
@@ -91,6 +93,7 @@ Oyun duraklayınca görüntü ekranda kalır ama yeniden çizilmez; menünün ar
 | `js/araba-oyun.js`, `araba.js`, `araba-dunya.js`, `yolyuzey.js` | Araba: biniş, kamera, inme; sürüş (Rapier araç denetleyicisi); çarpışma dünyası; yol, köprü ve alt geçit yüksekliği. Fizik ilk kez bir arabaya yaklaşınca yüklenir. `yolyuzey.js` içindeki yol yüzeyini yürüyen kişi, görev araçları ve ara sahneler de kullanır: yürüyüş açılınca arka planda kurulur |
 | `js/doseme.js`, `veri/doseme.bin` | Yapıların önündeki taş, basamak ve sahaların araziden yüksekliği: yürüyen kişi ve hikâye buna basar, arabalar basmaz. Yapı modeli, meydan ya da arazi değişince `npm run doseme` (yaklaşık 1 dakika), ardından `npm run liste` çalıştırılır; değişikliği `test/doseme.test.js` yakalar |
 | `js/araba-model.js`, `araba-oteki.js`, `public/model/` | Binilen Prius ve spor araba; odadaki ötekilerin arabaları. Dosyaları `araclar/araba-hazirla.mjs` hazırlar |
+| `js/oda-yolcu.js` | Odadaki arkadaşın aracında yolculuk: koltuk, kamera, inme. Ağda yalnız kimin aracında olunduğu yollanır, yer sürücünün çizilen yerinden bulunur |
 | `js/tram-tarife.js`, `tram-plan.js`, `tram-ic.js`, `tram-oyun.js` | Tramvaya binme: tarife ve duraklar; koltuk, kapı ve yürüyüş düzeni; iç mekân ve yolcular; biniş, iniş ve kamera |
 | `js/arac.js`, `trafik.js`, `tramvay.js`, `insan.js` | Araçlar, trafik, Konya tramvayı, insanlar. Akan trafik yalnız çarşıdadır (Alaeddin–Mevlana çevresi); alanı `trafik.js` başındaki `CARSI`, yoğunluğu `yogun` belirler. Park etmiş arabalar, tramvaylar ve hat otobüsleri her yerdedir |
 | `js/otobus.js` | Belediye otobüsleri: 52, 53, 86 ve Karatay Belediyesi'nin önünden geçen 29, 30, 65, 87. Uzaktaki saate göre ilerler, yakındaki trafiğin bir aracı olur. Otobüsün yeri tek işlevden gelir (`konum`). Güzergâhı `veri/otobus.bin` içindedir, `araclar/otobus-hazirla.mjs` üretir |

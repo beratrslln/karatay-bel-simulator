@@ -1,4 +1,4 @@
-// Yürürken binilen araçlar (araba, tramvay). Oyun döngüsü yalnız buradaki sözleşmeyi bilir; araçların kendisi araba-oyun.js ve tram-oyun.js içindedir.
+// Yürürken binilen araçlar (araba, tramvay; arkadaşın aracında yolculuk: oda-yolcu.js). Oyun döngüsü yalnız buradaki sözleşmeyi bilir; araçların kendisi araba-oyun.js ve tram-oyun.js içindedir.
 //
 // Kaynak (arabaKur / tramKur döndürür):
 //   yakin(yaya)  → { ad: 'Arabaya bin', uzak: metre, bin() → binek } | null      yürüyenin yanında binilecek bir şey var mı

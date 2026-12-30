@@ -1,5 +1,5 @@
 // "npm run liste" üretir, elle değiştirme.
-self.SURUM = 'd66642849b92';
+self.SURUM = '1a4940e42ef2';
 self.DUNYA = 'cc904a4adedd';
 self.DOSYALAR = [
  "./",
@@ -298,6 +298,7 @@ self.DOSYALAR = [
  "js/oda-ekran.js",
  "js/oda-oyun.js",
  "js/oda-paket.js",
+ "js/oda-yolcu.js",
  "js/ortak.js",
  "js/otobus.js",
  "js/otopilot.js",

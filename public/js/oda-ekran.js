@@ -28,7 +28,7 @@ export async function kopyala(metin) {
 
 // ---- ekran ----
 /** dunya: () => ({ saat, hava }), oda kurulurken yollanır. cik: odadan isteyerek çıkınca da bağlantı bitince de çağrılır */
-export function odaEkrani({ ag, pencere, ses, mesaj = () => {}, oku = () => null, yaz = () => {}, basla = () => {}, cik = () => {}, yanina = () => {}, dunya = () => undefined }) {
+export function odaEkrani({ ag, pencere, ses, mesaj = () => {}, oku = () => null, yaz = () => {}, basla = () => {}, cik = () => {}, yanina = () => {}, binilir = () => false, dunya = () => undefined }) {
   const $ = s => document.querySelector(s), p = $('#p-oda'), perde = $('#perde'), adK = $('#odaAd'), kodK = $('#odaKod'), kur = $('#odaKur'), gir = $('#odaGir'), gonder = $('#odaGonder'), oyna = $('#odaOyna'), kapatD = p.querySelector('[data-is=kapat]'), kose = $('#odaListe'), koseAc = $('#odaListeAc'), koseNot = kose.querySelector('p'), koseUl = kose.querySelector('ul');
   const davet = davetKodu(location.search), yerelde = yerelAdres(location.hostname); let agYeri = null, yerel = yerelde, odada = false, bekleyen = '', sonKod = '';
   let renk = Number.parseInt(oku('oda-renk') ?? '', 10); if (!(renk >= 0 && renk < RENKLER.length)) renk = Math.floor(Math.random() * RENKLER.length);
@@ -91,13 +91,13 @@ export function odaEkrani({ ag, pencere, ses, mesaj = () => {}, oku = () => null
   const satir = new Map(); let koseZ = 0; const koseKapa = () => { clearTimeout(koseZ); if (!kose.classList.contains('acik')) return; kose.classList.remove('acik'); koseAc.setAttribute('aria-expanded', 'false'); };
   const koseSay = () => { clearTimeout(koseZ); koseZ = setTimeout(koseKapa, LISTE_SN * 1000); };
   koseAc.addEventListener('click', () => { koseAc.blur(); tik(); kose.classList.add('acik'); koseAc.setAttribute('aria-expanded', 'true'); koseSay(); }); kose.addEventListener('scroll', () => { if (kose.classList.contains('acik')) koseSay(); }, { passive: true }); document.addEventListener('pointerdown', e => { if (!kose.contains(e.target)) koseKapa(); }, true);
-  function satirYap(o) { const e = yap('li'), s = { e, y: yildiz(o.renk), ad: yap('b'), uz: yap('span'), git: yap('button', 'cizgili', 'Yanına git'), renk: o.renk, uzMetin: '', bekler: false, tur: 0 }; s.git.type = 'button'; s.git.addEventListener('click', () => { s.git.blur(); tik(); koseKapa(); yanina(o.no); }); e.append(s.y, s.ad, s.uz, s.git); koseUl.append(e); satir.set(o.no, s); return s; }
+  function satirYap(o) { const e = yap('li'), s = { e, y: yildiz(o.renk), ad: yap('b'), uz: yap('span'), git: yap('button', 'cizgili', 'Yanına git'), bin: yap('button', 'cizgili', 'Aracına bin'), renk: o.renk, uzMetin: '', bekler: false, tur: 0 }; s.git.type = 'button'; s.git.addEventListener('click', () => { s.git.blur(); tik(); koseKapa(); yanina(o.no); }); s.bin.type = 'button'; s.bin.hidden = true; s.bin.addEventListener('click', () => { s.bin.blur(); tik(); koseKapa(); yanina(o.no, true); }); e.append(s.y, s.ad, s.uz, s.git, s.bin); koseUl.append(e); satir.set(o.no, s); return s; }
   let tur = 0;
   function guncelle(liste, ben) {
     if (!odada) { gizle(kose, true); return; } tur++; let n = 0;
     for (const o of ag.oyuncular.values()) {
       if (o.no === ag.no) continue; n++; const s = satir.get(o.no) || satirYap(o); s.tur = tur; let d = null; for (const q of liste) if (q.no === o.no) { d = q; break; } const y = d && (d.yaya || d.jet), bekler = !!d?.bekliyor, m = bekler ? 'bekliyor' : y && ben ? uzaklik(Math.hypot(y.x - ben.x, y.z - ben.z)) : '';
-      yazi(s.ad, o.ad); if (s.renk !== o.renk) { s.renk = o.renk; s.y.style.color = RENKLER[o.renk]; } if (s.uzMetin !== m) s.uz.textContent = s.uzMetin = m; if (s.bekler !== bekler) { s.bekler = bekler; s.e.classList.toggle('bekliyor', bekler); } gizle(s.git, !y);
+      yazi(s.ad, o.ad); if (s.renk !== o.renk) { s.renk = o.renk; s.y.style.color = RENKLER[o.renk]; } if (s.uzMetin !== m) s.uz.textContent = s.uzMetin = m; if (s.bekler !== bekler) { s.bekler = bekler; s.e.classList.toggle('bekliyor', bekler); } gizle(s.git, !y); gizle(s.bin, !d || !binilir(d));
     }
     for (const [i, s] of satir) if (s.tur !== tur) { s.e.remove(); satir.delete(i); }
     const kopuk = ag.durum !== 'bagli', not = kopuk ? KOPUK : n ? '' : `Oda ${ag.kod}`; yazi(koseNot, not); gizle(koseNot, !not); koseNot.classList.toggle('kopuk', kopuk); gizle(koseAc, !n); if (!n) koseKapa(); gizle(kose, false);

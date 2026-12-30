@@ -1,7 +1,7 @@
 // Bot oyuncu: odaya gerçek oyuncu gibi (OdaAg ile) girer; oyunun kendi fiziğiyle uçar, iner, yürür, koşar, çarpışır. Tek başına denemek için.
 // Kullanım: node araclar/oda-bot.mjs oda=KNYA hareket=yanyana        odaya girer (oda=yeni: oda kurar). Çıktının ilk satırı oda kodudur.
 //   hareket: daire | oyna (tuşlara rasgele basan oyuncu gibi) | yanyana (ilk oyuncunun 14 m sağında) | takip (60 m arkasında) | carpis (ona doğru uçar) | yuru | kos | in-yuru (uçar, iner, yürür, koşar, biner, kalkar)
-//            araba (şehir yolunda sürer: hızlanır, döner, durur, geri gider; b=0|1 biçim, renk=#c9222a) | tram (no=<n> numaralı tramvayda duran, yürüyen yolcu)
+//            araba (şehir yolunda sürer: hızlanır, döner, durur, geri gider; b=0|1 biçim, renk=#c9222a) | tram (no=<n> numaralı tramvayda duran, yürüyen yolcu) | yolcu (ilk oyuncunun arabasına ya da uçağına biner)
 //   adres=ws://localhost:5190/oda  sayi=1  merkez=x,z (verilmezse ilk oyuncunun yanı)  yukseklik=250 (yerden, m)  ad=Bot  sure=60 (sn, verilmezse Ctrl+C'ye kadar)
 //   ucak=0|1|2|3: gösteri jeti, yolcu, eğitim, gece jeti (ucaklar.js sırası); ucak=1,2,3 botlara sırayla dağıtır
 //   ag=iyi|ev|mobil|kotu: bağlantısı ag-bozucu.mjs ile bozulur      sessiz=1: yalnız kodu yazar
@@ -16,9 +16,9 @@ import { paketAc } from '../public/js/paket.js';
 import { UCAK } from '../public/js/ucaklar.js';
 import { yukseklikci } from '../public/js/izgara.js';
 registerHooks({ resolve(ad, b, s) { return ad === 'three' ? { url: new URL('../public/vendor/three/three.module.js', import.meta.url).href, shortCircuit: true } : s(ad, b); } });
-const { Ucus } = await import('../public/js/ucus.js'), { Trafik } = await import('../public/js/trafik.js');
+const { Ucus } = await import('../public/js/ucus.js'), { Trafik } = await import('../public/js/trafik.js'), { aracOf, bosKoltuk } = await import('../public/js/oda-yolcu.js');
 
-export const HAREKET = ['daire', 'oyna', 'yanyana', 'takip', 'carpis', 'yuru', 'kos', 'in-yuru', 'araba', 'tram'];
+export const HAREKET = ['daire', 'oyna', 'yanyana', 'takip', 'carpis', 'yuru', 'kos', 'in-yuru', 'araba', 'tram', 'yolcu'];
 const KOVALA = new Set(['yanyana', 'takip', 'carpis']), TEKER = [-1.42, -3.3, -1.6, -1.42], ADLAR = ['Bot', 'Şems', 'Alaeddin', 'Meram', 'Sille', 'Karatay', 'Selçuk', 'Beyşehir'], MERKEZ = [3300, 900], SINIR = [-8000, -15000, 10000, 5600];
 const sin = (v, a, b) => v < a ? a : v > b ? b : v, sar = a => Math.atan2(Math.sin(a), Math.cos(a)), bekle = ms => new Promise(r => setTimeout(r, ms));
 const rasgele = t => () => { t = t + 0x6D2B79F5 | 0; let r = Math.imul(t ^ t >>> 15, 1 | t); r = r + Math.imul(r ^ r >>> 7, 61 | r) ^ r; return ((r ^ r >>> 14) >>> 0) / 4294967296; };
@@ -71,6 +71,7 @@ export class Bot {
   /** dt: geçen süre (sn), an: karenin zamanı (ms) */
   adim(dt, an) {
     dt = Math.min(dt, 0.25); this.t += dt; this.evreAn += dt; this.liste = this.ag ? this.ag.oku(an) : this.liste; if (!this.basladi) { if (this.ag && this.t < 1.2 && !this.liste.length && this.ag.oyuncular.size) return; this._basla(); }
+    if (this.hareket === 'yolcu') { const o = this._ilk(), a = aracOf(o), k = a ? bosKoltuk(this.liste, o, this.ag?.no || 0, this.binek?.koltuk) : 0; this.binek = k ? { tur: 'yolcu', no: o.no, arac: a, koltuk: k } : null; if (k) { const p = o.yaya || o.jet; Object.assign(this.y, { x: p.x, y: p.y, z: p.z, bas: o.yaya?.bas || 0, egim: 0, surat: 0, kos: false, yerde: true }); } this._topla(); this.ag?.yolla(this.d, an); return; }
     if (this.kazaT > 0) { this.kazaT -= dt; if (this.kazaT <= 0) { const o = this._ilk(); if (o && KOVALA.has(this.hareket)) this._arkaya(o, 500); else { this.basladi = false; this.evre = 'uc'; this._basla(); } } }
     else { if (this.hareket === 'in-yuru') this._dongu(); if (this.arac) this._sur(dt); else if (this.binek) this._yolcu(dt); else if (this.yuruyor) this._yuru(dt); else this._uc(dt); if (this.ucus.kaza) this.kazaT = 3.2; }
     this._topla(); this.ag?.yolla(this.d, an); if (this.kazaT <= 0) for (const s of this.carp.adim(dt, { no: this.ag?.no || 0, jet: this.d.jet, yaya: this.d.yaya }, this.liste)) { this._uygula(s, false); if (s.veri) this.ag?.olayYolla('carpma', s.veri, s.kime); }

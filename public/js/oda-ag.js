@@ -124,7 +124,7 @@ class Uzak {
 /** İki durum arasındaki binek: sayılar ara değerlenir, tür ya da tramvay bölümü değiştiyse öncekinde kalır */
 function binekAra(a, b, u, s) {
   for (const k in s) if (!(k in a)) delete s[k]; Object.assign(s, a); if (!b || b.tur !== a.tur) return s;
-  if (a.tur === 'tram') { if (a.no === b.no && a.bol === b.bol) { s.lx += (b.lx - a.lx) * u; s.lz += (b.lz - a.lz) * u; } } else for (const k of ARABA_ARA) s[k] += (b[k] - a[k]) * u; return s;
+  if (a.tur === 'tram') { if (a.no === b.no && a.bol === b.bol) { s.lx += (b.lx - a.lx) * u; s.lz += (b.lz - a.lz) * u; } } else if (a.tur === 'araba') for (const k of ARABA_ARA) s[k] += (b[k] - a[k]) * u; return s;
 }
 const ARABA_ARA = ['egim', 'yatis', 'hiz', 'direksiyon', 'kayma', 'devir'];
 const suruyor = y => y?.binek?.tur === 'araba';
@@ -145,7 +145,7 @@ function degisti(a, b) {
   const y = a.yaya, w = b.yaya; return !!y && (fark(y.x, w.x, 0.01) || fark(y.y, w.y, 0.01) || fark(y.z, w.z, 0.01) || fark(y.bas, w.bas, 0.01) || fark(y.egim, w.egim, 0.02) || fark(y.surat, w.surat, 0.05) || y.kos !== w.kos || y.yerde !== w.yerde || binekDegisti(y.binek, w.binek));
 }
 function binekDegisti(a, b) {
-  if (!a !== !b) return true; if (!a) return false; if (a.tur !== b.tur) return true; if (a.tur === 'tram') return a.no !== b.no || a.bol !== b.bol || fark(a.lx, b.lx, 0.01) || fark(a.lz, b.lz, 0.01);
+  if (!a !== !b) return true; if (!a) return false; if (a.tur !== b.tur) return true; if (a.tur === 'tram') return a.no !== b.no || a.bol !== b.bol || fark(a.lx, b.lx, 0.01) || fark(a.lz, b.lz, 0.01); if (a.tur === 'yolcu') return a.no !== b.no || a.koltuk !== b.koltuk || a.arac !== b.arac;
   return a.b !== b.b || a.fren !== b.fren || a.far !== b.far || a.geri !== b.geri || a.el !== b.el || a.taksi !== b.taksi || fark(a.egim, b.egim, 0.002) || fark(a.yatis, b.yatis, 0.002) || fark(a.hiz, b.hiz, 0.05) || fark(a.direksiyon, b.direksiyon, 0.02) || fark(a.kayma, b.kayma, 0.05) || fark(a.devir, b.devir, 0.03) || renkFark(a.r1, b.r1) || renkFark(a.r2, b.r2);
 }
 

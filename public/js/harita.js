@@ -68,7 +68,7 @@ export class HaritaEkrani {
   }
 
   /** Oyuncunun haritadaki yeri: uçan jetin yönü duruşundan, yürüyenin yönü baktığı yerden */
-  _oyuncuYeri(p) { const q = p.yaya || p.jet; return !q || !p.yaya && q.kaza ? null : q; }
+  _oyuncuYeri(p) { const q = p.yaya || p.jet; return !q || p.adGizli || !p.yaya && q.kaza ? null : q; }
   _oyuncuBul(x, y, pay = 14) { if (!this.oyuncular?.length || !this.oyuncuSec) return null; let en = null, u = pay; for (const p of this.oyuncular) { const q = this._oyuncuYeri(p); if (!q) continue; const d = Math.hypot((q.x - this.x) * this.o + this.w / 2 - x, (q.z - this.z) * this.o + this.h / 2 - y); if (d < u) { u = d; en = p; } } return en; }
   /** Oyuncular haritada oynar; durağan harita (yollar, binalar, adlar) ara tuvalden kopyalanır, yalnız değişen kare yeniden çizilir */
   ciz() {
@@ -85,7 +85,7 @@ export class HaritaEkrani {
       if (x < 12 || x > w - 12 || y < 12 || y > h - 12) { const a = Math.atan2(y - h / 2, x - w / 2), ex = w / 2 - 20, ey = h / 2 - 20, s = 1 / Math.max(Math.abs(Math.cos(a)) / ex, Math.abs(Math.sin(a)) / ey); g.save(); g.translate(w / 2 + Math.cos(a) * s, h / 2 + Math.sin(a) * s); g.rotate(a); g.beginPath(); g.moveTo(11, 0); g.lineTo(-6, -8); g.lineTo(-6, 8); g.closePath(); g.lineWidth = 3; g.strokeStyle = 'rgba(14,16,18,.85)'; g.stroke(); g.fillStyle = renk; g.fill(); g.restore(); g.globalAlpha = 1; continue; }
       if (p.yaya) { const a = p.yaya.bas - Math.PI / 2; g.beginPath(); g.moveTo(x, y); g.arc(x, y, 30, a - 0.45, a + 0.45); g.closePath(); g.fillStyle = renk + '55'; g.fill(); g.beginPath(); g.arc(x, y, 7.5, 0, 6.29); g.fillStyle = renk; g.fill(); g.lineWidth = 2.4; g.strokeStyle = '#fff'; g.stroke(); }
       else { g.save(); g.translate(x, y); g.rotate(jetBasi(p.jet.q)); g.scale(13, 13); jetYol(g); g.lineWidth = 0.36; g.strokeStyle = '#fff'; g.stroke(); g.fillStyle = renk; g.fill(); g.restore(); }
-      yaz.push([p.ad, x, y - 23, renk]);
+      yaz.push([p.adlar || p.ad, x, y - 23, renk]);
     }
     g.font = `600 14px ${AILE}`; for (const [m, x, y] of yaz) { const en = g.measureText(m).width / 2; let X = sin(x, en + 6, w - en - 6), Y = y < 12 ? y + 46 : y; g.lineWidth = 4; g.strokeStyle = 'rgba(14,16,18,.92)'; g.strokeText(m, X, Y); g.fillStyle = '#fff'; g.fillText(m, X, Y); } g.globalAlpha = 1;
   }

@@ -41,9 +41,9 @@
 /* ---- odadaki oyuncular ---- */
 #durOda b { color: var(--iz-acik); }
 #odaListe { position: absolute; left: calc(24px + var(--sol)); top: calc(26px + var(--ust) + var(--ustBoy, 28px)); max-width: 270px; font-size: 18px; text-shadow: var(--golge); } #ustBilgi:empty + #yerAdi + #odaListe { top: calc(18px + var(--ust)); }
-#odaListe ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 12px minmax(0, auto) auto auto; column-gap: 10px; } #odaListe li { display: grid; grid-column: 1 / -1; grid-template-columns: 12px minmax(0, 1fr) auto auto; grid-template-columns: subgrid; align-items: center; min-height: 28px; } #odaListe b { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #odaListe span { min-width: 52px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; } #odaListe .bekliyor { opacity: .7; } #odaListe p { font-weight: 700; } #odaListe .kopuk { color: #ff9a8f; }
+#odaListe ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 12px minmax(0, auto) auto auto auto; column-gap: 10px; } #odaListe li { display: grid; grid-column: 1 / -1; grid-template-columns: 12px minmax(0, 1fr) auto auto auto; grid-template-columns: subgrid; align-items: center; min-height: 28px; } #odaListe b { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #odaListe span { min-width: 52px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; } #odaListe .bekliyor { opacity: .7; } #odaListe p { font-weight: 700; } #odaListe .kopuk { color: #ff9a8f; }
 #odaListe .cizgili { display: none; } #odaListeAc { position: absolute; inset: -8px -10px; min-height: 44px; border-radius: 4px; } #odaListeAc:hover { background: rgb(14 16 18 / .34); }
-#odaListe.acik { z-index: 2; max-width: none; max-height: calc(100vh - 36px - var(--ust)); overflow-y: auto; touch-action: pan-y; pointer-events: auto; margin: -10px 0 0 -14px; padding: 8px 14px; background: var(--koyu); border-radius: 6px; box-shadow: var(--shadow-4); text-shadow: none; } #odaListe.acik li { min-height: 52px; } #odaListe.acik .cizgili { display: block; min-height: 44px; margin-left: 8px; padding: 8px 16px; font-size: 16px; white-space: nowrap; } #odaListe.acik #odaListeAc { display: none; }
+#odaListe.acik { z-index: 2; max-width: none; max-height: calc(100vh - 36px - var(--ust)); overflow-y: auto; touch-action: pan-y; pointer-events: auto; margin: -10px 0 0 -14px; padding: 8px 14px; background: var(--koyu); border-radius: 6px; box-shadow: var(--shadow-4); text-shadow: none; } #odaListe.acik li { min-height: 52px; } #odaListe.acik .cizgili:not([hidden]) { display: block; min-height: 44px; margin-left: 8px; padding: 8px 16px; font-size: 16px; white-space: nowrap; } #odaListe.acik #odaListeAc { display: none; }
 .dokunmatik #ucusArayuz:has(~ #kart:not([hidden])) #odaListe { visibility: hidden; }
 
 /* ---- harita ekranı ---- */
@@ -63,6 +63,9 @@
 .araba #arabaDugme { right: calc(222px + var(--sag)); } #arabaDugme button { width: 72px; height: 65px; border-radius: 6px; background: var(--hud); font-size: 16px; font-weight: 600; line-height: 1.05; touch-action: none; }
 .dokunmatik.araba #dIn { left: auto; right: calc(18px + var(--sag)); bottom: calc(174px + var(--alt)); transform: none; min-height: 48px; padding: 8px 18px; font-size: 18px; }
 body.araba:not(.dokunmatik) #kart { bottom: calc(148px + var(--alt)); }
+
+/* arkadaşının aracında yolcu: sürüş düğmeleri yok, yalnız inmek ve bakmak */
+.yolcu #lovye, .yolcu #yayaDugme, .yolcu #pedallar, .yolcu #arabaDugme { display: none !important; } .yayan.ucak #dKamera { display: grid; } .dokunmatik.yolcu #dIn { left: auto; right: calc(18px + var(--sag)); bottom: calc(22px + var(--alt)); transform: none; min-height: 56px; padding: 10px 20px; font-size: 18px; }
 
 /* ---- dar ve alçak ekranlar ---- */
 @media (max-width: 1290px) { body:not(.dokunmatik):has(#kart:not([hidden])) #dIn { left: calc((100vw - 200px) / 2); } }

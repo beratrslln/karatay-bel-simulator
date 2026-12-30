@@ -2,11 +2,12 @@
 // Durum: u32 z, u8 bayrak, jet { i32×3 konum cm, i16×4 dönüş, i16×3 hız 2 cm/s, u8×3 devir ay takim } = 34 bayt; yürüyorsa + yaya { i32×3 konum cm, i16 bas, i16 egim, u16 surat cm/s } = 52 bayt.
 // Uçağın türü ayrı bayt tutmaz: dönüşün (dördeyin) boyunda taşınır. Boy 32767 ise NF-5, yüzde 10'ar kısaldıkça sıradaki tür (ucaklar.js). Okuyan zaten boya böldüğü için eski sürüm bunu görmez, NF-5 çizer.
 // Araba kullanan ya da tramvaydaki yaya: suratın en üst biti 1 olur ve sona binek eklenir. İlk bayt: alt dört bit tür, üst dört bit araba biçimi.
-//   1 araba { u8×3 r1, u8×3 r2, i16 egim, i16 yatis (1/10000 rad), i16 hiz cm/s (geri eksi), i8 direksiyon (1/100 rad), u8 bayrak, u8 kayma, u8 devir } = 69 bayt; 2 tram { u8 no, u8 bölüm, i16×2 bölüm içi yer cm } = 59 bayt.
+//   1 araba { u8×3 r1, u8×3 r2, i16 egim, i16 yatis (1/10000 rad), i16 hiz cm/s (geri eksi), i8 direksiyon (1/100 rad), u8 bayrak, u8 kayma, u8 devir } = 69 bayt; 2 tram { u8 no, u8 bölüm, i16×2 bölüm içi yer cm } = 59 bayt;
+//   3 yolcu { u8 sürücünün numarası, u8 koltuk (alt dört bit) ve araç (16: uçak) } = 55 bayt. Yeri okuyan, sürücünün çizilen yerinden bulur.
 // Toplu paket: u8 sayı, sonra her oyuncu için u8 no + durum.
-export const SURUM = 2, KISI = 8, HIZ = 30, RENKLER = ['#c9222a', '#1f9e9a', '#ffcf5e', '#3f6fd8', '#e07b2a', '#8a4fbf', '#4f9d3a', '#e7e2d6'];
+export const SURUM = 3, KISI = 8, HIZ = 30, RENKLER = ['#c9222a', '#1f9e9a', '#ffcf5e', '#3f6fd8', '#e07b2a', '#8a4fbf', '#4f9d3a', '#e7e2d6'];
 export const JET_BOY = 34, YAYA_BOY = 52, DURUM_BOY = 69;
-const TUR_ADIM = 0.1, TUR_SON = 3, BINEK = 0x8000, BINEK_BOY = [0, 17, 7], ARABA = 1, TRAM = 2, FREN = 1, FAR = 2, GERI = 4, EL = 8, TAKSI = 16;
+const TUR_ADIM = 0.1, TUR_SON = 3, BINEK = 0x8000, BINEK_BOY = [0, 17, 7, 3], ARABA = 1, TRAM = 2, YOLCU = 3, FREN = 1, FAR = 2, GERI = 4, EL = 8, TAKSI = 16;
 const BEKLIYOR = 1, DUMAN = 2, YERDE = 4, ASKIDA = 8, KAZA = 16, YAYA = 32, KOS = 64, YAYA_YERDE = 128, ACI = 32768 / Math.PI, U32 = 4294967296;
 const tam = (v, a, b) => { v = +v; return v !== v ? 0 : v <= a ? a : v >= b ? b : Math.round(v); };
 const i32 = v => tam(v, -2147483648, 2147483647), i16 = v => tam(v, -32767, 32767);
@@ -14,7 +15,7 @@ const aci = v => { v = +v; return Number.isFinite(v) ? Math.round(v * ACI % 6553
 const gor = b => b instanceof DataView ? b : ArrayBuffer.isView(b) ? new DataView(b.buffer, b.byteOffset, b.byteLength) : b instanceof ArrayBuffer ? new DataView(b) : null;
 
 export function durumYaz(d) {
-  const j = d?.jet || {}, y = d?.yaya || null, b = y?.binek, bt = b?.tur === 'araba' ? ARABA : b?.tur === 'tram' ? TRAM : 0, v = new DataView(new ArrayBuffer(y ? YAYA_BOY + BINEK_BOY[bt] : JET_BOY)), z = +d?.z;
+  const j = d?.jet || {}, y = d?.yaya || null, b = y?.binek, bt = b?.tur === 'araba' ? ARABA : b?.tur === 'tram' ? TRAM : b?.tur === 'yolcu' ? YOLCU : 0, v = new DataView(new ArrayBuffer(y ? YAYA_BOY + BINEK_BOY[bt] : JET_BOY)), z = +d?.z;
   v.setUint32(0, Number.isFinite(z) ? (Math.round(z) % U32 + U32) % U32 : 0, true);
   v.setUint8(4, (d?.bekliyor ? BEKLIYOR : 0) | (j.duman ? DUMAN : 0) | (j.yerde ? YERDE : 0) | (j.askida ? ASKIDA : 0) | (j.kaza ? KAZA : 0) | (y ? YAYA : 0) | (y?.kos ? KOS : 0) | (y?.yerde ? YAYA_YERDE : 0));
   v.setInt32(5, i32(j.x * 100), true); v.setInt32(9, i32(j.y * 100), true); v.setInt32(13, i32(j.z * 100), true);
@@ -29,6 +30,7 @@ export function durumYaz(d) {
     v.setInt16(59, i16(b.egim * 1e4), true); v.setInt16(61, i16(b.yatis * 1e4), true); v.setInt16(63, i16(b.hiz * 100), true); v.setInt8(65, tam(b.direksiyon * 100, -127, 127));
     v.setUint8(66, (b.fren ? FREN : 0) | (b.far ? FAR : 0) | (b.geri ? GERI : 0) | (b.el ? EL : 0) | (b.taksi ? TAKSI : 0)); v.setUint8(67, tam(b.kayma * 255, 0, 255)); v.setUint8(68, tam(b.devir * 255, 0, 255));
   } else if (bt === TRAM) { v.setUint8(53, tam(b.no, 0, 255)); v.setUint8(54, tam(b.bol, 0, 255)); v.setInt16(55, i16(b.lx * 100), true); v.setInt16(57, i16(b.lz * 100), true); }
+  else if (bt === YOLCU) { v.setUint8(53, tam(b.no, 0, 255)); v.setUint8(54, tam(b.koltuk, 0, 15) | (b.arac === 'ucak' ? 16 : 0)); }
   return v.buffer;
 }
 
@@ -57,6 +59,7 @@ export function durumOku(gorus, konum = 0) {
 
 function binekOku(v, k) {
   const t = v.getUint8(k); if ((t & 15) === TRAM) return { tur: 'tram', no: v.getUint8(k + 1), bol: v.getUint8(k + 2), lx: v.getInt16(k + 3, true) / 100, lz: v.getInt16(k + 5, true) / 100 };
+  if ((t & 15) === YOLCU) { const e = v.getUint8(k + 2); return { tur: 'yolcu', no: v.getUint8(k + 1), koltuk: e & 15, arac: e & 16 ? 'ucak' : 'araba' }; }
   const f = v.getUint8(k + 14), u = i => v.getUint8(k + i); return { tur: 'araba', b: t >> 4, r1: [u(1), u(2), u(3)], r2: [u(4), u(5), u(6)], egim: v.getInt16(k + 7, true) / 1e4, yatis: v.getInt16(k + 9, true) / 1e4, hiz: v.getInt16(k + 11, true) / 100, direksiyon: v.getInt8(k + 13) / 100, fren: !!(f & FREN), far: !!(f & FAR), geri: !!(f & GERI), el: !!(f & EL), taksi: !!(f & TAKSI), kayma: u(15) / 255, devir: u(16) / 255 };
 }
 

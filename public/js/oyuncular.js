@@ -54,6 +54,7 @@ function iskeletKopyala(asil) {
 /** Yürüyenin ayağının altındaki yumuşak gölge: gölge haritası olmayan düzeyde de yere basar */
 let lekeG = null, lekeM = null; const lekeKur = () => { lekeG ||= new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2); lekeM ||= new THREE.ShaderMaterial({ name: 'leke', transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, vertexShader: 'varying vec2 vU; void main() { vU = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'varying vec2 vU; void main() { float a = pow(max(0.0, 1.0 - dot(vU, vU)), 1.6) * 0.4; if (a < 0.004) discard; gl_FragColor = vec4(0.01, 0.014, 0.025, a); }' }); const l = new THREE.Group(); l.name = 'leke'; for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(lekeG, lekeM); m.renderOrder = 7; l.add(m); } return l; };   // iki ayak ve gövde
 
+const PILOT = 14;   // pilotun ve koltuğun kemiği (jet.js)
 /** Havuzdaki yer: bir jet, bir pilot, iki kanat ucu buharı. Oyuncu gelince boyanır, gidince gizlenip geri konur */
 class Yuva {
   constructor(o, sira) {
@@ -91,7 +92,7 @@ class Yuva {
     if (g.visible) this._turKur(j, o); if (g.visible && this.baska) {
       for (const a of [this.yakin, this.uzak, this.cam, this.alev, this.isiklar]) if (a) a.visible = false; const D = this.d; D.gaz = j.devir; D.takim = j.takim; D.yerde = j.yerde; D.kmh = kmh; this.baska.guncelle(D, dt); g.userData.alt = j.yerde ? -this.izler.tekerY - 0.2 : 0;
     } else if (g.visible) {
-      const n = this.yakinda; this.yakin.visible = n; this.uzak.visible = !n; if (this.cam) this.cam.visible = n; u.oBos.value = p.yaya ? 1 : 0; if (n || (o.kare + this.no) % 8 === 0) /* uzaktakinin duruşu yalnız gölgesi için */ jetDurus(this.yakin.skeleton.bones, y);
+      const n = this.yakinda; this.yakin.visible = n; this.uzak.visible = !n; if (this.cam) this.cam.visible = n; u.oBos.value = p.yaya ? 1 : 0; const ic = !!p.icinde; if (ic && this.cam) this.cam.visible = false; this.yakin.skeleton.bones[PILOT].scale.setScalar(ic ? 1e-4 : 1); /* içinde yolcuyum: camı, pilotu ve koltuğu kokpit modeli çizer */ if (n || (o.kare + this.no) % 8 === 0) /* uzaktakinin duruşu yalnız gölgesi için */ jetDurus(this.yakin.skeleton.bones, y);
       this.d.gaz = j.devir; this.d.artYakici = j.ay; this.j.guncelle(this.d, dt); this.alev.visible = this.alev.material.uniforms.art.value > 0.01 || n && j.devir > 0.04; this.isiklar.visible = j.devir > 0.03 || !j.yerde; this.isiklar.material.uniforms.takim.value = y.takim > 0.9 ? 1 : 0;
     }
     this._izler(j, dt, o, ilk, v, Math.hypot(wx, wy), seyrek); this._yaya(p, dt, o, olcek, kam); this.ilk = false;
@@ -103,7 +104,7 @@ class Yuva {
     const nem = ilk || j.kaza || this.uz > 1500 ? 0 : sikis((v * w / 9.81 - 4.2) / 2.2); HIZ.set(j.hx, j.hy, j.hz); for (const s of this.serit) { if (ilk) s.temizle(g.position); s.guncelle(V.copy(s.k).applyQuaternion(g.quaternion).add(g.position), HIZ, nem * 0.75, dt); }
   }
   _yaya(p, dt, o, olcek, kam) {
-    const y = p.yaya, P = this.pilot, var1 = !!y && y.binek?.tur !== 'araba'; if (!var1) { if (P.grup.visible) { P.grup.visible = this.leke.visible = false; P.sifirla(); } return; } const e = Math.hypot(kam.position.x - y.x, kam.position.y - y.y, kam.position.z - y.z) * olcek;
+    const y = p.yaya, P = this.pilot, var1 = !!y && y.binek?.tur !== 'araba' && y.binek?.tur !== 'yolcu'; if (!var1) { if (P.grup.visible) { P.grup.visible = this.leke.visible = false; P.sifirla(); } return; } const e = Math.hypot(kam.position.x - y.x, kam.position.y - y.y, kam.position.z - y.z) * olcek;
     P.gorunum(e < 13 ? 0 : e < 52 ? 1 : 2); P.grup.visible = P.duzey >= 0 && P.duzey < 3; if (!P.grup.visible) return; P.guncelle(y, dt); this.yayaUz = e; const L = this.leke; L.visible = e < 90 && P.hava < 0.97; L.position.set(y.x, y.y + 0.035, y.z); if (!L.visible) return; const c = Math.cos(P.yon), n = Math.sin(P.yon); for (let i = 0; i < 2; i++) { const f = P.ayak[i], m = L.children[i]; m.position.set(f.bx * c + (f.bf + 0.05) * n, 0, f.bx * n - (f.bf + 0.05) * c); m.scale.setScalar(Math.max(0.01, 0.5 * (1 - sikis((f.by - 0.1) * 2.6)))); } L.children[2].scale.setScalar(0.95 + P.hava * 0.35);
   }
 }
