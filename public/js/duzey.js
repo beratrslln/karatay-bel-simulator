@@ -83,3 +83,5 @@ export const EFEKT_YUKU = { yuksek: { pikselButce: 8.2e5, karartma: 1, bulutOlce
 const KURULUS = ['hafif', 'efekt', 'kenar', 'filo', 'golgeYakinR', 'aoDilim', 'aoAdim', 'bulutAdim', 'bulutSayi'];
 /** Çalışan ayarın (g) yeni düzeydeki hâli */
 export function canliAyar(g, tablo, yeni) { const k = { ...tablo[yeni], ...(g.efekt && yeni !== 'gercek' ? EFEKT_YUKU[yeni] : null) }; for (const a of KURULUS) delete k[a]; if (g.golgeYakin && !k.golgeYakin) k.golgeYakin = yeni === 'orta' ? 1024 : 1536; return k; }
+/** Şehrin hangi düzeyle kurulacağı: bilgisayarda "Yüksek" bilerek seçildiyse En gerçekçi'ye hazır kurulur, ikisi arasında beklenmez. Kare hızı aynıdır (30-32 ms). Kendiliğinden seçimde zayıf kartlar için düzeyin kendi kuruluşu kalır */
+export const kurulus = (secim, duzey, telefon) => secim === 'yuksek' && !telefon ? 'gercek' : duzey;

@@ -46,3 +46,6 @@ test('aynı kuruluşu paylaşan düzeyler oyun açıkken değişir, kuruluş ala
   const T = { orta: { golge: 1024, golgeSabit: 2048, golgeR: 700, trafik: 180, pr: 1.25, kenar: true, filo: 4 }, yuksek: { golge: 2048, trafik: 280, kenar: true }, gercek: { golge: 4096, golgeYakin: 2048, efekt: true, kenar: false, pikselButce: 1.15e6, karartma: 1, bulutOlcek: 0.5 } }, g = { ...T.gercek };
   Object.assign(g, canliAyar(g, T, 'orta')); assert.ok(g.efekt && g.kenar === false && g.golgeYakin > 0 && g.golge === 1024 && g.pikselButce < 1.15e6); Object.assign(g, canliAyar(g, T, 'gercek')); assert.deepEqual([g.golge, g.golgeYakin, g.pikselButce, g.karartma, g.bulutOlcek], [4096, 2048, 1.15e6, 1, 0.5]);
 });
+test('bilgisayarda Yüksek seçiliyse şehir En gerçekçi için hazır kurulur; telefonda ve kendiliğinden seçimde kurulmaz', async () => {
+  const { kurulus } = await bizden('js/duzey.js'); for (const [s, d, t, b] of [['yuksek', 'yuksek', false, 'gercek'], ['yuksek', 'yuksek', true, 'yuksek'], ['oto', 'yuksek', false, 'yuksek'], ['orta', 'orta', false, 'orta'], ['gercek', 'gercek', false, 'gercek'], ['hafif', 'hafif', true, 'hafif']]) assert.equal(kurulus(s, d, t), b, s);
+});
