@@ -1,5 +1,5 @@
 // "npm run liste" üretir, elle değiştirme.
-self.SURUM = 'f921508d76e4';
+self.SURUM = 'd72ec004b03c';
 self.DUNYA = '760cacfa0515';
 self.DOSYALAR = [
  "./",
