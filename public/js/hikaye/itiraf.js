@@ -1,4 +1,4 @@
-// 7. görev, Cemal Usta'nın itirafı: farların ışığında, ıslak taşın üstünde. Yüz görünmez; yerdeki iki yansıma konuşur. Sonra denetim oyuncudadır: hortumu ona uzatır ya da yıkamaya devam eder. İkisi de barışmaya varır (secim.cemal: 'uzatdi' | 'susdu').
+// 7. görev, Cemal Usta'nın itirafı: farların ışığında, ıslak taşın üstünde. Yüz görünmez; yerdeki iki yansıma konuşur. Acemi öfkelenir, tabanca elinden düşer; Cemal sebebini söyler: elektrikçi kardeşi gece tek başına çalışırken yaralandı, aynısı Acemi'nin başına gelmesin istedi. Sonra denetim oyuncudadır: hortumu ona uzatır ya da yıkamaya devam eder. İkisi de barışmaya varır (secim.cemal: 'uzatdi' | 'susdu').
 //   const I = new Itiraf(d); her karede I.adim(dt) → bitti mi;  es(d, dt): sonraki işte Cemal hortumun arkasını tutar
 import * as THREE from 'three'; import { MERKEZ } from './yer-pazar.js';
 const [MX, MZ] = MERKEZ, V = new THREE.Vector3(), W = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3(), sik = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), yum = (a, b, v) => { const t = sik((v - a) / (b - a)); return t * t * (3 - 2 * t); }, fark = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b)), C = 'Cemal Usta', BATI = -Math.PI / 2;
@@ -15,23 +15,35 @@ const CEK = {
   yaklas: [9, [0.62, 0.24, 2.42, -7, 0.95, 1.35, 30], [0.36, 0.2, 2.36, -7, 0.8, 1.4, 32]],
   // iki kişinin arasından yere: ayaklar üstte, gövdeler suda baş aşağı
   yansi: [30, [-1.95, 0.62, -1.7, -1.6, -0.12, 0.4, 41], [-1.2, 0.5, -1.35, -1.5, -0.1, 0.55, 38]],
+  // tabanca ıslak taşa düşer
+  dusen: [4, [-1.5, 0.2, 0.2, -0.72, 0.12, 1.3, 33], [-1.42, 0.17, 0.32, -0.72, 0.1, 1.3, 31]],
+  // Acemi'nin omzunun arkasından: karşısında farların önünde Cemal'in karartısı
+  karsi: [22, [0.95, 1.5, 2.55, -2.2, 1.25, 1.5, 33], [0.7, 1.48, 2.45, -2.2, 1.28, 1.5, 30]],
+  // birbirine dönük iki sırt
+  sirt: [12, [-1.5, 0.75, 5.6, -1.5, 0.85, 1.5, 34], [-1.5, 0.7, 5.2, -1.5, 0.85, 1.5, 32]],
   defter: [9, [-1.5, 1.62, 1.18, -1.94, 1.13, 1.56, 30], [-1.56, 1.56, 1.26, -1.96, 1.13, 1.55, 27]]
 };
 export class Itiraf {
-  /** tasi: tabancayı nişandan indirip ele alır (g7.js) */
-  constructor(d, tasi) {
-    this.tasi = tasi; this.d = d; const P = this.P = d.P, O = d.oyuncu, u = this.u = P.ustaGel(), s = this.suphe = d.kayit?.k?.secim?.suphe; this.y0 = P.kot(MX + YER[0], MZ + YER[1]); this.t = this.ct = 0; this.no = -1; this.bitti = false; this.p = { p: new THREE.Vector3(), h: new THREE.Vector3(), fov: 34 }; this.adimT = 0; this.kk = 0; this.tm = 0;
+  /** tasi: tabancayı nişandan indirip ele alır, birak: elinden yere düşürür (g7.js) */
+  constructor(d, tasi, birak) {
+    this.tasi = tasi; this.dusur = birak; this.d = d; const P = this.P = d.P, O = d.oyuncu, u = this.u = P.ustaGel(), s = this.suphe = d.kayit?.k?.secim?.suphe; this.y0 = P.kot(MX + YER[0], MZ + YER[1]); this.t = this.ct = 0; this.no = -1; this.bitti = false; this.p = { p: new THREE.Vector3(), h: new THREE.Vector3(), fov: 34 }; this.adimT = 0; this.kk = 0; this.tm = 0;
     const iki = l => l.map(([m, once = 0.5, ek]) => ({ soz: [C, m], once, ...ek }));
     this.l = [
       { ad: 'gel', cek: 'yaklas', sure: 8.2, gir: () => { u.grup.visible = true; this.yol = 0; u.git(MX + GEL[0], P.kot(MX + GEL[0], MZ + GEL[1]), MZ + GEL[1], -BATI); u.durus('yuru', { gecis: 0 }); } },
       ...(s === 'cemal' ? [{ cek: 'defter', sure: 0.1, gir: () => this.defterVer() }, ...iki([['Defterin tezgâhta kalmış.', 0.9], ['Doğru çizmişsin.', 3.6, { sonra: 1.4, cik: () => { this.D?.boz(); this.D = null; } }]])] : []),
-      ...iki([['Ben söyledim.', s === 'cemal' ? 0.9 : 2.2, { cek: 'yansi' }], ['Ölçerleri de, geceleri de.', 1.3], ...(s === 'tuncay' ? [['Başkasını sandın, değil mi? Sanma. Bendim.', 1.5]] : s === 'nermin' ? [['Nermin’den bilme. O hiçbir şey demedi.', 1.5]] : []), ['Yedi tane saydım. Sekizinciyi bilmiyordum.', 1.3], ['Kanaldaki da bendim. Kaşığım çınladı, bildin sandım.', 1.5], ['Gece vakti, elektrikle, tek başına. Korktum.', 1.6]]),
-      { sure: 4.2, gir: () => d.muzik?.sus?.(3) },   // uzun susma: yalnız damlayan su
+      ...iki([['Ben söyledim.', s === 'cemal' ? 0.9 : 2.2, { cek: 'yansi' }], ['Ölçerleri de, geceleri de.', 1.3], ...(s === 'tuncay' ? [['Başkasını sandın, değil mi? Sanma. Bendim.', 1.5]] : s === 'nermin' ? [['Nermin’den bilme. O hiçbir şey demedi.', 1.5]] : []), ]),
+      // Acemi'nin öfkesi: tabanca elinden düşer, sesi yükselir
+      { soz: ['Acemi', '…Sen mi?'], once: 1.5, cek: 'dusen', gir: () => { this.dusT = 0.9; d.muzik?.sus?.(2); } }, { soz: ['Acemi', 'Her sabah yüzüme baktın usta! Bir kere demedin!'], once: 0.9, cek: 'karsi' }, { soz: ['Acemi', 'O harita bir bebeği yetiştirdi! Bir günde söndürdünüz!'], once: 0.5 },
+      ...iki([['Sönsün diye gitmedim ben.', 1.1]]), { soz: ['Acemi', 'Niye gittin o zaman?'], once: 0.5 },
+      // sebep: elektrikçi kardeşi
+      ...iki([['Kardeşim elektrikçiydi. Bi gece tek başına direğe çıktı.', 2.2, { cek: 'yansi' }], ['Kimseye demedi. Sabah bulduk. Eli bi daha tutmadı.', 1.2], ['O gece kamyondan seni izledim. Yedi tane saydım.', 1.5, { cek: 'karsi' }], ['Kanaldaki da bendim. Kaşığım çınladı, bildin sandım.', 1.2], ['Elinde kablo, yanında kimse yok. Korktum.', 0.9], ['“Yanına adam verin” dedim Müdür’e. Kanalı kapattılar.', 1.3]]),
+      { soz: ['Acemi', 'Bana deseydin ya! Bir bana deseydin!'], once: 0.7, sonra: 0.5, don2: 1 },
+      { sure: 4.2, cek: 'sirt', gir: () => d.muzik?.sus?.(3) },   // uzun susma: yalnız damlayan su
       ...iki([['Seni sahadan alacaklardı.', 0], ['Pazar yerini ben istedim.', 1.2, { sonra: 2.6, don: 1 }]]),
       { ad: 'karar', gir: () => this.kararBasla() },
       { ad: 'son', gir: () => this.sonBasla() }
     ];
-    this.ky = O.ky; O.is({ durus: 'dur', gecis: 0.3, yer: () => ({ x: MX + YER[0], y: P.kot(MX + YER[0], MZ + YER[1]), z: MZ + YER[1], bas: BATI }), kamera: (k, dt) => this.kamera(dt) }); this.bak(true); P.tel.gor(false); P.fenerK = 0; d.muzik?.cal?.('surgun', { gecis: 3, guc: 0.4 }); this.gec();
+    this.ky = O.ky; O.is({ durus: 'dur', gecis: 0.3, yer: () => ({ x: MX + YER[0], y: P.kot(MX + YER[0], MZ + YER[1]), z: MZ + YER[1], bas: BATI - 2.5 * yum(0, 1, this.kus || 0) }), kamera: (k, dt) => this.kamera(dt) }); this.bak(true); P.tel.gor(false); P.fenerK = 0; d.muzik?.cal?.('surgun', { gecis: 3, guc: 0.4 }); this.gec();
   }
   /** İtiraf boyunca zemin ayna gibi, çok ayrıntılı yansır; biterken geri döner. Oyuncunun yürüyemediği bu sürede dokunmatik kol da saklanır */
   bak(v) { globalThis.document?.documentElement?.classList?.toggle('kolsuz', v); const o = this.P.ortu, kaba = globalThis.matchMedia?.('(pointer: coarse)').matches; o.her = v; o.boyut?.(kaba ? (v ? 512 : 384) : v ? 960 : 640); this.parlak = v ? 0.85 : 0; }
@@ -44,6 +56,7 @@ export class Itiraf {
     if (b.ad === 'karar') return this.karar(dt), false; if (b.ad === 'son') return this.sonu(dt);
     if (b.ad === 'gel') this.yuru(dt, VAR, 1.32); else { if (b.don && this.dedi && !d.konusuyor && !this.don) d.muzik?.cal?.('itiraf', { hemen: true }); if (b.don && this.dedi && !d.konusuyor) this.don = Math.min(1, (this.don || 0) + dt / 1.7); u.durus('dur', { gecis: 0.5 }); this.yerlestir(VAR, -BATI + Math.PI * 0.97 * yum(0, 1, this.don || 0)); }   // son sözden sonra sırtını döner; yansıması da döner
     if (this.D) { const s = Math.sin(this.t * 1.1) * 0.003; this.D.position.y = this.y0 + 1.13 + s; for (const [yan, k] of [['sag', -1], ['sol', 1]]) u.elHedef(yan, V.set(0.15 * k, -0.012, 0.03).applyMatrix4(this.D.matrixWorld), { avuc: A.set(-k, 0.5, 0).transformDirection(this.D.matrixWorld), boru: B.set(0, 0.2, 1).transformDirection(this.D.matrixWorld), sik: 0.5, r: 0.008 }); } else { u.elHedef('sag', null); u.elHedef('sol', null); }
+    if (this.dusT > 0 && (this.dusT -= dt) <= 0) { this.dusur?.(); d.ses1('kurek-sapla', { g: 0.7 }); d.titret?.(0.3); } if (this.kus !== undefined || b.don2 && this.dedi && !d.konusuyor) this.kus = Math.min(1, (this.kus || 0) + dt / 0.9);   // Acemi de sırtını döner
     if (b.soz && !this.dedi && this.bt >= b.once) { this.dedi = true; d.telsiz(...b.soz); this.sT = 0; return false; }
     if (b.soz ? this.dedi && (this.sT += dt) > 0.4 && !d.konusuyor && (this.kT = (this.kT || 0) + dt) > (b.sonra || 0) : this.bt >= b.sure) { this.kT = 0; b.cik?.(); this.gec(); } return false;
   }
@@ -52,7 +65,7 @@ export class Itiraf {
   yuru(dt, h, hiz) { const { d, P, u } = this, x = u.x - MX, z = u.z - MZ, uz = Math.hypot(h[0] - x, h[1] - z); if (uz < 0.04) { u.durus('dur', { gecis: 0.4 }); return true; } const v = hiz * sik(uz / 0.9, 0.25), s = Math.min(uz, v * dt), X = x + (h[0] - x) / uz * s, Z = z + (h[1] - z) / uz * s; u.durus('yuru', { gecis: 0.3 }); u.git(MX + X, P.kot(MX + X, MZ + Z), MZ + Z, Math.atan2(h[0] - x, -(h[1] - z))); if ((this.adimT += s) > 0.68) { this.adimT = 0; d.ses1('bot-su', { g: 0.25 + 0.6 * sik(1 - uz / 10) }); } return false; }
 
   // ---- karar: Cemal sırtı dönük bekler; oyuncu serbesttir ----
-  kararBasla() { const { d, P, u } = this, O = d.oyuncu; O.birak(0.3); O.bakYon?.(BATI + 0.16); u.elHedef('sag', null); u.elHedef('sol', null); P.tel.gor(true); P.fenerK = 0.55; this.bak(false); this.parlak = 0.5; this.kk = 0; this.yik = 0; }
+  kararBasla() { const { d, P, u } = this, O = d.oyuncu; this.tasi?.(); if (P.tabG) P.tabG.t = 1; O.birak(0.3); O.bakYon?.(BATI + 0.16); u.elHedef('sag', null); u.elHedef('sol', null); P.tel.gor(true); P.fenerK = 0.55; this.bak(false); this.parlak = 0.5; this.kk = 0; this.yik = 0; }
   karar(dt) {
     const { d, P, u } = this, O = d.oyuncu; this.kk += dt; if (d.T) d.T.durgun = 0; this.yerlestir(VAR, -BATI + Math.PI * 0.97); u.durus('dur'); const dx = u.x - O.x, dz = u.z - O.z, uz = Math.hypot(dx, dz), on = uz < 2.9 && Math.abs(fark(Math.atan2(dx, -dz), O.ky)) < 0.62 && !P.istek && P.tab.basinc < 0.1;
     if (P.tab.basinc > 0.4) this.yik += dt; this.uzatilir = on; if (!on) this.tm = 0; if (this.yik > 2.6 || this.kk > 24 || uz > 7) { this.sec('susdu'); return; }
@@ -69,7 +82,7 @@ export class Itiraf {
     // uzatdı: ellerin yanından yakın plan; sustu: ikisinin arkasından, yerden kalkan hortum. Sonunda iki sırt
     const q = (o, s, y) => [x + sn * o + cs * s, y, z - cs * o + sn * s], arka = [14, [...q(-3.5, 0.75, 0.42), ...q(2.2, -0.2, 0.62), 27], [...q(-3.9, 0.95, 0.36), ...q(2.2, -0.15, 0.66), 26]]; this.arka = arka; this.c = uz ? [16, [...q(0.62, 0.95, 1.2), ...q(0.68, 0, 0.98), 30], [...q(0.6, 0.72, 1.12), ...q(0.68, 0, 0.97), 28]] : [14, [...q(-2.35, 0.62, 0.2), ...q(-0.6, -0.5, 0.46), 42], [...q(-2.75, 0.7, 0.62), ...q(-0.5, -0.36, 0.88), 36]]; this.ct = 0;
     O.is({ durus: 'dur', gecis: 0, yer: () => ({ x: MX + x, y: P.kot(MX + x, MZ + z), z: MZ + z, bas: b }), kamera: (k, dt) => this.kamera(dt), her: () => this.eller() }); O.gecis = 0; if (O.k) O.k.kes = true; if (!uz) { const [ux, uz2] = es0(this.kisi); this.usY = [ux, uz2, b]; } u.grup.visible = true; this.yerlestir(this.usY, this.usY[2]); u.durus('dur', { gecis: 0 });
-    this.s = (uz ? [['Acemi', 'Tut ucundan. Ağır.', 0.6], [C, 'Tuttum.', 1.5], [C, 'Bir kere daha susmuştum ben.', 3.2], [C, 'Onda da iyi olmadı.', 1.5], ['Acemi', 'Ne zaman?', 1.3], [C, 'Topla şunları.', 4.4, 1]] : [[C, 'İyi. Söyleme bi şey.', 1.4], [C, 'Hortum yerde sürünüyor. Arkasını ben tutuyom.', 1.6], [C, 'Bir kere daha susmuştum ben.', 3.4], [C, 'Onda da iyi olmadı.', 1.5], ['', 'Kime susmuş? Sormadım. O da demedi.', 1.6], [C, 'Topla şunları.', 2.6, 1]]);
+    this.s = (uz ? [['Acemi', 'Kızgınım hâlâ. …Tut ucundan, ağır.', 0.6], [C, 'Tuttum.', 1.2], ['Acemi', 'Bir daha korkarsan önce bana söyle.', 1.2], [C, 'Söz. İlk sana.', 1], [C, 'Bir kere daha susmuştum ben.', 3.2], [C, 'Onda da iyi olmadı.', 1.5], ['Acemi', 'Ne zaman?', 1.3], [C, 'Topla şunları.', 4.4, 1]] : [['Acemi', 'Konuşmak istemiyorum usta.', 1], [C, 'Konuşma. Hakkındır.', 1.2], [C, 'Hortum yerde sürünüyor. Arkasını ben tutuyom.', 1.4], [C, 'Kız bana. Ama tek başına kızma.', 1.6], [C, 'Bir kere daha susmuştum ben.', 3.4], [C, 'Onda da iyi olmadı.', 1.5], ['', 'Kime susmuş? Sormadım. O da demedi.', 1.6], [C, 'Topla şunları.', 2.6, 1]]);
   }
   /** Hortum Cemal'in elindedir; ucu Acemi'nin */
   eller() {

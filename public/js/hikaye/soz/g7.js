@@ -1,5 +1,5 @@
 // 7. görev, "Boş pazar": boş pazar yeri, tek başına. Burada kızan ses yoktur; Acemi kendine çıkışır. Sonra telefon titrer, telsiz açılır, her biri kendi ağzıyla başkaları gelir; aynı hataya artık onlar laf atar (adı -b ile biten olaylar).
-// Ağız: tasarim/agiz.md. İpler: kaybolan dilekçe (Müdür'e hiç varmadı; Acemi bunu bilmez, 8'de öğrenir), haritanın sahibi, Cemal'in itirafı, Şeb-i Arus.
+// Ağız: tasarim/agiz.md. İtirafın sebebi: Cemal'in elektrikçi kardeşi (itiraf.js). İpler: kaybolan dilekçe (Müdür'e hiç varmadı; Acemi bunu bilmez, 8'de öğrenir), haritanın sahibi, Cemal'in itirafı, Şeb-i Arus.
 const N = 'Nermin', C = 'Cemal Usta', A = 'Acemi', T = 'Telsiz', ZT = 'Zehra Teyze', AM = 'Ambulans';
 export default {
   kim: '',
@@ -85,14 +85,14 @@ export default {
       ['Sen durunca biz de direk oluyoruz burda!'],
       ['İyi. Üç far, bi Acemi. Heykel gibi.'] ] },
     // ---- an ----
-    // sıra harita-telefon.js NOKTA'nındır (1'den sayılır): ilki sözsüz Nermin, sonra sahadakiler telefona iş ve yer yazar
-    'nokta-1': { bek: 0, kademe: [[[['', 'Telefon titredi. Harita kapalıydı ama.'], ['', '“Nermin.” Söz yok. Yalnız bir ışık.']]]] },
-    'nokta-2': { bek: 0, kademe: [[[['', '“Aziziye, süpürge. Burası temiz.” Kim bu?'], ['', 'Kanal yok, ölçer yok. Telefonuma yazmış.']]]] },
+    // sıra harita-telefon.js NOKTA'nındır (1'den sayılır): ilki Nermin'dir ve kuralı söyler: kapanan ölçerlerdir, insan yazabilir. Herkesi tek tek arayan Cemal'dir; bunu son köşede Nermin söyler
+    'nokta-1': { bek: 0, kademe: [[[['', 'Telefon titredi. Harita sönmüştü ama.'], ['', '“Kapanan ölçerler. Telefonlar açık. Nermin.”']]]] },
+    'nokta-2': { bek: 0, kademe: [[[['', '“Aziziye, süpürge. Burası temiz.” Kim bu?'], ['', 'Ölçer yok, insan var. O yazınca da yanıyormuş harita.']]]] },
     'nokta-3': { bek: 0, kademe: [[[['', '“Sedirler, çöp kamyonu. İkisi boş çıktı.”'], ['', 'Ölçeri susturdular. İnsanı susturamadılar.']]]] },
     'nokta-4': { bek: 0, kademe: [[[[T, 'Kanaldan ben, Fetih’teyim. Mazgal tıkalı, yazdım.'], [T, 'Adımı da yazıver.']]]] },
-    'nokta-5': { bek: 0, kademe: [[[[T, 'Samanpazarı, bahçe. Bu harita açık mı kapalı mı kuzum?'], [A, 'Kapalı.'], [T, 'İyi. Ben yine de yazdım.']]]] },
+    'nokta-5': { bek: 0, kademe: [[[[T, 'Samanpazarı, bahçe. Bu harita açık mı kapalı mı kuzum?'], [A, 'Kapalı.'], [T, 'O harita bana yol kazandırıyordu. Ben yine yazdım.']]]] },
     'nokta-7': { bek: 0, kademe: [[[[AM, 'Karaman Caddesi, ambulans. Kar gecesi yolu bu açtı bana.'], [AM, 'Rampayı ben yazdım. Herkes görsün.']]]] },
-    'nokta-9': { bek: 0, kademe: [[[[N, 'Üç Yedi. Santrali arayan arayana, haritayı soruyorlar.'], [N, 'Bu sefer de kimseye bir şey demedim. Yolluyorum.']]]] },
+    'nokta-9': { bek: 0, kademe: [[[[N, 'Üç Yedi. Herkes yerini sana yazıyor bu akşam.'], [N, 'Kim başlattı, sorma. Kendi söylesin.']]]] },
     'nokta-10': { bek: 0, kademe: [[[[T, 'Hayıroğlu burası. Ovanın ucuyuz ama telefon çekiyor.'], [A, 'Haritanın kenarına sığdın.']]]] },
     'nokta-12': { bek: 0, kademe: [[[[ZT, 'Kuzum, telefonu torun açtı bana. Ben de yazacağım.'], [ZT, 'Bizim sokakta çukur yok. Onu da yazsınlar.']]]] },
     'mazgal-1': { bek: 0, kademe: [['Elimle açtım, su yuttu. Kimse alkışlamadı, ses güzeldi.', 'Açıldı. Şu lıkırtıyı duyan duymuştur.']] },
@@ -111,7 +111,7 @@ export default {
     [['', '“Bana öyle bir kâğıt gelmedi” dedi Müdür.'], ['', 'Gözüme baka baka dedi. Yalan söyleyen bakmaz ki.']],
     [['', 'Pazarcı gider, sesi kalır. “Gel gel gel” diyor hâlâ.']],
     [['', 'Burayı her hafta biri yıkıyor. Adını kimse bilmez.'], ['', 'Bu hafta benim.']],
-    [['', 'Cemal Usta aramadı. Arayınca ne diyeceğini bilemez zaten.']],
+    [['', 'Cemal Usta aramadı. Telefonu da hep meşgul.']],
     [['', 'Zehra Teyze’nin çiçekleri aklıma geldi. Su orda da çamuru sürüyordu.']],
     [['', 'Harita kapalı dediler. Işığı kapatsan şehir gider mi?']]
   ]
