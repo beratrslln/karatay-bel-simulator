@@ -24,6 +24,7 @@ const sin = (v, a, b) => v < a ? a : v > b ? b : v, sar = a => Math.atan2(Math.s
 const rasgele = t => () => { t = t + 0x6D2B79F5 | 0; let r = Math.imul(t ^ t >>> 15, 1 | t); r = r + Math.imul(r ^ r >>> 7, 61 | r) ^ r; return ((r ^ r >>> 14) >>> 0) / 4294967296; };
 const veri = ad => { const b = readFileSync(new URL('../public/veri/' + ad, import.meta.url)); return paketAc(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); };
 let yuk = null, taban = null;
+export const yolAgi = () => yollar();
 export const zemin = (x, z) => (yuk ||= yukseklikci(veri('arazi.bin')))(x, z);
 export const tabanlar = () => taban ||= new Tabanlar(veri('bina.bin'));
 /** Oyunun kendi trafiği, çizimsiz: yol ağı, kavşak kavisleri, ışıklar ve sürücü (trafik.js). Bot arabaları onun araçlarıdır, birbirini görür. yol.bin'in okunuşu sehir-isci.js ile aynıdır */

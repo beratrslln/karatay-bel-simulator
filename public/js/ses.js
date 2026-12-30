@@ -41,6 +41,8 @@ export class Ses {
   halka() { [587, 880, 1174].forEach((f, i) => { this._ton(f, 1.1, 0.13, 'triangle', i * 0.07); this._ton(f * 2.01, 0.6, 0.04, 'sine', i * 0.07); }); }
   basari() { [440, 554, 659, 880].forEach((f, i) => this._ton(f, 1.5, 0.13, 'triangle', i * 0.13)); }
   uyari() { this._ton(950, 0.11, 0.1, 'square'); this._ton(950, 0.11, 0.1, 'square', 0.16); }
+  /** Oyun sayacı: say (3, 2, 1), basla, kapi, cagri */
+  sayac(ad) { if (ad === 'basla') this._ton(880, 0.5, 0.13, 'triangle'); else if (ad === 'say') this._ton(440, 0.16, 0.13, 'triangle'); else if (ad === 'cagri') { this._ton(587, 0.25, 0.1, 'triangle'); this._ton(784, 0.4, 0.1, 'triangle', 0.16); } else { this._ton(660, 0.14, 0.09, 'triangle'); this._ton(990, 0.22, 0.09, 'triangle', 0.08); } }
   tik() { this._ton(1300, 0.05, 0.05, 'sine'); }
   _gur(sn, f0, f1, g, tip = 'lowpass') { const k = this.k; if (!k || k.state !== 'running') return; const s = k.createBufferSource(), f = k.createBiquadFilter(), z = k.createGain(), t = k.currentTime; s.buffer = this.gur; f.type = tip; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + sn); z.gain.setValueAtTime(g, t); z.gain.exponentialRampToValueAtTime(0.001, t + sn); s.connect(f); f.connect(z); z.connect(this.ana); s.start(t, Math.random()); s.stop(t + sn); }
   /** Ayak sesi: toprakta boğuk, taşta tok */

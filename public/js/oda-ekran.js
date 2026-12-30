@@ -96,7 +96,7 @@ export function odaEkrani({ ag, pencere, ses, mesaj = () => {}, oku = () => null
   function guncelle(liste, ben) {
     if (!odada) { gizle(kose, true); return; } tur++; let n = 0;
     for (const o of ag.oyuncular.values()) {
-      if (o.no === ag.no) continue; n++; const s = satir.get(o.no) || satirYap(o); s.tur = tur; let d = null; for (const q of liste) if (q.no === o.no) { d = q; break; } const y = d && (d.yaya || d.jet), bekler = !!d?.bekliyor, m = bekler ? 'bekliyor' : y && ben ? uzaklik(Math.hypot(y.x - ben.x, y.z - ben.z)) : '';
+      if (o.no === ag.no) continue; n++; const s = satir.get(o.no) || satirYap(o); s.tur = tur; let d = null; for (const q of liste) if (q.no === o.no) { d = q; break; } const y = d && (d.yaya || d.jet), bekler = !!d?.bekliyor, m = bekler ? 'bekliyor' : d?.sakli ? 'saklı' : y && ben ? uzaklik(Math.hypot(y.x - ben.x, y.z - ben.z)) : '';
       yazi(s.ad, o.ad); if (s.renk !== o.renk) { s.renk = o.renk; s.y.style.color = RENKLER[o.renk]; } if (s.uzMetin !== m) s.uz.textContent = s.uzMetin = m; if (s.bekler !== bekler) { s.bekler = bekler; s.e.classList.toggle('bekliyor', bekler); } gizle(s.git, !y); gizle(s.bin, !d || !binilir(d));
     }
     for (const [i, s] of satir) if (s.tur !== tur) { s.e.remove(); satir.delete(i); }

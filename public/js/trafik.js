@@ -25,6 +25,8 @@ export class Trafik {
     /** surulen: oyuncuların sürdüğü ve bıraktığı arabalar { x, y, z, aci, L, W (yarı en), v, vx, vz }: trafik bunlara yol verir. */
     this.surulen = []; this.isArac = []; this.onumde = []; this.tramlar = []; this.otobus = otobus ? new Otobusler(this, otobus) : null; if (otobus) this.a.push(...this.otobus.a); this.kaydir = new Map(); this.bekleyen = null; this.parkYer = [1e9, 1e9];
   }
+  /** Yarış başlarken çizginin çevresi boşaltılır: park edenler kalkar, gezenler başka yolda belirir */
+  bosalt(x, z, r) { for (let i = 0; i < this.parkSay; i++) { const p = this.parkli[i]; if ((p.x - x) ** 2 + (p.z - z) ** 2 < r * r) this.alinan.add(p.no); } for (const a of this.a) if (!a.hat && a.o && (a.x - x) ** 2 + (a.z - z) ** 2 < r * r) { this._yolaKoy(a, null); a.x = 1e9; a.ara = 40; } }
   _yeniArac(i) {
     const r = this.r; let h = r() * 5220, b = 0; while (b < 4 && h >= AGIR[b]) h -= AGIR[b++]; const taksi = b < 2 && r() < 0.16, r1 = b === 4 ? (r() < 0.6 ? KIRMIZI : BEYAZ) : b === 3 ? BEYAZ : taksi ? SARI : RENK[r() * RENK.length | 0], r2 = b === 4 ? (r1 === BEYAZ ? SARI : KIRMIZI) : b === 3 ? TURKUAZ : r1;
     return { no: i, b, taksi, r1, r2, o: null, s: 0, yon: 1, ser: 0, sab: 0, dur: 0, ara: 0, iz: [-1, -1, -1], v: 0, hiz: 10, huy: 0.85 + r() * 0.3, gec: null, sonra: null, bek: 0, dk: 150 + r() * 300, fren: 0, yol: 0, kod: 0, x: 1e9, y: 0, z: 0, aci: 0, egim: 0, hSer: null, eSer: 0, gecis: 0, tik: 0, egri: 0, sersem: 0, tasinma: 0, duzey: 0, yerS: NaN, yerSer: 0, yerEgri: 0 };

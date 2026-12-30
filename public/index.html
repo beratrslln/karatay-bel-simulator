@@ -32,7 +32,7 @@
   <h1>Konya Simülasyonu</h1>
   <div id="yukleDurum"><p id="yukleYazi" role="status">Arazi açılıyor</p><i aria-hidden="true"><b id="yukleCizgi"></b></i></div>
 </section>
-<script>try { const r = sessionStorage.getItem('konya-devam') && sessionStorage.getItem('konya-devam-resim'); if (r && r.startsWith('data:image/jpeg;base64,')) { const y = document.getElementById('yukle'); y.style.setProperty('--son', 'url(' + r + ')'); y.classList.add('donus'); document.getElementById('yukleYazi').textContent = 'Kaldığın yere dönülüyor'; } } catch { /* depo kapalı */ }</script>
+<script>try { const r = sessionStorage.getItem('konya-devam') && sessionStorage.getItem('konya-devam-resim'); if (r && r.startsWith('data:image/jpeg;base64,')) { const y = document.getElementById('yukle'); y.style.setProperty('--son', 'url(' + r + ')'); y.classList.add('donus'); document.getElementById('yukleYazi').textContent = sessionStorage.getItem('konya-ucus-kalite') ? 'Görüntü ayarlanıyor' : 'Kaldığın yere dönülüyor'; } } catch { /* depo kapalı */ }</script>
 <script type="module" src="js/acilis.js"></script>
 
 <div id="bildirim" role="status"></div>
@@ -73,6 +73,8 @@
   <div id="odaListe" hidden><p role="status" hidden></p><ul aria-label="Odadaki oyuncular"></ul><button type="button" id="odaListeAc" aria-label="Oyuncuların yanına git" aria-expanded="false" hidden></button></div>
   <div id="mesaj" role="status"></div>
   <div id="ustDugme"><p id="radyoYazi" role="status"></p><button type="button" id="dRadyo" aria-label="Radyo kanalını değiştir"><svg viewBox="0 0 24 24"><path d="M4 9h16v10H4zM7 9l9-5M7 13h5M7 16h5M16 14.5h.01"/></svg></button><button type="button" id="dTam" data-tam aria-label="Tam ekran" hidden><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button type="button" id="dKamera" aria-label="Kamerayı değiştir"><svg viewBox="0 0 24 24"><path d="M4 7h11v10H4zM15 11l5-3v8l-5-3z"/></svg></button><button type="button" id="dDur" aria-label="Duraklat"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></div>
+  <div id="oyunGoz" hidden><p>Gözlerin kapalı<b></b></p></div>
+  <div id="oyunCagri" role="status" hidden><p id="oyunCagriYazi"></p><button type="button" class="ana" id="oyunKatil">Katıl <kbd>J</kbd></button></div>
   <button type="button" id="dIn" class="ana" hidden></button>
   <div id="dokunma">
     <div id="lovye" aria-label="Lövye"><i></i></div>
@@ -102,7 +104,7 @@
 </section>
 
 <div id="perde" hidden>
-  <section class="pencere" id="p-dur" hidden><h2>Duraklatıldı</h2><button type="button" class="ana" data-is="devam">Devam et</button><div id="durOda" hidden><button type="button" id="durOdaAc">Oda <b></b></button><button type="button" id="durOdaCik">Odadan çık</button></div><button type="button" data-is="ucaga" id="durUcak" hidden>Uçağa dön</button><button type="button" data-is="harita">Harita</button><button type="button" data-is="yeniden">Baştan başla</button><button type="button" data-tam hidden>Tam ekran</button><button type="button" data-ac="ayarlar">Ayarlar</button><button type="button" data-ac="yardim">Tuşlar</button><button type="button" data-is="menu">Menüye dön</button></section>
+  <section class="pencere" id="p-dur" hidden><h2>Duraklatıldı</h2><button type="button" class="ana" data-is="devam">Devam et</button><div id="durOda" hidden><button type="button" id="durOdaAc">Oda <b></b></button><button type="button" id="durOdaCik">Odadan çık</button></div><button type="button" data-is="ucaga" id="durUcak" hidden>Uçağa dön</button><button type="button" data-is="oyunlar" id="durOyun">Yarış ve saklambaç</button><button type="button" data-is="harita">Harita</button><button type="button" data-is="yeniden">Baştan başla</button><button type="button" data-tam hidden>Tam ekran</button><button type="button" data-ac="ayarlar">Ayarlar</button><button type="button" data-ac="yardim">Tuşlar</button><button type="button" data-is="menu">Menüye dön</button></section>
   <section class="pencere" id="p-sonuc" hidden><div id="sonucYildiz" aria-hidden="true"></div><h2></h2><p></p><button type="button" class="ana" data-is="yeniden">Yeniden uç</button><button type="button" data-is="menu">Menüye dön</button></section>
   <section class="pencere" id="p-oda" role="dialog" aria-labelledby="odaBaslik" hidden>
     <header><h2 id="odaBaslik">Arkadaşınla oyna</h2><button type="button" class="ikincil" data-is="kapat">Kapat</button></header>
@@ -134,6 +136,7 @@
     </div>
   </section>
   <section class="pencere" id="p-kur" hidden><h2></h2><ol></ol><button type="button" class="ana" data-is="kapat">Tamam</button></section>
+  <section class="pencere genis" id="p-oyunlar" hidden><h2 id="oyunBaslik">Yarış ve saklambaç</h2><div id="oyunSec"><h3>Araba yarışı</h3><nav id="oyunYaris" aria-label="Parkurlar"></nav><h3>Saklambaç</h3><p id="oyunSaklaNot">Arkadaşınla aynı odadayken açılır.</p><nav id="oyunSakla" aria-label="Saklambaç yerleri"></nav></div><div id="oyunSonuc" hidden></div><button type="button" class="cizgili" id="oyunBirak" hidden></button><button type="button" class="ana" data-is="kapat">Tamam</button></section>
   <section class="pencere genis" id="p-ayarlar" hidden><h2>Ayarlar</h2><div id="ayarAlan"></div><button type="button" class="ana" data-is="kapat">Tamam</button></section>
   <section class="pencere genis" id="p-yardim" hidden><h2>Tuşlar</h2><dl id="tuslar"></dl><button type="button" class="ana" data-is="kapat">Tamam</button></section>
   <section class="pencere genis" id="p-kaynaklar" hidden><h2>Kaynaklar</h2><div id="kaynakAlan"></div><button type="button" class="ana" data-is="kapat">Tamam</button></section>

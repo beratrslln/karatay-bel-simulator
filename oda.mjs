@@ -161,7 +161,7 @@ export function odaKur(sunucu, { yol = '/oda', yayin = 25, sessiz = 15000, sakla
         const x = m.kime !== o.no && oda.oyuncular.get(m.kime); if (x?.bag) yolla(x.bag, { t: 'isaret', kim: o.no, veri: m.veri }); return;
       }
       case 'olay': {
-        const veri = m.veri ?? null; if (!o || m.ad !== 'carpma' && m.ad !== 'kaza' || Buffer.byteLength(JSON.stringify(veri)) > 512) break;
+        const veri = m.veri ?? null; if (!o || m.ad !== 'carpma' && m.ad !== 'kaza' && m.ad !== 'oyun' || Buffer.byteLength(JSON.stringify(veri)) > 512) break;
         const y = { t: 'olay', kim: o.no, ad: m.ad, veri }; if (m.kime == null) herkese(oda, y, o); else if (m.kime !== o.no) { const x = oda.oyuncular.get(m.kime); if (x?.bag) yolla(x.bag, y); } return;
       }
     }

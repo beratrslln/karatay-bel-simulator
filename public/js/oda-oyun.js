@@ -8,7 +8,7 @@ export class OdaOyun {
     this.oyuncular = new Oyuncular({ sahne: h.sahne, isle: h.isle }); this.ekran = odaEkrani({ ag, pencere: h.pencere, ses: h.ses, mesaj: h.mesaj, oku: h.oku, yaz: h.yaz, basla: () => h.basla(), cik: () => this.cik(), yanina: (no, bin) => this.yanina(no, bin), binilir: o => !!this.koltuk(o), dunya: () => h.dunya() });
     ag.on('geldi', e => h.mesaj(`${e.oyuncu.ad} odaya girdi`, 2.5)); ag.on('gitti', e => h.mesaj(`${e.oyuncu.ad} ayrıldı`, 2.5)); ag.on('dunya', d => { if (!ag.kurucu) h.dunyaKur(d); });
     ag.on('durum', () => this.isit());
-    ag.on('olay', e => { if (e.ad === 'carpma') { const s = this.carp.gelen(e.kim, e.veri); if (s) this._uygula(s); } });
+    ag.on('olay', e => { if (e.ad === 'oyun') h.oyunGeldi?.(e.kim, e.veri); else if (e.ad === 'carpma') { const s = this.carp.gelen(e.kim, e.veri); if (s) this._uygula(s); } });
   }
   /** Yenilenirse dönülecek oda; dönüş sürerken eskisi */
   get kimlik() { return this.ag.kimlik || this.donen || null; }
@@ -24,7 +24,7 @@ export class OdaOyun {
   adim(dt, an) {
     if (!this.acik) { if (this.liste.length) this._bosalt(); return; } const h = this.h; if (this._topla()) this.ag.yolla(this.d, an); const l = this.liste = this.ag.oku(an), yaya = h.yaya();
     for (const o of l) { const b = o.yaya?.binek; if (b?.tur !== 'tram') continue; this._tasi(o, b); const p = h.tramYer?.(b.no, b.bol, b.lx, b.lz); if (p) { const e = this.yolcu.get(o.no), y = o.yaya; e.x = y.x = p.x; e.y = y.y = p.y; e.z = y.z = p.z; y.surat = 0; } }   // tramvay herkeste aynı saatle yürür: yolcu ağdaki yerine değil tramvayın içine konur
-    this._yolcular(l);
+    this._yolcular(l); for (const o of l) { o.sakli = !!h.gizli?.(o); if (o.sakli) o.adGizli = true; }
     if (yaya) { const k = yaya.ucaklar; k.length = 0; for (const o of l) if (o.jet && o.jet.yerde && !o.jet.kaza && !o.bekliyor && Math.hypot(o.jet.x - yaya.x, o.jet.z - yaya.z) < 40) k.push(jetKutusu(o.jet)); if (!this.d.bekliyor && !this.d.yaya?.binek) this._arabalar(l, yaya, k, dt); }
     this.sars = 0; if (!this.d.bekliyor && !this.d.jet.kaza) { for (const s of this.carp.adim(dt, this.ben, l)) { this._uygula(s); if (s.veri) this.ag.olayYolla('carpma', s.veri, s.kime); } this.sars = this.carp.akim(this.ben, l); } h.ucus.sarsinti = Math.max(0, h.ucus.sarsinti - dt * 1.4);
     if (this.kare++ % 12 === 0) this.ekran.guncelle(l, yaya || h.ucus.konum);

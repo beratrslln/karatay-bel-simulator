@@ -38,6 +38,7 @@ Arkadaşın arabasına ya da uçağına yolcu olarak binilir: yanına yürünüp
 - **Çarpışma:** jet jete, jet yayaya, yaya yayaya. İki taraf da kendi ekranında hesaplar, sonuç bildirimle eşlenir. Odada düşen uçak düştüğü yerin üstünde yeniden doğar.
 - **Kopma:** yer 90 sn saklanır, oyuncu aynı numarayla döner. Yavaş hatta eski durumlar atlanır, görüntü geride kalmaz.
 - **Deneme:** `node araclar/oda-bot.mjs oda=KOD hareket=yanyana` odaya bot sokar (`daire | oyna | takip | carpis | yuru | kos | in-yuru | araba | tram`; `araba` için `b=0|1 renk=#c9222a`, `tram` için `no=3`), `node araclar/ag-bozucu.mjs hedef=localhost:5190 kapi=5191 ag=mobil kopma=20` kötü hat kurar.
+- **Yarış ve saklambaç:** duraklat menüsündeki **Yarış ve saklambaç** ya da `J`. Odada açılınca herkese 20 saniyelik çağrı gider, `J` ya da Katıl ile girilir. Bot: `node araclar/oyun-bot.mjs oda=KOD`.
 
 Yayınlarken: sunucu WebSocket (`/oda`) desteklemelidir, yalnız dosya sunan barındırma yetmez. Doğrudan yol için aynı numaralı UDP kapısı da açılmalıdır; kapalıysa oyun sunucu yoluyla sürer.
 
@@ -96,6 +97,9 @@ Oyun duraklayınca görüntü ekranda kalır ama yeniden çizilmez; menünün ar
 | `js/oda-yolcu.js` | Odadaki arkadaşın aracında yolculuk: koltuk, kamera, inme. Ağda yalnız kimin aracında olunduğu yollanır, yer sürücünün çizilen yerinden bulunur |
 | `js/arkadan.js` | Serbest ve online yürüyüşte arkadan bakış: omuz kamerası, duvara girmeyen uzaklık, gittiği yöne dönen kişi |
 | `js/duraklar.js` | Tramvay durakları: peron, camlı duraklar, turnike, gece ışığı ve sıradaki tramvayların süresini tarifeden yazan ekran. Yakına gelince adım adım kurulur |
+| `js/taksi.js`, `js/taksi-sahne.js` | Yolcu taşıma: Serbest gezide arabayla geçerken el eden yolcuyu alıp gideceği yere ya da kalkacak tramvaya yetiştirme; ücret, yıldız, toplam kazanç. İlki kurallar, ikincisi görünen yanı |
+| `js/yol-bul.js` | Trafiğin yol ağında en kısa araba yolu (A*, tek yönlere uyar); haritadaki yol çizgisi |
+| `js/oyunlar.js`, `js/oyunlar-sahne.js` | Araba yarışı (odada ya da tek başına süreye karşı, 5 parkur) ve saklambaç (odada). Hakem yoktur: herkes aynı iletileri alır, süre oda saatindendir. Sunucu yalnız `olay` iletisini (`oyun`) aktarır |
 | `js/tram-tarife.js`, `tram-plan.js`, `tram-ic.js`, `tram-oyun.js` | Tramvaya binme: tarife ve duraklar; koltuk, kapı ve yürüyüş düzeni; iç mekân ve yolcular; biniş, iniş ve kamera |
 | `js/arac.js`, `trafik.js`, `tramvay.js`, `insan.js` | Araçlar, trafik, Konya tramvayı, insanlar. Akan trafik yalnız çarşıdadır (Alaeddin–Mevlana çevresi); alanı `trafik.js` başındaki `CARSI`, yoğunluğu `yogun` belirler. Park etmiş arabalar, tramvaylar ve hat otobüsleri her yerdedir |
 | `js/otobus.js` | Belediye otobüsleri: 52, 53, 86 ve Karatay Belediyesi'nin önünden geçen 29, 30, 65, 87. Uzaktaki saate göre ilerler, yakındaki trafiğin bir aracı olur. Otobüsün yeri tek işlevden gelir (`konum`). Güzergâhı `veri/otobus.bin` içindedir, `araclar/otobus-hazirla.mjs` üretir |
