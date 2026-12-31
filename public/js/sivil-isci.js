@@ -1,5 +1,7 @@
 // Sivillerin dosyasını (sivil.bin) ayrı iş parçacığında açar: ağ, hareket dizeyleri ve dokular. Dokular burada BC7'ye sıkıştırılır ve tarayıcıda saklanır; ikinci açılışta doğrudan okunur.
 // Dosyanın düzeni üretimdedir (paket.mjs): bölümler farkla yazılmış, bayt düzlemlerine ayrılmış ve sıkıştırılmıştır.
+import { KARE, SURE, durus, iskelet } from './namaz-durus.js'; import { EK_HAREKET } from './halay-durus.js';
+const EKLER = [['namaz', SURE, KARE, durus], ...EK_HAREKET];   // kaydı olmayan, iskeletten hesaplanan hareketler
 const DEPO = 'konya-sivil';
 const ac = async b => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
 /** Farkla yazılmış 16 bitlik dizi: önce alçak, sonra yüksek baytlar */
@@ -18,8 +20,10 @@ export async function agKur({ bas, al }, coz = ac) {
 }
 /** Hareket dokusu: satır = kare, sütun = beden × kemik × 3 (dizeyin satırları). Her hareketin sonunda ilk karesi yinelenir, ara kareler kartta süzülerek bulunur */
 export async function hareketKur({ bas, al }, coz = ac) {
-  const NK = bas.NK, B = bas.bedenler.length, en = B * NK * 3, L = Object.values(bas.hareket), boy = L.reduce((t, h) => t + h.kare + 1, 0), D = new Uint16Array(en * boy * 4), sat = {}; let y0 = 0; for (const [ad, h] of Object.entries(bas.hareket)) { sat[ad] = y0; y0 += h.kare + 1; }
+  const NK = bas.NK, B = bas.bedenler.length, en = B * NK * 3, L = Object.values(bas.hareket), boy = L.reduce((t, h) => t + h.kare + 1, 0) + EKLER.reduce((t, e) => t + e[2] + 1, 0), D = new Uint16Array(en * boy * 4), sat = {}; let y0 = 0; for (const [ad, h] of Object.entries(bas.hareket)) { sat[ad] = y0; y0 += h.kare + 1; }
   for (let b = 0; b < B; b++) { const T = bas.satir, d = coz16(await coz(al(bas.bedenler[b].h)), 1), P = bas.bedenler[b].P; for (const [ad, h] of Object.entries(bas.hareket)) for (let f = 0; f <= h.kare; f++) { const w = h.bas + f % h.kare, y = sat[ad] + f; for (let k = 0; k < NK; k++) { const g = j => d[(k * 7 + j) * T + w]; let x = g(0), yy = g(1), z = g(2), s = g(3); const l = Math.sqrt(x * x + yy * yy + z * z + s * s), p = P[k], tx = g(4) / 1e4, ty = g(5) / 1e4, tz = g(6) / 1e4; let m = null; if (l > 1) { x /= l; yy /= l; z /= l; s /= l; m = [1 - 2 * (yy * yy + z * z), 2 * (x * yy - z * s), 2 * (x * z + yy * s), 2 * (x * yy + z * s), 1 - 2 * (x * x + z * z), 2 * (yy * z - x * s), 2 * (x * z - yy * s), 2 * (yy * z + x * s), 1 - 2 * (x * x + yy * yy)]; } const o = (y * en + (b * NK + k) * 3) * 4, t = [tx, ty, tz]; for (let r = 0; r < 3; r++) { const a = m ? m[r * 3] : 0, c = m ? m[r * 3 + 1] : 0, e = m ? m[r * 3 + 2] : 0; D[o + r * 4] = yarim(a); D[o + r * 4 + 1] = yarim(c); D[o + r * 4 + 2] = yarim(e); D[o + r * 4 + 3] = yarim(t[r] - a * p[0] - c * p[1] - e * p[2]); } } } }
+  for (const [ad, sure, kare, al2] of EKLER) { for (let b = 0; b < B; b++) for (let f = 0; f <= kare; f++) iskelet(bas.bedenler[b].P, al2(f / kare * sure * (ad === 'namaz' || f < kare ? 1 : 0))).forEach(([R, J], k) => { const p = bas.bedenler[b].P[k], o = ((y0 + f) * en + (b * NK + k) * 3) * 4; for (let r = 0; r < 3; r++) { const a = R[r * 3], c = R[r * 3 + 1], e = R[r * 3 + 2]; D[o + r * 4] = yarim(a); D[o + r * 4 + 1] = yarim(c); D[o + r * 4 + 2] = yarim(e); D[o + r * 4 + 3] = yarim(J[r] - a * p[0] - c * p[1] - e * p[2]); } });
+  sat[ad] = y0; bas.hareket[ad] = { bas: bas.satir, kare, sure, canta: 2, otur: 1 }; y0 += kare + 1; }
   return { D, en, boy, sat };
 }
 // ---- BC7, 6. kip: tek bölge, uçlar 7 bit + paylaşılan bit, 16 ara değer. Renk eksenini güç yinelemesiyle bulur ----

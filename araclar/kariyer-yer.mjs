@@ -2,7 +2,7 @@
 //   node araclar/kariyer-yer.mjs      yol, bina ya da yapı değişince yeniden çalıştırılır
 import fs from 'node:fs'; import { dunyaKur } from '../test/doseme-dunya.mjs'; import { paketAc } from '../public/js/paket.js'; import { kaldirimAgi, yollariOku } from '../public/js/gezinti.js';
 const V = new URL('../public/veri/', import.meta.url), ac = a => { const b = fs.readFileSync(new URL(a, V)); return paketAc(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
-const MERKEZ = [500, 100], R = 2300, ARA = 14, KW = [2.6, 3.6, 3.2, 2.4, 1.7], sinir = (x, z) => Math.max(0, Math.hypot(x - MERKEZ[0], z - MERKEZ[1]) - R);
+const BOLGE = [[500, 100, 2300], [2230, -15400, 720]], ARA = 14, KW = [2.6, 3.6, 3.2, 2.4, 1.7], sinir = (x, z) => Math.max(0, Math.min(...BOLGE.map(b => Math.hypot(x - b[0], z - b[1]) - b[2])));   // çarşı ve çevresi, Bosna Hersek
 const yollar = yollariOku(ac('yol.bin'), sinir), u = kaldirimAgi(yollar, () => true, () => 1); let e; do e = u.next(); while (!e.done); const asfalt = e.value.asfalt;   // ağın kendisi değil, yalnız "burası asfalt mı" sorusu gerekiyor
 const D = await dunyaKur(), Y = D.kisi(), n = [], kare = new Map(), no = (x, z) => Math.floor(x / ARA) * 65536 + Math.floor(z / ARA);
 const yakin = (x, z) => { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const q of kare.get(no(x + i * ARA, z + j * ARA)) || []) if (Math.hypot(q[0] - x, q[1] - z) < ARA * 0.7) return true; return false; };

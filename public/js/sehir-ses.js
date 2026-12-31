@@ -111,7 +111,7 @@ export class SehirSes {
     const yer = max(0, d.yer ?? 2); this.zeminY = q.y - yer; const saat = d.saat ?? 12, gunduz = d.gunduz ?? 1, ucus = d.durum === 'ucus' || d.durum === 'menu' || d.durum === 'sonuc', dur = !!d.dur || d.durum === 'dur' || d.durum === 'yukle';
     const b = this._binek(d.binek, h), jet = ucus ? 1 / (1 + 7 * (S.jetGuc || 0)) * (1 - yum(25, 170, yer)) * (S.jetIc ? 0.45 : 1) : 1; this.cikisP.koy(dur ? 0 : this.kat ?? 1, this.t, dur ? 0.03 : 0.25); this.cevreP.koy(this.acik ? b.gec * jet : 0, this.t, 0.12); const boguk = min(b.f, 17000 / (1 + yer / 45), S.jetIc && ucus ? 900 : 2e4); this.perdeP.koy(max(180, boguk), this.t, 0.1); this.yer = yer;
     const duyar = this.acik && jet > 0.001 && !dur; this.duyar = duyar; if ((duyar || d.binek) && !this.basladi) { this.basladi = true; for (const ad of ONCE) this._iste(ad); }
-    this._trafik(h, duyar, zipla, d.binek); this._tramlar(h, duyar, zipla, d.binek); if (this.kare % 2) this._yataklar(saat, gunduz, duyar, d); else if (duyar) { this._cevreBak(); this._perdeBak(); } if (this.t > this.agacT) { this.agacT = this.t + 1.1; if (duyar) this._agacBak(); } if (duyar) this._olaylar(h, saat, gunduz, d); this._ezan(saat, duyar && d.durum !== 'menu');
+    this._trafik(h, duyar, zipla, d.binek); this._tramlar(h, duyar, zipla, d.binek); if (this.kare % 2) this._yataklar(saat, gunduz, duyar, d); else if (duyar) { this._cevreBak(); this._perdeBak(); } if (this.t > this.agacT) { this.agacT = this.t + 1.1; if (duyar) this._agacBak(); } if (duyar) this._olaylar(h, saat, gunduz, d); this._ezan(saat, duyar && d.durum !== 'menu', d.akis);
   }
   _perdeBak() { const L = this.arac, n = L.length + 2, s = (this.pb = ((this.pb || 0) + 1) % n) < L.length ? L[this.pb] : this.tram[this.pb - L.length]; if (s.a) s.ort = this._kapali(s.a.x, (s.a.y || 0) + 1, s.a.z); }
   /** Bina arkası, menzil sonu ve arkada kalma payı; uzaklıkla azalma three.js'te */
@@ -187,8 +187,8 @@ export class SehirSes {
   adim(kos, sert) { if (!this.hazir) return true; this.t = this.k.currentTime; this._icTek(sert && !this.cimde ? 'adim-tas' : 'adim-cim', (kos ? 0.62 : 0.36) * (0.85 + Math.random() * 0.3), { hiz: (kos ? 1.06 : 1) * (0.94 + Math.random() * 0.12), f: 11000 }); return true; }
 
   // ---- ezan: yalnız kayıt varsa. Tek okuyuş bütün minarelerden, her birinden uzaklığı kadar geç gelir
-  _ezan(saat, duyar) {
-    const E = this.ezanlar; if (!E) return; const v = ezanVakti(saat, this.vakitler), e = this.ez; if (v !== this.okunan) { this.okunan = v; if (e && e.vakit !== v) { e.bit = true; this.ezanT = 0; } if (v) this.ezanT = this.t + 3; } if (v && this.ezanT && this.t > this.ezanT && duyar) { this.ezanT = 0; const d = E[v] || E.hepsi; if (d) this._ezanBasla(v, d); }
+  _ezan(saat, duyar, akis = false) {
+    const E = this.ezanlar; if (!E) return; const v = ezanVakti(saat, this.vakitler), e = this.ez; if (v !== this.okunan) { this.okunan = v; if (e && e.vakit !== v && !akis) { e.bit = true; this.ezanT = 0; } /* odada saat hızlı akar: başlayan ezan sonuna dek okunur */ if (v) this.ezanT = this.t + 3; } if (v && this.ezanT && this.t > this.ezanT && duyar) { this.ezanT = 0; const d = E[v] || E.hepsi; if (d) this._ezanBasla(v, d); }
     if (!this.ez?.vakit) return; const z = this.ez, q = this.kul; if (z.bit || z.oge.ended) { z.kz.gain.setTargetAtTime(0, this.t, 0.6); if (!z.kapa) z.kapa = this.t + (z.oge.ended ? 9 : 3); if (this.t > z.kapa) { z.oge.pause(); z.vakit = null; for (const m of z.ses) m.g.koy(0, this.t, 0.3); } if (z.bit) return; }
     for (const m of z.ses) { if (!m.c) { m.g.koy(0, this.t, 0.3); continue; } const d = this._yer(m, m.c.x, (this.o.zemin?.(m.c.x, m.c.z) || 0) + 28, m.c.z); m.g.koy(0.9 * (1 - yum(1100, 1600, d)), this.t, 0.4); m.f.koy(max(700, 9000 / (1 + d / 260)), this.t, 0.4); m.gec.koy(min(7.8, d / SES_HIZI + m.no * 0.45), this.t, 0.8); }
   }

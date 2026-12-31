@@ -145,7 +145,7 @@ export async function zeminKur(arazi, dokuYukle, ilerle = () => {}) {
     };
     return m;
   };
-  const S = [-8000, -15000, 10000, 5600], MK = [-4000, -4400, 4000, 3600];
+  const S = [-8000, -18000, 10000, 5600], MK = [-4000, -4400, 4000, 3600];
   const kutu = k => ({ value: new THREE.Vector4(k[0], k[1], 1 / (k[2] - k[0]), 1 / (k[3] - k[1])) });
   const ORTAK = 'uniform sampler2D dA, dB, dC; uniform vec4 kA, kB, kC; vec2 konum(vec4 k){ vec2 q = (vYer.xz - k.xy) * k.zw; return vec2(q.x, 1.0 - q.y); } float ic(vec2 q, float p){ vec2 e = smoothstep(vec2(0.0), vec2(p), q) * smoothstep(vec2(0.0), vec2(p), 1.0 - q); return e.x * e.y; }';
   // En yüksek düzeyde: uydu rengine göre çimen, bozkır ya da sıkışmış zemin dokusu seçilir; eğimi ışığı kırar

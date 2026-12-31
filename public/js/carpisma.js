@@ -76,13 +76,13 @@ export class Carpisma {
 
   /** Bu karede bana düşen itmeler. ben: { no, jet, yaya }, otekiler: OdaAg.oku() çıktısı. Dizi her karede yeniden kullanılır.
    *  Sonuç: it (yer, m) ve hiz (hız değişimi, m/s) bana; karsi ona. siddet 0–1. veri doluysa ona 'carpma' olayıyla yollanır */
-  adim(dt, ben, otekiler) {
+  adim(dt, ben, otekiler) {   // sakin(no): halayda, masada ya da namazda duran (0: ben); öyleleri itişmez
     const l = this.liste; l.length = 0; if (!(dt > 0) || !ben) return l; this.t += dt; this.kare++; const t = this.t, B = this.ben ||= new Iz(t); this.no = ben.no; if (!B.izle(ben, t, dt, 0) || B.bekliyor || B.kaza || ben.yaya?.binek) return l;   // arabadaki ya da tramvaydaki oyuncuyu aracı korur
     for (const o of otekiler) {
       let k = this.kayit.get(o.no); if (!k) this.kayit.set(o.no, k = new Iz(t)); k.kare = this.kare; const yas = Math.max(0, o.yas || 0), oyna = Math.abs(yas - k.yas) > 100 * dt + 0.5, iyi = k.izle(o, t, dt, yas / 1000, oyna); k.yas = yas; if (oyna || yas > ESKI) k.oynakAc = t + 0.2; if (!iyi || k.bekliyor) continue;
       const P = B.yayaVar, R = k.yayaVar && !o.yaya.binek; k.uzak = Math.hypot((P ? B.yx : B.x) - (R ? k.yx : k.x), (P ? B.yy : B.y) - (R ? k.yy : k.y), (P ? B.yz : B.z) - (R ? k.yz : k.z));
       if (yas > ESKI) continue;
-      if (P) { if (!k.kaza) this._yayaJet(B, k, o.no, dt, false); if (R) this._yayaYaya(B, k, o.no, dt); } else if (!k.kaza) { this._jetJet(B, k, o.no, dt); if (R) this._yayaJet(k, B, o.no, dt, true); }
+      if (P) { if (!k.kaza) this._yayaJet(B, k, o.no, dt, false); if (R && !this.sakin?.(0) && !this.sakin?.(o.no)) this._yayaYaya(B, k, o.no, dt); } else if (!k.kaza) { this._jetJet(B, k, o.no, dt); if (R) this._yayaJet(k, B, o.no, dt, true); }
     }
     if (this.kare % 120 === 0) for (const [no, k] of this.kayit) if (this.kare - k.kare > 120) this.kayit.delete(no); return l;
   }

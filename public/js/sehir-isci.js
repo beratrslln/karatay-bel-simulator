@@ -379,7 +379,7 @@ function yollar() {
   const uzaklik = (l, s) => { let d = UZAK; for (const [a, r] of l) d = Math.min(d, Math.abs(s - a) - r); return Math.max(-UZAK, d); };
 
   // ---- ağ kurma ----
-  const kap = (x, z, cizgili = '') => { const pa = Math.floor((x + 8000) / PARCA) + ',' + Math.floor((z + 15000) / PARCA) + cizgili; let K = kaplar.get(pa); if (!K) kaplar.set(pa, K = { p: [], b: [], k: cizgili ? [] : null, i: [], a: [], n: 0 }); return K; }; // k yalnız çizgili yollarda bulunur; a: alttaki yüzeyler; yoldan sonra çizilir ki yolun altında kalan yeri boyanmasın
+  const kap = (x, z, cizgili = '') => { const pa = Math.floor((x + 8000) / PARCA) + ',' + Math.floor((z + 18000) / PARCA) + cizgili; let K = kaplar.get(pa); if (!K) kaplar.set(pa, K = { p: [], b: [], k: cizgili ? [] : null, i: [], a: [], n: 0 }); return K; }; // k yalnız çizgili yollarda bulunur; a: alttaki yüzeyler; yoldan sonra çizilir ki yolun altında kalan yeri boyanmasın
   const nok = (K, x, y, z, u, v, w, kat, gec = UZAK, sl = UZAK, sg = UZAK) => { K.p.push(x, y, z); K.b.push(u, v, w, kat); K.k?.push(Math.round((UZAK - sl) * 25), Math.round((UZAK - sg) * 25), Math.round((UZAK - gec) * 25), 0); return K.n++; };
   /** Yan yana iki kenar çizgisinden şerit: her kesit [xA, yA, zA, uA, xC, yC, zC, uC, v, w, kat, gec, sl, sg] ya da boşluk için null */
   const seritKur = (K, l, dizi) => { let on = -1; for (const c of l) { if (!c) { on = -1; continue; } const m = nok(K, c[0], c[1], c[2], c[3], c[8], c[9], c[10], c[11], c[12], c[13]); nok(K, c[4], c[5], c[6], c[7], c[8], c[9], c[10], c[11], c[12], c[13]); if (on >= 0) dizi.push(on, m, on + 1, on + 1, m, m + 1); on = m; } };

@@ -7,7 +7,7 @@ registerHooks({ resolve: (ad, b, s) => ad === 'three' ? { url: new URL('../publi
 const U = y => new URL('../' + y, import.meta.url), ac = a => { const b = readFileSync(U('public/veri/' + a)); return paketAc(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
 /** Oyundaki hatlar: [veri numarası (ana × 10 + alt), otobüs sayısı]. İlk üçünü kullanıcı istedi, ötekiler Karatay Belediyesi'nin önünden geçer ve ayrı yönlere gider */
 const HAT = [[520, 3], [530, 3], [860, 3], [300, 3], [290, 2], [650, 3], [870, 2]];
-const SINIR = [-8000, -15000, 10000, 5600], PAY = 120, R = 45, SIGMA = 9, BAG = 60, BEDEL = [1, 1, 1, 1.05, 1.3, 2.2, 1.05], DERIN = 6.2, UZAK = 25;
+const SINIR = [-8000, -18000, 10000, 5600], PAY = 120, R = 45, SIGMA = 9, BAG = 60, BEDEL = [1, 1, 1, 1.05, 1.3, 2.2, 1.05], DERIN = 6.2, UZAK = 25;
 /** Haritada yönü ters işlenmiş tek yönlü gövde (ilk ve son noktası): Yeni Sille Caddesi'nin kuzeydoğu gövdesi. İki ucundaki yollar da kuzeybatıya akar, izler de öyle; otobüs için doğru yönde eklenir */
 const TERS = [[-3390, -3798, -2899, -3343]];
 const an = (x, z) => Math.round(x * 4) * 1048576 + Math.round(z * 4), dm = v => Math.round(v * 10) / 10, uz = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), birim = (p, q) => { const l = uz(p, q) || 1; return [(q[0] - p[0]) / l, (q[1] - p[1]) / l]; };

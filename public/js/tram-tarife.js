@@ -11,8 +11,8 @@ export const MERKEZ = [zA + BOJI, zB + KAPILI / 2, 0, -zB - KAPILI / 2, -zA - BO
 const HAT = {
   // Şehir Hastanesi → Mevlana → Alaaddin çevresi → Mevlana → Adliye → Şehir Hastanesi
   adliye: [[4608.2, 1817.1, 4585.9, 1812.9], [4766.6, 1816.2, 4206.5, 1805.3], [4206.5, 1805.3, 4117.5, 1775.8], [4117.5, 1775.8, 3913, 1231], [3913, 1231, -397, -104], [-397, -104, -566, -263], [-566, -263, -652, -226], [-652, -226, -436, 41], [-436, 41, -405, -17], [-405, -17, 3910, 1230], [3910, 1230, 4116, 1778], [4116, 1778, 4207, 1809], [4207, 1809, 4767, 1820]],
-  // Selçuk Üniversitesi → Alaaddin çevresi → Selçuk Üniversitesi
-  selcuk: [[1854, -14463, -414, -2617], [-414, -2617, -373, -2592], [-373, -2592, -652, -226], [-652, -226, -436, 41], [-436, 41, -405, -17], [-405, -17, -397, -104], [-397, -104, -566, -263], [-566, -263, -370, -2595], [-370, -2595, -411, -2620], [-411, -2620, 1857, -14463]]
+  // Selçuk Üniversitesi → Bosna Hersek → Alaaddin çevresi → Bosna Hersek → Selçuk Üniversitesi. İlk altı parça güneye, son sekizi kuzeye gider; en sonuncusu kampüsü dolaşan halkadır
+  selcuk: [[1326, -16260.9, 1612, -15888.5], [1612, -15888.5, 1631.7, -15802.3], [1631.7, -15802.3, 1664.9, -15662.6], [1664.9, -15662.6, 1688.9, -15570.7], [1688.9, -15570.7, 1855.5, -14479.6], [1855.5, -14479.6, 1853.7, -14463], [1854, -14463, -414, -2617], [-414, -2617, -373, -2592], [-373, -2592, -652, -226], [-652, -226, -436, 41], [-436, 41, -405, -17], [-405, -17, -397, -104], [-397, -104, -566, -263], [-566, -263, -370, -2595], [-370, -2595, -411, -2620], [-411, -2620, 1857, -14463], [1856.9, -14462.7, 1858.6, -14479.2], [1858.6, -14479.2, 1692.5, -15571.9], [1692.5, -15571.9, 1668.2, -15663.5], [1668.2, -15663.5, 1635.5, -15802.8], [1635.5, -15802.8, 1615.3, -15889.6], [1615.3, -15889.6, 1507.7, -16341.2], [1507.7, -16341.2, 1354.2, -16378.7], [1354.2, -16378.7, 1495, -16353.8]]
 };
 // durak: her peron için ortası x, z, boyu ve eni (m). Otogar'ın kuzeyindeki adsız iki peronun haritada durma noktası yok, orada durulmaz.
 export const DURAK = {
@@ -47,16 +47,26 @@ export const DURAK = {
   'Japon Parkı': [1550.9, -11646, 72, 3.1, 1560, -11645.2, 73, 3],
   'Sancak': [1607.2, -12206.3, 70, 3.3, 1616.4, -12205.4, 70, 3.3],
   'Piri Reis': [1695.2, -13034.1, 75, 4, 1704.1, -13028.7, 66, 3.4],
-  'Fırat Caddesi': [1766.5, -13704.7, 72, 3.3, 1775.7, -13703.1, 71, 3.5]
+  'Fırat Caddesi': [1766.5, -13704.7, 72, 3.3, 1775.7, -13703.1, 71, 3.5],
+  'Buzlukbaşı Köprüsü': [1856.5, -14540.7, 72, 3.2, 1865.6, -14540.4, 72, 3.2],
+  'Bosna Hersek': [1761.1, -15299.3, 72, 4, 1770.4, -15301.8, 72, 3.8],
+  'Kayalar Camii': [1646, -15729.4, 73, 4, 1655.5, -15731.4, 73, 4],
+  // Kampüsün içindeki duraklarda haritada peron yok; yeri durma noktasından, ölçüsü tahmindir
+  'Kampüs Girişi': [1510.6, -16343.4, 66, 2.6],
+  'Tıp Fakültesi': [1235.2, -16700.4, 46, 2.8, 1192, -16730.8, 46, 2.8],
+  'Hukuk Fakültesi': [739, -16939.4, 46, 2.8],
+  'Fen Fakültesi': [822.5, -17169.7, 46, 2.8],
+  'Mühendislik Fakültesi': [1137.1, -17179, 46, 2.8],
+  'Kampüs': [1352.1, -16380.8, 46, 2.8]
 };
 /** Hattın iki yönü: tramvayın önündeki yazı ve ekranlarda okunan ad. Sıra: tepeye (Alaaddin) varmadan önce, sonra */
 export const YON = { adliye: ['Alaaddin', 'Şehir Hastanesi'], selcuk: ['Alaaddin', 'Selçuk Üniversitesi'] };
 
-const YUMUSAK = 5;                                           // köşe yumuşatma sayısı (hat 2 m arayla örneklenir)
+const YUMUSAK = 5;                                           // köşe yumuşatma sayısı (hat 2 m arayla örneklenir); kampüsün haritada seyrek noktalı rayı altı katı yumuşatılır
 const HIZLAN = 1.0, YAVAS = 0.9, YANAL = 0.8, SARS = 1.8;    // m/s², m/s², virajda yanal ivme, kalkış ve duruşun yumuşama süresi (sn)
 const sin = (v, a, b) => Math.min(b, Math.max(a, v));
 /** Sefer aralığı (sn), hat başına tramvay sayısı ve iki hattın birbirine göre kayması. Ortak rayda çakışma olmasın diye aralık iki hatta aynıdır; sayılar test/tramvay.test.js ile denetlenir */
-export const SEFER = { aralik: 350, adliye: { adet: 6, kay: 0 }, selcuk: { adet: 12, kay: 86 } };
+export const SEFER = { aralik: 350, adliye: { adet: 6, kay: 0 }, selcuk: { adet: 16, kay: 150 } };
 export const BEKLE = 21, UCTA = 24;                          // durakta ve hattın ucunda en az bekleme (sn)
 
 export class Hat {
@@ -66,13 +76,14 @@ export class Hat {
     if (this.eksik) { console.warn('tramvay hattında eksik ray parçası', ad, this.eksik); this.boy = 0; this.durak = []; return; }
     if (ad === 'adliye') { // son durağın ilerisindeki makastan geri dönülür: gelen ray → makas → giden ray
       const g = P.at(-1), t = []; for (let i = g.length - 1; i > 0; i--) if (g[i][0] > 4608.6 && g[i][0] < 4661) t.push(g[i]); const ug = kes(g, 4662); t.unshift(ug); P[1] = P[1].filter(p => p[0] < 4585); P.unshift(t); P[P.length - 1] = g.filter(p => p[0] < 4661).concat([ug]); }
-    else { // haritanın kuzey ucunda iki ray arasında kısa geçiş
-      const a = P.at(-1).at(-1), d = P[0], l = Math.hypot(d[1][0] - d[0][0], d[1][1] - d[0][1]), u = [(d[1][0] - d[0][0]) / l, (d[1][1] - d[0][1]) / l]; let k = 0, s = 0; while (k < d.length - 1 && s < 70) { k++; s = Math.hypot(d[k][0] - d[0][0], d[k][1] - d[0][1]); } P[0] = [[a[0], a[1], a[2]], [a[0] + u[0] * 36, a[1] + u[1] * 36, a[2]], [d[0][0] + u[0] * 66, d[0][1] + u[1] * 66, d[0][2]], ...d.slice(k)]; }
+    else { // kampüs halkası: son duraktan sonra makasla güneye giden raya geçilir. Tur, tramvayın kendi boyu kadar üst üste biner; turun sonunda ileri giderek başa döner
+      this.halka = true; const g = P.at(-1), d = P[0], don = 62, bol = (l, s) => { let k = 1, t = 0; for (; k < l.length; k++) { const b = Math.hypot(l[k][0] - l[k - 1][0], l[k][1] - l[k - 1][1]); if (t + b >= s) { const u = (s - t) / b, p = [0, 1, 2].map(i => l[k - 1][i] + (l[k][i] - l[k - 1][i]) * u); return [[...l.slice(0, k), p], [p, ...l.slice(k)]]; } t += b; } return [l, []]; };
+      const [once] = bol(g, 118), [, sonra] = bol(d, 34), [son] = bol(g, don), [, uc] = bol(once, don); P[P.length - 1] = son; P[0] = [...bol(son, don - 2 * YARIM - 2)[1], ...uc, ...sonra]; }
     // yol ağıyla aynı bölme (≤ 42 m) → aynı yükseklik
     const q = []; for (const l of P) for (let k = 0; k < l.length; k++) { const b = l[k], a = q.at(-1); if (a) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 0.05) continue; const m = k ? Math.ceil(L / 42) : 1; for (let t = 1; t <= m; t++) { const x = a[0] + (b[0] - a[0]) * t / m, z = a[1] + (b[1] - a[1]) * t / m, yk = a[3] + (b[2] - a[3]) * t / m; q.push([x, z, Y(x, z) + yk + 0.35, yk]); } if (m > 1) q.at(-1)[3] = b[2]; } else q.push([b[0], b[1], Y(b[0], b[1]) + b[2] + 0.35, b[2]]); }
     // 2 m arayla yeniden örnekle, köşeleri yumuşat: raydan sapma birkaç santimdir, tramvay savrulmadan döner
     const S = [0]; for (let i = 1; i < q.length; i++) S.push(S[i - 1] + Math.hypot(q[i][0] - q[i - 1][0], q[i][1] - q[i - 1][1])); const boy = S.at(-1), n = Math.round(boy / 2) + 1, ADIM = this.adim = boy / (n - 1); let h = new Float64Array(n * 3), j = 0; for (let i = 0; i < n; i++) { const s = i * ADIM; while (j < S.length - 2 && S[j + 1] < s) j++; const t = Math.min(1, (s - S[j]) / (S[j + 1] - S[j] || 1)); h[i * 3] = q[j][0] + (q[j + 1][0] - q[j][0]) * t; h[i * 3 + 1] = q[j][2] + (q[j + 1][2] - q[j][2]) * t; h[i * 3 + 2] = q[j][1] + (q[j + 1][1] - q[j][1]) * t; }
-    for (let t = 0; t < YUMUSAK; t++) { const N = new Float64Array(n * 3); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) N[i * 3 + k] = i && i < n - 1 ? (h[i * 3 - 3 + k] + 2 * h[i * 3 + k] + h[i * 3 + 3 + k]) / 4 : h[i * 3 + k]; h = N; }
+    for (let t = 0; t < YUMUSAK * 6; t++) { if (t >= YUMUSAK && !this.halka) break; const N = new Float64Array(n * 3); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) N[i * 3 + k] = i && i < n - 1 && (t < YUMUSAK || h[i * 3 + 2] < -15600) ? (h[i * 3 - 3 + k] + 2 * h[i * 3 + k] + h[i * 3 + 3 + k]) / 4 : h[i * 3 + k]; h = N; }
     const N = this.n = h; this.say = n; this.boy = boy;
     // duraklar: hattın yanından geçtiği peronlar; yakın çiftlerden raya yakın olanı kalır. yan: peron gidişin sağında 1, solunda -1
     const D = []; for (const [isim, V] of Object.entries(DURAK)) for (let k = 0; k < V.length; k += 4) { const [x, z, pb, pe] = V.slice(k, k + 4); let en = 5, s = -1, y = 1; const yaz = () => { if (s >= 0) D.push({ s, u: en, yan: y, ad: isim, boy: pb, en: pe, no: 0 }); en = 5; s = -1; }; for (let i = 1; i < n; i++) { const d = Math.hypot(N[i * 3] - x, N[i * 3 + 2] - z); if (d < en) { en = d; const dx = N[i * 3] - N[i * 3 - 3], dz = N[i * 3 + 2] - N[i * 3 - 1], l = Math.hypot(dx, dz); s = i * ADIM + sin(((x - N[i * 3]) * dx + (z - N[i * 3 + 2]) * dz) / l, -ADIM, ADIM); y = Math.sign(dx * (z - N[i * 3 + 2]) - dz * (x - N[i * 3])) || 1; } else if (d > 60) yaz(); } yaz(); }
@@ -115,7 +126,7 @@ export const hatlariKur = (tramlar, Y) => Object.keys(HAT).map(ad => new Hat(ad,
 const KAPI_AC = 1.6, KAPI_SURE = 2.2, KAPI_KAPA = 1.9;       // durduktan sonra açılma anı, kanadın gidiş süresi, kalkıştan önce kapanmış olma payı (sn)
 /** t: { h, sira } ve doldurulacak alanlar: s, v, yon, kapi, yan, durak (durakta ise numarası, yoksa -1), sonra (sıradaki durak), bek (kalkışa kalan sn), son (turun başından beri sn) */
 export function tarifeden(t, zaman) {
-  const h = t.h, e = zaman + h.kay + t.sira * h.aralik, tur = Math.floor(e / h.sure), u = e - tur * h.sure, D = h.durak; h.konum(u, C); t.s = C[0]; t.v = C[1] < 1e-6 ? 0 : C[1]; t.yon = tur & 1 ? -1 : 1; t.son = u; t.durak = -1; t.kapi = 0; t.bek = 0;
+  const h = t.h, e = zaman + h.kay + t.sira * h.aralik, tur = Math.floor(e / h.sure), u = e - tur * h.sure, D = h.durak; h.konum(u, C); t.s = C[0]; t.v = C[1] < 1e-6 ? 0 : C[1]; t.yon = tur & 1 && !h.halka ? -1 : 1; t.son = u; t.durak = -1; t.kapi = 0; t.bek = 0;
   let a = 0, b = D.length; while (a < b) { const k = (a + b) >> 1; D[k].kalk > u ? b = k : a = k + 1; } t.sonra = a; const d = D[a];   // kalkışı henüz gelmemiş ilk durak
   if (d && u >= d.var) { t.durak = a; t.bek = d.kalk - u; t.yan = d.yan; const g = u - d.var; t.kapi = sin(Math.min((g - KAPI_AC) / KAPI_SURE, (t.bek - KAPI_KAPA) / KAPI_SURE), 0, 1); }
   t.panto = pantoAl(h, u); return t;

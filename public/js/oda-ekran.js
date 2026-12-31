@@ -41,10 +41,10 @@ export function odaEkrani({ ag, pencere, ses, mesaj = () => {}, oku = () => null
   const renkler = RENKLER.map((r, i) => { const e = yap('input'); e.type = 'radio'; e.name = 'odaRenk'; e.value = String(i); e.style.color = r; e.checked = i === renk; e.setAttribute('aria-label', RENKAD[i]); e.addEventListener('change', () => { renk = i; yaz('oda-renk', String(i)); tik(); }); return e; }); $('#odaRenk').append(...renkler);
 
   function ciz() {
-    const g = gorunum(odada, bekleyen), tam = kod().length === KOD, dur = g === 'bekliyor'; gizle($('#odaDis'), odada); gizle($('#odaIc'), !odada); yazi($('#odaBaslik'), odada ? 'Oda kodu' : 'Arkadaşınla oyna'); p.dataset.kod = tam ? 'tam' : '';
+    const g = gorunum(odada, bekleyen), tam = kod().length === KOD, dur = g === 'bekliyor'; gizle($('#odaDis'), odada); gizle($('#odaIc'), !odada); yazi($('#odaBaslik'), odada ? ag.ortak ? 'Şehrin kodu' : 'Oda kodu' : 'Arkadaşınla oyna'); p.dataset.kod = tam ? 'tam' : '';
     yazi(kur, bekleyen === 'kur' ? 'Oda kuruluyor' : 'Oda kur'); yazi(gir, bekleyen === 'gir' ? 'Giriliyor' : 'Odaya gir'); gir.disabled = !tam && !dur;
     for (const [b, ad] of [[kur, 'kur'], [gir, 'gir']]) { b.classList.toggle('ana', (tam ? 'gir' : 'kur') === ad); b.classList.toggle('cizgili', (tam ? 'gir' : 'kur') !== ad); b.classList.toggle('bekler', bekleyen === ad); b.setAttribute('aria-disabled', dur); b.setAttribute('aria-busy', bekleyen === ad); } adK.readOnly = kodK.readOnly = dur; for (const r of renkler) r.disabled = dur;
-    const k = odada ? ag.kod || '' : ''; yazi($('#menuOda'), odada ? `Oda ${k}` : 'Arkadaşınla oyna'); gizle($('#durOda'), !odada); yazi($('#durOda b'), k);
+    const k = odada ? ag.kod || '' : ''; const yer = ag.ortak ? 'Şehir' : 'Oda'; yazi($('#menuOda'), odada ? `${yer} ${k}` : 'Arkadaşınla oyna'); gizle($('#durOda'), !odada); yazi($('#durOda b'), k); yazi($('#durOda span'), yer); for (const s of ['#odaCik', '#durOdaCik']) yazi($(s), ag.ortak ? 'Şehirden çık' : 'Odadan çık');
     if (odada) { yazi($('#odaKodu'), k); $('#odaKodu').setAttribute('aria-label', [...k].join(' ')); gizle(gonder, yerel); gizle($('#odaYerel'), !yerel); kisiler(); const surer = $('#menu').hidden; yazi(oyna, surer ? 'Oyuna dön' : 'Oyuna gir'); if (surer) oyna.dataset.is = 'devam'; else delete oyna.dataset.is; } else { gizle($('#odaBag'), true); koseKapa(); gizle(kose, true); }
     const kopuk = odada && ag.durum !== 'bagli'; yazi($('#odaBagNot'), kopuk ? KOPUK : ''); gizle($('#odaBagNot'), !kopuk);
   }
@@ -55,15 +55,21 @@ export function odaEkrani({ ag, pencere, ses, mesaj = () => {}, oku = () => null
   const odakla = () => (odada ? oyna : kod().length === KOD ? gir : kur).focus({ preventScroll: true });
   function ac() { ciz(); pencere('oda'); klavye(); odakla(); }
 
+  /** Ortak şehre girer. Hata olursa cümlesini döndürür, girdiyse boş */
+  async function sehir() {
+    if (bekleyen || odada) return odada && ag.ortak ? '' : 'Önce odadan çık.'; bekleyen = 'sehir'; ciz(); let h = null; try { await ag.sehir({ ad: adTemizle(adK.value), renk }); } catch (e) { h = e || {}; }
+    bekleyen = ''; if (!h) { odada = true; sonKod = ag.kod; imza = null; kodK.value = ''; } ciz(); return h ? hataMetni(h, 'kur') : '';
+  }
   async function baglan(yol) {
     if (bekleyen || odada || (yol === 'gir' && kod().length !== KOD)) return; const ad = adTemizle(adK.value); adK.value = ad; yaz('oda-ad', ad); yaz('oda-renk', String(renk)); bekleyen = yol; hata(''); tik(); ciz(); let h = null;
     try { await (yol === 'kur' ? ag.kur({ ad, renk, dunya: dunya() }) : ag.gir(kod(), { ad, renk })); } catch (e) { h = e || {}; }
     bekleyen = ''; if (h) hata(hataMetni(h, yol)); else { odada = true; sonKod = ag.kod; imza = null; kodK.value = ''; adK.blur(); kodK.blur(); } ciz(); if (acikMi() && (!h || !yaziyor())) odakla();
   }
   /** Sayfa yenilenince aynı odaya, aynı oyuncu olarak döner. Oda kapanmışsa sessizce menüde kalır */
-  async function don({ kod: k, anahtar }) { if (bekleyen || odada) return false; bekleyen = 'gir'; ciz();
+  async function don({ kod: k, anahtar, ortak }) { if (bekleyen || odada) return false; bekleyen = 'gir'; ciz();
     // tek bir bağlantı hatası odadan düşürmez: sunucu yeri bir süre tutar, birkaç kez daha denenir
     for (let i = 0; i < 4 && !odada; i++) try { await ag.gir(k, { ad: adTemizle(oku('oda-ad')), renk, anahtar }); odada = true; sonKod = ag.kod; imza = null; kodK.value = ''; } catch (h) { kodK.value = k; if (h?.kod !== 'ag' && h?.kod !== 'zaman') break; if (i < 3) await new Promise(r => setTimeout(r, 1200)); else mesaj('Odaya dönülemedi. Kodla yeniden gir.', 4); }
+    if (!odada && ortak) try { await ag.sehir({ ad: adTemizle(oku('oda-ad')), renk }); odada = true; sonKod = ag.kod; imza = null; kodK.value = ''; } catch { /* menüye dönülür */ }   // şehir bu arada kapanmış: başkasına girilir
     bekleyen = ''; ciz(); return odada; }
   /** Odadan çıkış. metin varsa bağlantı kendiliğinden bitmiştir, kod yeniden girmek için kutuda kalır */
   function ayril(metin) { if (!odada) return; if (metin) kodK.value = sonKod; odada = false; hata(metin || ''); cik(); if (ag.durum !== 'kapali') ag.cik(); ciz(); if (metin) mesaj(metin, 4); else if (!perde.hidden) (p.hidden ? $('#p-dur').querySelector('button.ana') : kur).focus({ preventScroll: true }); }
@@ -100,10 +106,10 @@ export function odaEkrani({ ag, pencere, ses, mesaj = () => {}, oku = () => null
       yazi(s.ad, o.ad); if (s.renk !== o.renk) { s.renk = o.renk; s.y.style.color = RENKLER[o.renk]; } if (s.uzMetin !== m) s.uz.textContent = s.uzMetin = m; if (s.bekler !== bekler) { s.bekler = bekler; s.e.classList.toggle('bekliyor', bekler); } gizle(s.git, !y); gizle(s.bin, !d || !binilir(d));
     }
     for (const [i, s] of satir) if (s.tur !== tur) { s.e.remove(); satir.delete(i); }
-    const kopuk = ag.durum !== 'bagli', not = kopuk ? KOPUK : n ? '' : `Oda ${ag.kod}`; yazi(koseNot, not); gizle(koseNot, !not); koseNot.classList.toggle('kopuk', kopuk); gizle(koseAc, !n); if (!n) koseKapa(); gizle(kose, false);
+    const kopuk = ag.durum !== 'bagli', not = kopuk ? KOPUK : n ? '' : `${ag.ortak ? 'Şehir' : 'Oda'} ${ag.kod}`; yazi(koseNot, not); gizle(koseNot, !not); koseNot.classList.toggle('kopuk', kopuk); gizle(koseAc, !n); if (!n) koseKapa(); gizle(kose, false);
   }
 
   for (const o of ['geldi', 'gitti']) ag.on(o, () => { if (odada) ciz(); });
   ag.on('durum', d => { if (!odada) return; if ((d?.durum ?? ag.durum) === 'kapali') ayril(d?.metin); else { ciz(); if (d?.metin && ag.durum === 'bagli') mesaj(d.metin, 2); } }); ciz();
-  return { ac, don, guncelle, kapat() { if (acikMi()) kapatD.click(); }, davet, get odada() { return odada; } };
+  return { ac, don, sehir, cikis: () => ayril(), guncelle, kapat() { if (acikMi()) kapatD.click(); }, davet, get odada() { return odada; } };
 }

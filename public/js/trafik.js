@@ -12,9 +12,11 @@ const an = (x, z) => Math.round(x * 4) * 1048576 + Math.round(z * 4), kars = (a,
 /** Aracın u metre önündeki, v metre yanındaki lambası ışık noktası dizisine yazılır */
 const lamba = (w, i, a, u, v, y, r, g, m, boy) => { const q = i * 8; w[q] = a.x + a.dx * u - a.dz * v; w[q + 1] = a.y + y; w[q + 2] = a.z + a.dz * u + a.dx * v; w[q + 3] = r; w[q + 4] = g; w[q + 5] = m; w[q + 6] = boy; w[q + 7] = 0; };
 // Trafik yalnız çarşıda akar: Alaeddin'den Mevlana'ya uzanan doğrunun iki yanı (Zafer, Hükümet Meydanı, Kapu Camii, Karatay Belediyesi içinde kalır)
-const CARSI = { ax: -560, az: -130, bx: 560, bz: 150, r: 500 };
+/** Kaldırımlarında insanların gezdiği yerler: çarşı, Bosna Hersek'te Osmanlı Caddesi çevresi, Selçuk Üniversitesi kampüsünün içi. Her biri bir doğru parçası ve yarıçap */
+const CARSI = [{ ax: -560, az: -130, bx: 560, bz: 150, r: 500 }, { ax: 1960, az: -15300, bx: 2470, bz: -15330, r: 330 }, { ax: 1000, az: -16800, bx: 1240, bz: -17080, r: 260 }];
 /** Çarşıya uzaklık (m); içinde 0 */
-export function carsiUzak(x, z) { const dx = CARSI.bx - CARSI.ax, dz = CARSI.bz - CARSI.az, t = Math.max(0, Math.min(1, ((x - CARSI.ax) * dx + (z - CARSI.az) * dz) / (dx * dx + dz * dz))); return Math.max(0, Math.hypot(x - CARSI.ax - dx * t, z - CARSI.az - dz * t) - CARSI.r); }
+const yore = (x, z) => { let en = 1e9, k = 0; CARSI.forEach((c, i) => { const u = Math.hypot(x - (c.ax + c.bx) / 2, z - (c.az + c.bz) / 2); if (u < en) { en = u; k = i; } }); return k; };
+export function carsiUzak(x, z) { let en = 1e9; for (const c of CARSI) { const dx = c.bx - c.ax, dz = c.bz - c.az, t = Math.max(0, Math.min(1, ((x - c.ax) * dx + (z - c.az) * dz) / (dx * dx + dz * dz))), u = Math.hypot(x - c.ax - dx * t, z - c.az - dz * t) - c.r; if (u < en) en = u; } return Math.max(0, en); }
 export class Trafik {
   /** otobus: hat verisi (otobus.js); sayi: dolaşan araç, en çok; yogun: 100 m çarşı yoluna düşen araç; park: kenarda duran araç; ince: yakındaki araç ve tramvaylar ayrıntılı çizilsin */
   constructor(sehir, yukseklik, { sayi = 260, yogun = 1, menzil = 1500, ince = sayi >= 280, park = Math.round(sayi * 0.6), tramvay = {}, otobus = null } = {}) {
@@ -76,9 +78,11 @@ export class Trafik {
   _seritSec(o, a) { const S = a.yon > 0 ? o.sag : o.sol, k = a.b > 2 ? 0 : Math.min(S.length - 1, this.r() * S.length | 0); return S[k]; }
   /** tasinma: araç başka yere her konduğunda artar; çarpışma dünyası onu yeni araç sayar */
   _yolaKoy(a, o, sur = false) { if (!sur) a.tasinma++; a.yerS = NaN; a.hSer = a.kay = null; a.tik = a.egri = 0; if (a.gec) { const l = a.gec.l, i = l.ic.indexOf(a); if (i >= 0) l.ic.splice(i, 1); a.gec = null; } if (a.o) { const i = a.o.a.indexOf(a); if (i >= 0) a.o.a.splice(i, 1); } a.o = o; if (o) { o.a.push(a); a.hiz = (o.uzak && o.s <= 1 ? 25 : o.s <= 1 ? 17 : o.s === 2 ? 12.5 : 9.5) * a.huy * (a.b > 2 ? 0.88 : 1); } }
+  /** Kameranın bulunduğu yörenin (çarşı, Bosna Hersek, kampüs) yolları; ötekilerden aday denenmez */
+  _yore(kam) { this.yoreler ||= CARSI.map((_, i) => this.carsi.filter(e => yore(e.x, e.z) === i)); return this.yoreler[yore(kam.x, kam.z)]; }
   _tasi(a, kam, ilk) {
     if (a.hat) return this.otobus.birak(a);
-    if (a.ara > 0) { a.ara--; return false; } const r = this.r, R = this.menzilK, C = this.carsi, yakin = ilk ? 0 : Math.min(330, R * 0.6); if (a.o ? this.dolu <= this.tavan : this.dolu < this.tavan) for (let d = 0; d < 8; d++) {
+    if (a.ara > 0) { a.ara--; return false; } const r = this.r, R = this.menzilK, C = this._yore(kam), yakin = ilk ? 0 : Math.min(330, R * 0.6); if (a.o ? this.dolu <= this.tavan : this.dolu < this.tavan) for (let d = 0; d < 8; d++) {
       const e = C[r() * C.length | 0], u = Math.hypot(e.x - kam.x, e.z - kam.z); if (u > R || u < yakin) continue; const o = e.o; if (o.s === 3 && r() < 0.35 || a.b === 4 && (o.s === 3 || o.gen < 6.4 || o.uzak) || a.b === 3 && o.uzak) continue;
       if (!a.o) this.dolu++; this._yolaKoy(a, o); a.s = Math.min(o.boy, e.s + r() * ORNEK); a.yon = o.tek || r() < 0.5 ? 1 : -1; a.ser = this._seritSec(o, a); if (o.a.some(b => b !== a && b.yon === a.yon && Math.abs(b.ser - a.ser) < yanyana(a, b) && Math.abs(b.s - a.s) < (BICIM[a.b].L + BICIM[b.b].L) / 2 + (o.uzak ? 55 : o.s <= 1 ? 12 : 5))) { this._yolaKoy(a, null); this.dolu--; continue; } a.sonra = null; a.sab = a.dur = 0; a.bek = 0; a.v = a.hiz * 0.8; a.fren = 0; return true; }
     if (a.o) this.dolu--; this._yolaKoy(a, null); a.ara = 15 + a.no % 16; return false;   // yer yok: biraz sonra yeniden dene

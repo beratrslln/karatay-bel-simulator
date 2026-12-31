@@ -1,9 +1,10 @@
 // OpenStreetMap verisini Overpass'tan parça parça indirir (ODbL, © OpenStreetMap katkıcıları).
+// `kuzey`: Bosna Hersek Mahallesi ile Selçuk Üniversitesi (ham/osm-kuzey); şehir verisine dokunmaz.
 // Sunucuyu yormamak için istekler tek tek gider, doluysa bekleyip yeniden dener.
 import { writeFileSync, existsSync, mkdirSync } from 'node:fs';
-const KUTU = [37.83, 32.42, 38.00, 32.60];
+const KUZEY = process.argv.includes('kuzey'), KUTU = KUZEY ? [38.00, 32.455, 38.052, 32.565] : [37.83, 32.42, 38.00, 32.60];
 const SUNUCULAR = ['https://overpass-api.de/api/interpreter'];
-const dizin = new URL('../ham/osm/', import.meta.url);
+const dizin = new URL(KUZEY ? '../ham/osm-kuzey/' : '../ham/osm/', import.meta.url);
 mkdirSync(dizin, { recursive: true });
 const bekle = ms => new Promise(r => setTimeout(r, ms));
 
@@ -42,6 +43,7 @@ await sor('ulasim', `[out:json][timeout:170];way[~"^(highway|railway|aeroway)$"~
 await sor('alanlar', `[out:json][timeout:170];(way[~"^(landuse|leisure|natural|waterway|amenity|place)$"~"."](${k});relation[~"^(landuse|leisure|natural|aeroway|amenity)$"~"."]["type"="multipolygon"](${k}););out tags geom;`);
 await sor('agaclar', `[out:json][timeout:120];node[natural=tree](${k});out skel;`);
 await sor('parcalar', `[out:json][timeout:120];(way["building:part"](${k});relation["building:part"](${k});way[barrier~"wall|city_wall"](${k});nwr[man_made~"tower|minaret|water_tower|chimney"](${k}););out tags geom;`);
+if (KUZEY) { await sor('bina', `[out:json][timeout:170];(way[building](${k});relation[building](${k}););out tags geom;`); console.log('BİTTİ'); process.exit(); }
 // binalar 4x4 karoya bölünür
 const [a0, b0, a1, b1] = KUTU, N = 4;
 for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {

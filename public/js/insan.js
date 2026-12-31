@@ -2,6 +2,8 @@
 // parça numarası: 0 gövde | 1-2 bacaklar | 3-4 kollar | 5 etek/pardösü | 6 saç ya da başörtüsü | 7 ten | 8 ayakkabı (sol) | 9 ayakkabı (sağ) | 10 ceket yakası gölgesi
 import * as THREE from 'three';
 import { tuval } from './ortak.js';
+/** Işıklı meydanda (bosna.js) gece kişilere düşen ışık, 0–1: oyuncu meydandan uzaklaşınca söner */
+export const meydanIsik = { value: 0 };
 
 /** az: uzaktan bakılan yalın biçim (kişi başına ~130 üçgen; tam biçim ~1370) */
 function parcalar(az = false) {
@@ -34,7 +36,7 @@ export function insanlar(sayi, r) {
   const g = parcalar(), k = new Float32Array(sayi * 3); for (let i = 0; i < sayi; i++) { k[i * 3] = r() * 100; k[i * 3 + 1] = 1; k[i * 3 + 2] = r() < 0.42 ? 1 + r() : 0; }
   g.setAttribute('kisi', new THREE.InstancedBufferAttribute(k, 3)); const zaman = { value: 0 }, m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }); m.name = 'insan';
   m.onBeforeCompile = s => {
-    s.uniforms.zamanK = zaman;
+    s.uniforms.zamanK = zaman; s.uniforms.sMeydan = meydanIsik;
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
       attribute float parca; attribute vec3 kisi; uniform float zamanK; varying vec3 vKisi;
       void salla(inout vec3 p, float a, float y) { float c = cos(a), s = sin(a); p.y -= y; p.yz = vec2(p.y * c - p.z * s, p.y * s + p.z * c); p.y += y; }
@@ -44,7 +46,7 @@ export function insanlar(sayi, r) {
       .replace('#include <begin_vertex>', `vec3 transformed = position; if (parca == 5.0 && kisi.z < 1.0) transformed = vec3(0.0, 1.0, 0.0); if (parca == 6.0 && kisi.z >= 1.0) { transformed = (transformed - vec3(0.0, 1.62, 0.0)) * vec3(1.14, 1.0, 1.1) + vec3(0.0, 1.62, 0.0); if (position.y < 1.6) { transformed.y -= 0.13; transformed.x *= 1.5; } } /* 0,5: uzun saçlı kadın (kariyer-kisi.js) */ if (parca == 6.0 && kisi.z > 0.4 && kisi.z < 0.6 && position.y < 1.64) { transformed.y -= 0.2; transformed.x *= 1.12; } yuru(transformed); transformed *= 0.93 + fract(kisi.x * 3.7) * 0.13;`)
       .replace('#include <color_vertex>', `#include <color_vertex>
       { float f = fract(kisi.x * 7.13); vec3 kis = vec3(1.0); if (parca == 1.0 || parca == 2.0) kis = kisi.z >= 1.0 ? vec3(0.03) : f < 0.45 ? vec3(0.035, 0.05, 0.085) : f < 0.75 ? vec3(0.03) : vec3(0.19, 0.155, 0.11); else if (parca == 7.0 || parca > 12.0) kis = mix(vec3(0.5, 0.29, 0.19), vec3(0.62, 0.4, 0.28), f); else if (parca == 8.0 || parca == 9.0) kis = vec3(0.025); else if (parca == 6.0) kis = kisi.z >= 1.0 ? mix(vec3(0.42, 0.37, 0.33), vec3(0.24, 0.07, 0.1), step(0.5, f)) : mix(vec3(0.018, 0.013, 0.01), vec3(0.16, 0.15, 0.14), step(0.8, f)); else kis = vColor.rgb; vKisi = kis; }`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vKisi;').replace('#include <color_fragment>', 'diffuseColor.rgb = vKisi;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vKisi; uniform float sMeydan;').replace('#include <color_fragment>', 'diffuseColor.rgb = vKisi;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.76, 0.5) * sMeydan * 0.42;');
   };
   const ag = new THREE.InstancedMesh(g, m, sayi), c = new THREE.Color(); for (let i = 0; i < sayi; i++) ag.setColorAt(i, c.set(GIYSI[r() * GIYSI.length | 0])); 
   const ga = parcalar(true); ga.setAttribute('kisi', g.getAttribute('kisi')); const uzak = new THREE.InstancedMesh(ga, m, sayi); uzak.instanceMatrix = ag.instanceMatrix; uzak.instanceColor = ag.instanceColor; uzak.frustumCulled = false; uzak.visible = false;

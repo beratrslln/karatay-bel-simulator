@@ -4,6 +4,7 @@ Additional sounds: Joseph SARDIN - BigSoundBank.com
 Lisans: CC0 1.0 (kamu malı). Aşağıdaki numaralar sitedeki kayıt numaralarıdır.
 Dosyalar yeniden sıkıştırılmadı; yalnız gereken bölümü kesildi (araclar/ses-kirp.mjs).
 
+ezan.ogg              BigSoundBank dışı: Wikimedia Commons, "Beautiful adhan" (CC0 1.0); değiştirilmedi
 sehir.ogg             0608  cadde (42-61. sn)
 meydan.ogg            0526  yaya meydanı (14-42. sn)
 pazar.ogg             2728  açık pazar (76.5-104.5. sn)

@@ -1,7 +1,7 @@
 // Yürürken binilen araçlar (araba, tramvay; arkadaşın aracında yolculuk: oda-yolcu.js). Oyun döngüsü yalnız buradaki sözleşmeyi bilir; araçların kendisi araba-oyun.js ve tram-oyun.js içindedir.
 //
 // Kaynak (arabaKur / tramKur döndürür):
-//   yakin(yaya)  → { ad: 'Arabaya bin', uzak: metre, bin() → binek } | null      yürüyenin yanında binilecek bir şey var mı
+//   yakin(yaya)  → { ad: 'Arabaya bin', tur: 'araba', uzak: metre, bin() → binek } | null      yürüyenin yanında binilecek bir şey var mı
 //   geri(kayit)  → binek | null                                                   sakla() çıktısından yeniden kurar (sayfa yenilenince)
 //   guncelle?(dt)                                                                 her karede, binilmese de; kamera kurulmadan önce
 //   ust?()       → kısa yazı                                                     binilmemişken üstte görünür (durakta beklenen tramvay)
@@ -22,7 +22,7 @@ import { arabaKur } from './araba-oyun.js'; import { tramKur } from './tram-oyun
 export class Binekler {
   /** o: { trafik, sehir, simgeler, zemin(x, z), yaya, kum, ses, mesaj, kam, sahne, cizer, gok, g, sinir, dokunmatik(), odaSaat() → sn | null, titret(v), isle(nesne) } */
   constructor(o) { this.kaynak = [arabaKur(o), tramKur(o)].filter(Boolean); }
-  yakin(yaya) { let en = null; for (const k of this.kaynak) { const y = k.yakin(yaya); if (y && (!en || y.uzak < en.uzak)) en = y; } return en; }
+  yakin(yaya, haric = '') { let en = null; for (const k of this.kaynak) { const y = k.yakin(yaya); if (y && !(haric && y.tur === haric) && (!en || y.uzak < en.uzak)) en = y; } return en; }
   geri(kayit) { for (const k of this.kaynak) { const b = k.geri?.(kayit); if (b) return b; } return null; }
   guncelle(dt) { for (const k of this.kaynak) k.guncelle?.(dt); }
   /** Yürürken üstteki kısa yazı: durakta beklenen tramvay */

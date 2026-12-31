@@ -10,7 +10,7 @@ const hepsi = () => H.flatMap(h => Array.from({ length: h.adet }, (_, i) => tram
 test('iki hat da kurulur; durakların adı, peronu ve sırası vardır', () => {
   assert.deepEqual(H.map(h => h.ad), ['adliye', 'selcuk']); assert.equal(H[0].aralik, H[1].aralik);
   for (const h of H) { assert.ok(h.artan > 0, 'tur süresine sığmıyor ' + h.ad); for (const d of h.durak) { assert.ok(d.ad && d.boy > 40 && d.yan === 1, JSON.stringify(d)); assert.equal(h.durak[d.no], d); } }
-  assert.equal(H[0].durak.length, 18); assert.equal(H[1].durak.length, 46); assert.equal(H[0].durak[0].ad, 'Şehir Hastanesi'); assert.equal(H[0].durak.at(-1).ad, 'Şehir Hastanesi');
+  assert.equal(H[0].durak.length, 18); assert.equal(H[1].durak.length, 59); assert.equal(H[0].durak[0].ad, 'Şehir Hastanesi'); assert.equal(H[0].durak.at(-1).ad, 'Şehir Hastanesi');
 });
 
 test('tarife kesintisiz: hız, ivme, viraj hızı sınırda; tur sonunda da sıçrama yok', () => {

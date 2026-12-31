@@ -47,6 +47,12 @@ async function dosyaSun(istek, cevap, kariyer) {
       else { govde = await sikistir(await readFile(dosya)); bellek.set(ad, { imza, govde }); }
       basliklar['Content-Encoding'] = 'gzip';
     } else govde = await readFile(dosya);
+    // Safari ses ve görüntüyü yalnız parça parça ister (Range); sıkıştırılan dosyada kullanılmaz
+    const p = !zipli && /^bytes=(\d*)-(\d*)$/.exec(istek.headers.range || ''); if (!zipli) basliklar['Accept-Ranges'] = 'bytes';
+    if (p && (p[1] || p[2]) && (!istek.headers['if-range'] || istek.headers['if-range'] === imza)) {
+      const n = govde.length, bas = p[1] ? Number(p[1]) : Math.max(0, n - Number(p[2])), son = p[1] && p[2] ? Math.min(n - 1, Number(p[2])) : n - 1; if (bas >= n || bas > son) { cevap.writeHead(416, { 'Content-Range': `bytes */${n}` }).end(); return; }
+      cevap.writeHead(206, { ...basliklar, 'Content-Range': `bytes ${bas}-${son}/${n}`, 'Content-Length': son - bas + 1 }).end(istek.method === 'HEAD' ? undefined : govde.subarray(bas, son + 1)); return;
+    }
     basliklar['Content-Length'] = govde.length;
     cevap.writeHead(200, basliklar).end(istek.method === 'HEAD' ? undefined : govde);
   } catch { cevap.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Bulunamadı'); }

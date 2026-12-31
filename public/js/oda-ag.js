@@ -152,18 +152,20 @@ function binekDegisti(a, b) {
 export class OdaAg {
   /** Dogrudan: OdaDogrudan sınıfı; verilmezse oda-dogrudan.js denenir, yoksa ya da null ise yalnız sunucu yolu. simdi, zamanla, birak: testte sahte saat için. an alan işlevlere karenin zamanı (requestAnimationFrame) verilirse hareket daha pürüzsüz olur */
   constructor({ adres, WS = globalThis.WebSocket, simdi = () => performance.now(), zamanla = (f, ms) => setTimeout(f, ms), birak = z => clearTimeout(z), Dogrudan } = {}) {
-    Object.assign(this, { adres, WS, simdi, zamanla, birak }); this._Dog = Dogrudan; this._dog = null; this._isaretler = []; this._stun = null; this._sunucuGec = 0; this.durum = 'kapali'; this.kod = null; this.no = 0; this.kurucu = false; this.dunya = null; this.oyuncular = new Map(); this.liste = [];
+    Object.assign(this, { adres, WS, simdi, zamanla, birak }); this._Dog = Dogrudan; this._dog = null; this._isaretler = []; this._stun = null; this._sunucuGec = 0; this.durum = 'kapali'; this.kod = null; this.no = 0; this.kurucu = this.ortak = false; this.dunya = null; this.oyuncular = new Map(); this.liste = [];
     this._uzak = new Map(); this._dinleyen = new Map(); this._ws = null; this._bekleyen = null; this._anahtar = null; this._kimlik = null; this._dongu = this._yeniden = null; this._dene = this._kopukAn = 0;
-    this._fark = this._farkH = 0; this._sAn = 0; this._sonAn = -1e9; this._baslaAn = 0; this._ornek = []; this._enIyiG = Infinity; this._kalan = this._dunyaZ = null; this._dunyaAn = -1e9; this._pingAn = this._pingBek = 0; this._sira = this._cagri = this._gitti = 0; this._sakin = 0; this._var = false; this._yeni = bosDurum(); this._yeniYaya = { ...bosYaya }; this._eski = bosDurum(); this._eskiYaya = { ...bosYaya };
+    this._fark = this._farkH = 0; this._sAn = 0; this._sonAn = -1e9; this._baslaAn = 0; this._ornek = []; this._enIyiG = Infinity; this._kalan = this._dunyaZ = null; this._dunyaAn = this._dunyaSec = -1e9; this._dunyaKop = false; this._pingAn = this._pingBek = 0; this._sira = this._cagri = this._gitti = 0; this._sakin = 0; this._var = false; this._yeni = bosDurum(); this._yeniYaya = { ...bosYaya }; this._eski = bosDurum(); this._eskiYaya = { ...bosYaya };
   }
   /** Aynı yere dönmek için gereken: { kod, anahtar }, odada değilken null. Anahtar her bağlanışta yenilenir */
-  get kimlik() { return this.kod && this._anahtar ? { kod: this.kod, anahtar: this._anahtar } : null; }
+  get kimlik() { return this.kod && this._anahtar ? { kod: this.kod, anahtar: this._anahtar, ...(this.ortak ? { ortak: true } : null) } : null; }
   on(ad, f) { const l = this._dinleyen.get(ad) || []; l.push(f); this._dinleyen.set(ad, l); return () => { const i = l.indexOf(f); if (i >= 0) l.splice(i, 1); }; }
   _bildir(ad, veri) { for (const f of [...this._dinleyen.get(ad) || []]) try { f(veri); } catch (h) { console.error(h); } }
   _durumYap(durum, metin = '') { if (this.durum === durum) return; this.durum = durum; this._bildir('durum', { durum, metin }); }
 
   // ---- bağlantı ----
   kur({ ad, renk, dunya } = {}) { return this._gir({ t: 'kur', surum: SURUM, ad, renk, dunya }); }
+  /** Ortak şehir: sunucu yeri olan bir şehre koyar */
+  sehir({ ad, renk } = {}) { return this._gir({ t: 'sehir', surum: SURUM, ad, renk }); }
   /** anahtar: önceki `kimlik`ten; sunucu tanırsa aynı numarayla dönülür, tanımazsa yeni oyuncu olunur */
   gir(kod, { ad, renk, anahtar } = {}) { anahtar ||= this._kalan?.kod === kod ? this._kalan.anahtar : undefined; this._kalan = null; return this._gir({ t: 'gir', surum: SURUM, kod, ad, renk, ...(anahtar ? { anahtar } : null) }); }
   async _gir(istek) {
@@ -187,23 +189,23 @@ export class OdaAg {
   }
   _odaAl(m, an) {
     const t = this.simdi(), f = m.zaman - (an + t) / 2, ilk = this.kod !== m.kod; if (ilk || this.no !== m.no) this._dogKapat(); this._stun = m.stun || null; this._ornek.length = 0; if (ilk) this._enIyiG = Infinity; if (ilk || Math.abs(f - this._fark) > 1000) { this._fark = f; this._baslaAn = t; for (const u of this._uzak.values()) u.sifirla(); } if (ilk || Math.abs(f - this._farkH) > (t - an) / 2 + 15) this._farkH = f; this._sAn = t; this._pingBek = 0;
-    this.kod = m.kod; this.no = m.no; this._anahtar = m.anahtar; const kurucuydu = !ilk && this.kurucu; this.kurucu = m.kurucu === m.no; this._sakin = 0; this._sira = 0; const eski = this.dunya; this.dunya = m.dunya;
+    this.kod = m.kod; this.no = m.no; this._anahtar = m.anahtar; const kurucuydu = !ilk && this.kurucu; this.kurucu = m.kurucu === m.no; this.ortak = !!m.ortak; this._baska = false; this._sakin = 0; this._sira = 0; const eski = this.dunya; this.dunya = m.dunya;
     const kalan = new Set(); for (const o of m.oyuncular || []) if (o.no !== m.no) { kalan.add(o.no); this._geldi(o, ilk); } for (const no of [...this.oyuncular.keys()]) if (!kalan.has(no)) this._gittiAl(no);
-    this._durumYap('bagli', ilk ? '' : 'Yeniden bağlandın'); if (kurucuydu && this.kurucu && eski && JSON.stringify(eski) !== JSON.stringify(m.dunya)) this.dunyaYolla(eski);   // bağ kopukken değiştirdiği saat ve hava
+    this._durumYap('bagli', ilk ? '' : 'Yeniden bağlandın'); if (kurucuydu && this.kurucu && eski && (this._dunyaKop || t - this._dunyaSec < 20000) && JSON.stringify(eski) !== JSON.stringify(m.dunya)) this.dunyaYolla(eski); this._dunyaKop = false;   // bağ kopukken değiştirdiği saat ve hava
     if (!this.kurucu && (ilk || JSON.stringify(eski) !== JSON.stringify(m.dunya))) this._bildir('dunya', m.dunya); if (!this._ws) return; this._ping(t); this._dongule(); if (this._dog) for (const no of this.oyuncular.keys()) this._dog.oyuncu(no, this.no < no); else this._dogAc();   // dönüşte açık kanal sürer, kapalı olan hemen denenir
   }
   _koptu() { if (this._ws) { const w = this._ws; this._ws = null; sus(w); } this._kopukAn = this.simdi(); this._dene = 0; this._durumYap('kopuk', METIN.kopuk); if (this.durum === 'kopuk') this._sirala(); }
   _sirala() {
     const g = Math.min(4000, 300 * 2 ** this._dene++) * (0.85 + Math.random() * 0.3); if (this.simdi() + g - this._kopukAn > SAKLA) return this._bitir(METIN.bitti);
-    this._yeniden = this.zamanla(() => { this._ac({ t: 'gir', surum: SURUM, kod: this.kod, ...this._kimlik, anahtar: this._anahtar }, 5000).soz.catch(h => { if (this.durum !== 'kopuk' || h.kod === 'vazgec') return; ['yok', 'dolu', 'surum', 'istek'].includes(h.kod) ? this._bitir(h.message) : this._sirala(); }); }, g);
+    this._yeniden = this.zamanla(() => { this._ac(this._baska ? { t: 'sehir', surum: SURUM, ...this._kimlik } : { t: 'gir', surum: SURUM, kod: this.kod, ...this._kimlik, anahtar: this._anahtar }, 5000).soz.catch(h => { if (this.durum !== 'kopuk' || h.kod === 'vazgec') return; if (this.ortak && !this._baska && (h.kod === 'yok' || h.kod === 'dolu')) { this._baska = true; return this._sirala(); }   /* sunucu yenilendi: şehir gitti, oyuncu yenisine geçer */ ['yok', 'dolu', 'surum', 'istek'].includes(h.kod) ? this._bitir(h.message) : this._sirala(); }); }, g);
   }
   _bitir(metin) { this._kapat(); this._durumYap('kapali', metin); }
-  _kapat() { const w = this._ws; this._ws = null; if (w) sus(w); this._dogKapat(); this.birak(this._dongu); this.birak(this._yeniden); this.birak(this._dunyaZ); this._dongu = this._yeniden = this._dunyaZ = null; this.oyuncular.clear(); this._uzak.clear(); this.liste.length = 0; this.kod = this._anahtar = this.dunya = null; this.no = 0; this.kurucu = false; this._sunucuGec = 0; this._var = false; }
+  _kapat() { const w = this._ws; this._ws = null; if (w) sus(w); this._dogKapat(); this.birak(this._dongu); this.birak(this._yeniden); this.birak(this._dunyaZ); this._dongu = this._yeniden = this._dunyaZ = null; this.oyuncular.clear(); this._uzak.clear(); this.liste.length = 0; this.kod = this._anahtar = this.dunya = null; this.no = 0; this.kurucu = this.ortak = this._baska = false; this._sunucuGec = 0; this._var = false; }
   _json(o) { if (this._ws?.readyState !== 1) return false; try { this._ws.send(JSON.stringify(o)); return true; } catch { return false; } }
   /** Kariyer profilini sunucuya tanıtır (kariyer.js); null: profilim yok, yalnız ötekilerin kartlarını ver */
   kariyerYolla(jeton) { return this._json({ t: 'kariyer', jeton }); }
   olayYolla(ad, veri, kime) { return this._json(kime == null ? { t: 'olay', ad, veri } : { t: 'olay', ad, kime, veri }); }
-  dunyaYolla({ saat, hava }) { if (!this.kurucu) return; this.dunya = { saat, hava }; if (this._dunyaZ) return; const yolla = () => { this._dunyaZ = null; this._dunyaAn = this.simdi(); if (this.kurucu && this.dunya) this._json({ t: 'dunya', ...this.dunya }); }; if (this.simdi() - this._dunyaAn >= 120) yolla(); else this._dunyaZ = this.zamanla(yolla, 120); }   // güneş sürüklenirken saniyede yüzlerce ileti olmasın, sonuncusu hep gitsin
+  dunyaYolla({ saat, hava }) { if (!this.kurucu) return; this.dunya = { saat, hava }; this._dunyaSec = this.simdi(); if (this.durum !== 'bagli') this._dunyaKop = true; if (this._dunyaZ) return; const yolla = () => { this._dunyaZ = null; this._dunyaAn = this.simdi(); if (this.kurucu && this.dunya) this._json({ t: 'dunya', ...this.dunya }); }; if (this.simdi() - this._dunyaAn >= 120) yolla(); else this._dunyaZ = this.zamanla(yolla, 120); }   // güneş sürüklenirken saniyede yüzlerce ileti olmasın, sonuncusu hep gitsin
 
   // ---- doğrudan yol ----
   /** Odadayken kanalları kurar. Modül yüklenene kadar gelen işaretler bekletilir */

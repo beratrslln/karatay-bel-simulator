@@ -12,6 +12,7 @@ const KOK = fileURLToPath(new URL('..', import.meta.url)), TUR = { '.html': 'tex
 const s = createServer(async (i, c) => {
   const y = decodeURIComponent(i.url.split('?')[0]);
   try {
+    if (y === '/ham/ara/agac.once.bin' && process.argv.includes('--yeni')) { c.writeHead(404).end(); return; }
     if (y === '/liste') { c.end(JSON.stringify({ uydu: await readdir(join(KOK, 'ham/uydu')), yukseklik: await readdir(join(KOK, 'ham/yukseklik')) })); return; }
     if (i.method === 'POST' && (y.startsWith('/yaz/public/veri/') || y === '/yaz/ham/ara/dolgu.json' || y === '/yaz/ham/ara/dolgu_dis.json')) { const p = []; for await (const b of i) p.push(b); await writeFile(join(KOK, y.slice(5)), Buffer.concat(p)); c.end('ok'); return; }
     c.setHeader('Content-Type', TUR[extname(y)] || 'application/octet-stream'); c.end(await readFile(join(KOK, y)));

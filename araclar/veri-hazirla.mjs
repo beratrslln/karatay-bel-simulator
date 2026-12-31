@@ -4,9 +4,11 @@ import { xz } from '../public/js/cografya.js';
 import { paketle, paketAc } from '../public/js/paket.js';
 import { yukseklikci } from '../public/js/izgara.js';
 import { YAPILAR } from '../public/js/yapi-liste.js';
-const U = y => new URL('../' + y, import.meta.url), oku = a => JSON.parse(readFileSync(U('ham/osm/' + a), 'utf8')).elements;
+const U = y => new URL('../' + y, import.meta.url), ham1 = y => existsSync(U(y)) ? JSON.parse(readFileSync(U(y), 'utf8')).elements : [];
+// ham/osm: ilk şehir; ham/osm-kuzey: Bosna Hersek Mahallesi ve Selçuk Üniversitesi (osm-indir.mjs kuzey)
+const oku = a => { const l = ham1('ham/osm/' + a), v = new Set(l.map(e => e.type + e.id)); return l.concat(ham1('ham/osm-kuzey/' + a).filter(e => !v.has(e.type + e.id))); };
 mkdirSync(U('ham/ara/'), { recursive: true }); mkdirSync(U('public/veri/'), { recursive: true });
-const SINIR = { x0: -8000, x1: 10000, z0: -15000, z1: 5600 };
+const SINIR = { x0: -8000, x1: 10000, z0: -18000, z1: 5600 };
 const nk = g => g.map(p => xz(p.lat, p.lon));
 const alan = n => { let a = 0; for (let i = 0, j = n.length - 1; i < n.length; j = i++) a += n[j][0] * n[i][1] - n[i][0] * n[j][1]; return a / 2; };
 const orta = n => { const s = [0, 0]; for (const p of n) { s[0] += p[0]; s[1] += p[1]; } return [s[0] / n.length, s[1] / n.length]; };
@@ -46,6 +48,7 @@ for (const e of alanlar) {
 
 // ---------- binalar ----------
 const ham = new Map(); for (const d of readdirSync(U('ham/osm/'))) if (d.startsWith('bina_')) for (const e of oku(d)) ham.set(e.type[0] + e.id, e);
+for (const e of ham1('ham/osm-kuzey/bina.json')) ham.set(e.type[0] + e.id, e);
 const bilinen = [], ON = [];
 for (const [id, e] of ham) {
   const t = e.tags || {}, h = e.geometry ? [nk(e.geometry)] : halkalar(e.members || [], 'outer');
@@ -103,7 +106,7 @@ for (const b of ON) {
 }
 // OSM'de çizilmemiş ama uyduda yapılı görünen sokaklar: sıradan evler (gerçek bina kaydı değil, kimliği 'd' ile başlar)
 const SIMGE = YAPILAR.map(y => [...xz(y.enlem, y.boylam), y.r]); // simge yapıların önüne temsilî ev konmaz
-let dolgu = 0; for (const [dosya, bas] of [['ham/ara/dolgu.json', 0], ['ham/ara/dolgu_dis.json', 200000]]) if (existsSync(U(dosya)) && !process.argv.includes('--dolgusuz')) JSON.parse(readFileSync(U(dosya), 'utf8')).forEach(([x, z, g, d, u, kat], i) => { i += bas; if (SIMGE.some(q => Math.hypot(x - q[0], z - q[1]) < q[2] + 8)) return; const c = Math.cos(u), s = Math.sin(u), r = karma(i, 9); dolgu++; B.push({ id: 'd' + i, t: {}, n: [[-g / 2, -d / 2], [g / 2, -d / 2], [g / 2, d / 2], [-g / 2, d / 2]].map(([p, q]) => [x + p * c - q * s, z + p * s + q * c]), a: g * d, cx: x, cz: z, kat, yuk: kat * 3.05 + 0.4, tur: bas ? CESIT.apartman : 0, cati: r < 0.8 ? 1 : 0, r, kutu: [x, z, g, d, u] }); });
+let dolgu = 0; for (const [dosya, bas] of [['ham/ara/dolgu.json', 0], ['ham/ara/dolgu_dis.json', 200000]]) if (existsSync(U(dosya)) && !process.argv.includes('--dolgusuz')) JSON.parse(readFileSync(U(dosya), 'utf8')).forEach(([x, z, g, d, u, kat], i) => { i += bas; if (SIMGE.some(q => Math.hypot(x - q[0], z - q[1]) < q[2] + 8)) return; if (z < -14190 && x > -3820 && x < 5840) return;   /* kuzeyde gerçek bina kaydı var */ const c = Math.cos(u), s = Math.sin(u), r = karma(i, 9); dolgu++; B.push({ id: 'd' + i, t: {}, n: [[-g / 2, -d / 2], [g / 2, -d / 2], [g / 2, d / 2], [-g / 2, d / 2]].map(([p, q]) => [x + p * c - q * s, z + p * s + q * c]), a: g * d, cx: x, cz: z, kat, yuk: kat * 3.05 + 0.4, tur: bas ? CESIT.apartman : 0, cati: r < 0.8 ? 1 : 0, r, kutu: [x, z, g, d, u] }); });
 // Tarihi Bedesten ve yaya sokaklarındaki sıra dükkânlar (carsi-dolgu.mjs, temsilî)
 if (existsSync(U('ham/ara/carsi.json')) && !process.argv.includes('--dolgusuz')) JSON.parse(readFileSync(U('ham/ara/carsi.json'), 'utf8')).forEach(([x, z, g, d, u, kat], i) => { const c = Math.cos(u), s = Math.sin(u), r = karma(i, 21); dolgu++; B.push({ id: 'd' + (100000 + i), t: {}, n: [[-g / 2, -d / 2], [g / 2, -d / 2], [g / 2, d / 2], [-g / 2, d / 2]].map(([p, q]) => [x + p * c - q * s, z + p * s + q * c]), a: g * d, cx: x, cz: z, kat, yuk: kat * 3.05 + 1.1, tur: CESIT.ticaret, cati: r < 0.9 ? 1 : 0, r, kutu: [x, z, g, d, u] }); });
 const PARCA = 500; for (const b of B) { b.pi = Math.floor((b.cx - SINIR.x0) / PARCA); b.pj = Math.floor((b.cz - SINIR.z0) / PARCA); }

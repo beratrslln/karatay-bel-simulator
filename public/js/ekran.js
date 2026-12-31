@@ -1,5 +1,5 @@
 // Uçuş göstergesi: tek tuval üstünde sürat, irtifa, baş, uçuş yolu, hedef oku, yapı adları; ayrı küçük tuvalde yön haritası.
-import * as THREE from 'three'; import { RENKLER } from './oda-paket.js'; import { ZEMIN, kenaraCek } from './mini-harita.js';
+import * as THREE from 'three'; import { RENKLER } from './oda-paket.js'; import { ZEMIN, kenaraCek } from './mini-harita.js'; import { mekanSimge } from './mekan-simge.js';
 // TAS asıl yazı, CINI ikincil yazı ve çizgi, IZ gidilecek yer. Yazı tipi oyun.css'teki --yazi'den okunur
 export const CINI = '#d3d1ca', KIRMIZI = '#ff5a4d', TAS = '#f3f1ec', TABELA = '#f3f1ec', IZ = '#52cdbf', GOREV = '#2fb56f', KOYU = '#101214'; export let AILE = 'Bahnschrift, "DIN Alternate", "Roboto Condensed", "Arial Narrow", sans-serif';
 /** Tuvale yazmadan önce yazı tipi inmiş olsun; inmezse yedek aileyle sürer */
@@ -115,6 +115,7 @@ export class Ekran {
     // ekran birimiyle işaretler: r piksel; kenar: dışarıda kalan kenarda durur
     const yer = (x, z, kenar) => { const dx = (x - X) * s, dz = (z - Z) * s, p = dx * C + dz * S, q = dz * C - dx * S; if (kenar) return kenaraCek(p, q, cx - kenar, cy - kenar, h - cy - kenar); return [p, q, false]; }, nokta = (p, q, r, renk) => { g.beginPath(); g.arc(cx + p, cy + q, r * K, 0, 6.29); g.lineWidth = 2; g.strokeStyle = 'rgba(14,16,18,.85)'; g.stroke(); g.fillStyle = renk; g.fill(); };
     for (const y of d.isimler || []) { const [p, q] = yer(y.x, y.z); if (Math.abs(p) < cx && q > -cy && q < h - cy) nokta(p, q, 2.3, TAS); } for (const y of d.halkalar || []) { const [p, q] = yer(y.x, y.z); nokta(p, q, 2, IZ); }
+    for (const y of d.mekan || []) { const [p, q] = yer(y.x, y.z); if (Math.abs(p) < cx && q > -cy && q < h - cy) mekanSimge(g, y.tur, cx + p, cy + q, 7.5 * K); }
     if (this.oyuncular?.length && this.kare - this.oyuncuKare < 5) for (const p of this.oyuncular) { const w = p.yaya, q = w || p.jet; if (!q || p.adGizli || !w && q.kaza) continue; const [e, f, dis] = yer(q.x, q.z, 8); g.globalAlpha = p.bekliyor ? 0.55 : 1; if (w || dis) nokta(e, f, dis ? 3.6 : 4.4, odaRengi(p.renk)); else { g.save(); g.translate(cx + e, cy + f); g.rotate(jetBasi(q.q) - t); g.scale(7.5 * K, 7.5 * K); g.lineWidth = 0.3; g.strokeStyle = 'rgba(14,16,18,.9)'; jetYol(g); g.stroke(); g.fillStyle = odaRengi(p.renk); g.fill(); g.restore(); } g.globalAlpha = 1; }
     for (const y of d.yolcular || []) { const [p, q] = yer(y.x, y.z); if (Math.abs(p) < cx && q > -cy && q < h - cy) nokta(p, q, 3.6, YOLCU); }
     if (d.hedef) { const [p, q] = yer(d.hedef.v.x, d.hedef.v.z, 10), R = d.hedef.yuvarlak; if (R) { g.beginPath(); g.arc(cx + p, cy + q, 5 * K, 0, 6.29); } else eskenar(g, cx + p, cy + q, 6 * K); g.lineWidth = 2.6; g.strokeStyle = 'rgba(14,16,18,.9)'; g.stroke(); g.fillStyle = R ? GOREV : IZ; g.fill(); }

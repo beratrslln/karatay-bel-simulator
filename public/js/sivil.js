@@ -1,10 +1,10 @@
 // Sivillerin çizimi: 16 ayrı kişi (kış ve ılık hava giyimi), yüzleri, giysileri ve hareketleriyle. Modeller bizim üretimimizdir; veri/sivil.bin'den ayrı iş parçacığında açılır (sivil-isci.js).
 // Kalabalığın hepsi tek çağrıyla çizilir: ortak köşe dizisi, kişi başına bir aralık. Kemikler karttadır: hareketler bir dokuda hazır durur, kişi yalnız hangi karede olduğunu söyler.
 import * as THREE from 'three';
-import { isik, SIS_GLSL } from './atmosfer.js';
+import { isik, SIS_GLSL } from './atmosfer.js'; import { meydanIsik } from './insan.js';
 const D = v => ({ value: v }), bos3 = () => { const t = new THREE.DataArrayTexture(new Uint8Array([128, 128, 255, 255]), 1, 1, 1); t.needsUpdate = true; return t; };
 /** Bütün sivil malzemelerinin paylaştığı değerler */
-const U = { sHar: D(null), sNorT: D(null), sTonT: D(null), sBoy: D(new THREE.Vector2(1, 1)), sBas: D(Array.from({ length: 5 }, () => new THREE.Vector3())), sAyakK: D(new THREE.Vector2(-9, -9)), sGunes: D(isik.yon.value), /* 1 m'nin 1 m uzaktan kaç piksel olduğu ve giysi dokusunda kaç göz olduğu: uzaktakinin doku katı bundan seçilir */ sPiks: D(1158), sDoku: D(520), sAyak: D(Array.from({ length: 20 }, () => new THREE.Vector3())) };
+const U = { sMeydan: meydanIsik, sHar: D(null), sNorT: D(null), sTonT: D(null), sBoy: D(new THREE.Vector2(1, 1)), sBas: D(Array.from({ length: 5 }, () => new THREE.Vector3())), sAyakK: D(new THREE.Vector2(-9, -9)), sGunes: D(isik.yon.value), /* 1 m'nin 1 m uzaktan kaç piksel olduğu ve giysi dokusunda kaç göz olduğu: uzaktakinin doku katı bundan seçilir */ sPiks: D(1158), sDoku: D(520), sAyak: D(Array.from({ length: 20 }, () => new THREE.Vector3())) };
 export const EN = 10;   // kişi başına veri: 4 dizey, 2 hareket, 2 renk (24 bitlik sayılar), 1 ayakların hızı, 1 yedek
 /** durum: 0 açılmadı, 1 yükleniyor, 2 hazır, -1 açılamadı */
 /** kapali: zayıf telefon. Yeni kişiler ve 9 MB'lık dosyaları hiç açılmaz, sade kişiler kalır */
@@ -111,7 +111,7 @@ vsG *= bulutGolgesi((batchingMatrix * vec4(sP, 1.0)).xyz);
 { vec3 y = (batchingMatrix * vec4(sP, 1.0)).xyz - cameraPosition, a = sisUygula(vec3(0.0), y, cameraPosition.y); vsSis = vec4(a, sisUygula(vec3(1.0), y, cameraPosition.y).x - a.x); }
 #endif
 }`);
-  f = koy(f, '#include <common>', '#include <common>\n#define S_KISI\nuniform highp sampler2DArray sNorT, sTonT; varying vec3 vsA, vsB, vsC; varying vec4 vsU, vsR; varying float vsG; flat varying float vsH, vsL;\n#if defined( S_UZAK ) && defined( USE_FOG )\nvarying vec4 vsSis;\n#endif\nfloat sTen = 0.0, sParlak = 0.02, sUs = 10.0;');
+  f = koy(f, '#include <common>', '#include <common>\n#define S_KISI\nuniform float sMeydan;\nuniform highp sampler2DArray sNorT, sTonT; varying vec3 vsA, vsB, vsC; varying vec4 vsU, vsR; varying float vsG; flat varying float vsH, vsL;\n#if defined( S_UZAK ) && defined( USE_FOG )\nvarying vec4 vsSis;\n#endif\nfloat sTen = 0.0, sParlak = 0.02, sUs = 10.0;');
   // kumaş ve ten ışığı sınırda biraz içine alır (tüy, deri altı); ayakkabı, saç ve tende ince bir parlama vardır
   f = koy(f, '#include <lights_lambert_pars_fragment>', /* glsl */`#include <lights_lambert_pars_fragment>
 void RE_Direct_Sivil(const in IncidentLight L, const in vec3 P, const in vec3 N, const in vec3 V, const in vec3 CN, const in LambertMaterial M, inout ReflectedLight R) { float d = dot(N, L.direction); vec3 w = mix(vec3(0.07), vec3(0.15, 0.075, 0.05), sTen), k = clamp((d + w) / (1.0 + w), 0.0, 1.0) * smoothstep(-w.x, 0.12, d); R.directDiffuse += k * L.color * BRDF_Lambert(M.diffuseColor); 
@@ -154,7 +154,7 @@ if (vsR.w < 0.2) { vec3 n = textureLod(sNorT, vsU.xyz, vsL).xyz * 2.0 - 1.0; nor
 #else
 #define S_GECE 1.0
 #endif
-totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.76, 0.5) * evren[3] * S_GECE * (0.08 + 0.05 * dot(normal, viewMatrix[1].xyz));   // gece: çevredeki sokak lambalarının ışığı, park etmiş arabalardaki gibi. Hikâye havasında yakın lambalar ayrıca tek tek hesaplanır
+totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.76, 0.5) * evren[3] * (S_GECE * (0.08 + 0.05 * dot(normal, viewMatrix[1].xyz)) + sMeydan * (0.34 + 0.24 * dot(normal, viewMatrix[1].xyz)));   // gece: çevredeki sokak lambalarının ışığı, park etmiş arabalardaki gibi. Hikâye havasında yakın lambalar ayrıca tek tek hesaplanır
 #endif`);
   // hikâye kalabalığı eski kişilerin açık renklerini burada koyulaştırır; bu kişilerin renkleri zaten koyudur, yüzleri kararmasın
   f = koy(f, '#include <emissivemap_fragment>', 'vec3 sRenk = diffuseColor.rgb;\n#include <emissivemap_fragment>'); f = koy(f, '#include <lights_lambert_fragment>', 'diffuseColor.rgb = sRenk;\n#include <lights_lambert_fragment>');

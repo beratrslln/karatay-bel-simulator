@@ -4,7 +4,7 @@ const GOK = [[5, '#0d1218', '#1b2025', '#3b3029'], [5.8, '#18222c', '#4b4440', '
 const say = r => [1, 3, 5].map(i => parseInt(r.slice(i, i + 2), 16)), kar = (a, b, t) => { const A = say(a), B = say(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(' ')})`; }, sik = (v, a, b) => Math.min(b, Math.max(a, v));
 /** Saatin gök renkleri: üst, orta, ufuk */
 export function gokRengi(s) { let i = 1; while (i < GOK.length - 1 && s > GOK[i][0]) i++; const a = GOK[i - 1], b = GOK[i], t = sik((s - a[0]) / (b[0] - a[0]), 0, 1); return [1, 2, 3].map(k => kar(a[k], b[k], t)); }
-export const saatYaz = v => { const d = Math.floor(v), m = Math.round((v - d) * 60); return `${String(d).padStart(2, '0')}.${String(m).padStart(2, '0')}`; };
+export const saatYaz = v => { const t = Math.floor(v * 60 + 1e-6) % 1440, d = Math.floor(t / 60), m = t % 60; return `${String(d).padStart(2, '0')}.${String(m).padStart(2, '0')}`; };
 export const saatYeri = s => (s - ILK) / (SON - ILK) * EN;
 /** Güneşin (ya da ayın) göğün neresinde olduğu: [x, y, görünür mü] */
 export function gokCismi(s, ay = false) { const x = 18 + (s - ILK) / (SON - ILK) * (EN - 36); if (!ay) { const t = (s - DOGUS) / (BATIS - DOGUS); return [x, YER + 8 - Math.sin(Math.PI * sik(t, -0.08, 1.08)) * 88, t > -0.06 && t < 1.06]; } const g = s < 12 ? (s + 24 - BATIS) : s - BATIS, t = g / (24 - BATIS + DOGUS); return [x, YER + 6 - Math.sin(Math.PI * sik(t * 1.25 + 0.02, 0, 0.7)) * 74, t > -0.02 && t < 1.02]; }
@@ -26,7 +26,7 @@ export function gunKur(kutu, { oku, yaz }) {
   const ciz = () => {
     const { saat: s, hava } = oku(), c = gokRengi(s), gece = sik(Math.max((DOGUS + 0.5 - s) / 0.9, (s - BATIS + 0.1) / 1.1), 0, 1), kapali = hava === 'bulutlu', pus = hava === 'puslu'; dur.forEach((d, i) => d.setAttribute('stop-color', c[i]));
     for (const [e, ay] of [['#gunesTop', false], ['#ayTop', true]]) { const [x, y, v] = gokCismi(s, ay); $(e).setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`); $(e).style.opacity = v ? kapali ? 0.35 : 1 : 0; } $('.gYildiz').style.opacity = kapali || pus ? gece * 0.15 : gece * 0.85; $('.gBulut').style.opacity = kapali ? 0.9 : hava === 'acik' ? 0.16 : 0.1; $('.gBulut').style.fill = kar('#c9cdcf', '#2b3035', gece); $('.gPus').style.opacity = pus ? 0.42 : kapali ? 0.18 : 0; $('.gPus').style.fill = kar('#b9b7af', '#23272a', gece); $('.gIsik').style.opacity = gece;
-    $('.gImlec').setAttribute('transform', `translate(${saatYeri(s).toFixed(1)} 0)`); const m = saatYaz(s); yazi.textContent = m; svg.setAttribute('aria-valuenow', s); svg.setAttribute('aria-valuetext', m);
+    $('.gImlec').setAttribute('transform', `translate(${saatYeri(sik(s, ILK, SON)).toFixed(1)} 0)`); const m = saatYaz(s); yazi.textContent = m; svg.setAttribute('aria-valuenow', s); svg.setAttribute('aria-valuetext', m);
   };
   const ver = v => { yaz(sik(Math.round(v * 4) / 4, ILK, SON)); }; let su = false; const git = e => { const r = svg.getBoundingClientRect(); ver(ILK + sik((e.clientX - r.left) / r.width, 0, 1) * (SON - ILK)); };
   svg.addEventListener('pointerdown', e => { su = true; svg.setPointerCapture(e.pointerId); git(e); }); svg.addEventListener('pointermove', e => su && git(e)); for (const o of ['pointerup', 'pointercancel']) svg.addEventListener(o, () => { su = false; });

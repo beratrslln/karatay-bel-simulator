@@ -5,7 +5,7 @@
 //   d.isci, d.arac(ad)…            hazirla() ile kurulanlar
 //   d.v                            sahnenin kendi defteri: kurduklarını buraya koyar
 // Çekimde `her(d, t, dt)`: her karede, t çekimin başından saniye. Yer ve açı yalnız t'den hesaplanır; böylece film her makinede aynı oynar.
-import * as THREE from 'three'; import { Sinema, sahneKur } from './sinema.js'; import { etiket } from './konusan.js'; import { evren, farD, tepeD, sonme, SONME_GLSL, bulutKat } from '../atmosfer.js'; import { Birikinti, yansiyanYap } from './birikinti.js';
+import { saatAkit } from '../gun-akis.js'; import * as THREE from 'three'; import { Sinema, sahneKur } from './sinema.js'; import { etiket } from './konusan.js'; import { evren, farD, tepeD, sonme, SONME_GLSL, bulutKat } from '../atmosfer.js'; import { Birikinti, yansiyanYap } from './birikinti.js';
 
 const V = new THREE.Vector3(), H = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), M = new THREE.Matrix4(), sik = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const kalem = (e, s, ...c) => { const o = document.createElement(e); if (s) o.className = s; o.append(...c); return o; };
@@ -55,12 +55,7 @@ export class Yonetmen {
 
   // ---- gün ----
   /** Saat akarken: ışık ve gökyüzü her karede, gölge güneş yeterince kayınca, yansıma küresi ve şehrin durağan gölgesi seyrek yenilenir */
-  saatAk(saat, hava = this.hava || 'acik') {
-    if (this.saat === saat && this.sonHava === hava) return; const g = this.gok, ilk = this.saat === null || Math.abs(saat - this.saat) > 0.6 || this.sonHava !== hava, bos = () => {}; this.saat = saat; this.sonHava = hava; if (ilk) return this.saatKur(saat, hava);
-    const a = g.merkez.clone(), b = g.merkezY.clone(), y = V.copy(g.g.isik).clone(); g._yansima = g.sabitYenile = bos; g.saatKur(saat, hava); delete g._yansima; delete g.sabitYenile; this.bulut?.()?.saatKur(g.g, hava); const n = performance.now(), aci = y.angleTo(g.g.isik); this.golgeAci = (this.golgeAci || 0) + aci;
-    if (this.golgeAci < 0.0035) { g.merkez.copy(a); g.merkezY.copy(b); } else this.golgeAci = 0;
-    if (Math.abs(saat - (this.yanSaat ?? saat)) > 0.12 && n - (this.yanAn || 0) > 260) { this.yanSaat = saat; this.yanAn = n; g._yansima(g.g); } if (Math.abs(saat - (this.sabSaat ?? saat)) > 0.3 && n - (this.sabAn || 0) > 700) { this.sabSaat = saat; this.sabAn = n; g.sabitYenile(); }
-  }
+  saatAk(saat, hava = this.hava || 'acik') { saatAkit(this, saat, hava); }
   saatKur(saat, hava) { this.gok.saatKur(saat, hava); this.bulut?.()?.saatKur(this.gok.g, hava); this.yanSaat = this.sabSaat = saat; this.golgeAci = 0; this.sehir.golgeYenile = 'hemen'; }
 
   // ---- sokak lambaları ----

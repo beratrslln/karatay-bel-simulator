@@ -28,7 +28,13 @@ Testler: `npm test`. Ağ denemeleri (`test/oda-dayanik.test.js`) zaman ölçer; 
 
 ## Birlikte oynama
 
-Menüdeki **Online** ile oda kurulur, 4 harfli kod ya da bağlantı gönderilir. Bir odada en çok 8 kişi olur. Aynı ağda herkes `http://<bilgisayarın adresi>:5190` adresinden girer; farklı yerlerden oynamak için sunucunun internette yayında olması gerekir.
+Menüdeki **Online → Şehre gir** ortak şehre koyar: yeri olan en kalabalık şehre (8 kişi), yoksa yenisine. Herkes yürüyerek, semtinde ya da son kaldığı yerde başlar; haritadan yer değiştirilmez, araba ehliyet ister, uçak havaalanında durur. Saat herkes için kendi akar: bir oyun günü 72 gerçek dakikadır (`js/gun-akis.js`). Yeni oyuncu 100 TL ile başlar, dört kısa ilk gün görevi vardır (`js/kariyer-kural.js` ILK).
+
+On bir camide namaz kılınır, yedi fırında etliekmek yenir (`js/mekan-kural.js`); yerleri `node araclar/mekan-yer.mjs` ile bulunur. Ezan beş vakit, oyunun saatine göre okunur.
+
+**Bosna Hersek Mahallesi** (`js/bosna.js`) kuzeydedir, Selçuk Üniversitesi kampüsü onun üstündedir. Meydandaki üç büfeden dürüm, kahve ve çay alınır, çay ve kahve masada oturularak içilir. Saat 20.00-01.00 arasında davul zurnayla halay kurulur (yatsı ezanında ara verilir): **E** ile sona eklenilir, adımlar ve müzik herkeste aynı saatten yürür, 45 saniye oynayana saatte bir 10 deneyim verilir (`js/halay-durus.js`). Beş tramvay durağı arasında 20 TL'lik biletle geçilir. Zayıf telefonda oturma ve halay duruşları çizilmez, kişiler düz durur.
+
+**Arkadaşınla oyna** ile özel oda kurulur (burada uçmak da serbesttir), 4 harfli kod ya da bağlantı gönderilir. Bir odada en çok 8 kişi olur. Aynı ağda herkes `http://<bilgisayarın adresi>:5190` adresinden girer; farklı yerlerden oynamak için sunucunun internette yayında olması gerekir.
 
 Arkadaşın arabasına ya da uçağına yolcu olarak binilir: yanına yürünüp **Enter** (telefonda düğme) ya da oda listesindeki **Aracına bin**; liste düğmesi araç giderken ve havadayken de çalışır. Arabada 3, spor arabada 1, jette ve eğitim uçağında 1, yolcu uçağında 7 yolcu yeri vardır. **C** koltuk, arkadan ve kanattan bakışı değiştirir. Araç durunca inilir; havada **Kendi uçağına geç** arkadaşın yanında uçmaya başlatır.
 
@@ -44,7 +50,7 @@ Yayınlarken: sunucu WebSocket (`/oda`) desteklemelidir, yalnız dosya sunan bar
 
 ## Kariyer ve cep telefonu
 
-Odaya ilk girişte takma ad, karakter ve semtle bir kart çıkarılır; gerçek ad, e-posta, yaş istenmez. Başlangıç işleri (yaya kurye, temizlik, park bahçe) herkese açıktır, 3. seviyede ehliyetle taksicilik ve arabalı kurye açılır, üst basamaklar kilitli görünür. Telefon **F**, işaretli yerde iş **E**. Hikâyede kariyer yoktur.
+Odaya ilk girişte takma ad, karakter ve semtle bir kart çıkarılır; gerçek ad, e-posta, yaş istenmez. Küfürlü takma ad kabul edilmez (`js/ad-suz.js`). Başlangıç işleri (yaya kurye, temizlik, park bahçe) herkese açıktır, 3. seviyede ehliyetle taksicilik ve arabalı kurye açılır, üst basamaklar kilitli görünür. Telefon **F**, işaretli yerde iş **E**. Hikâyede kariyer yoktur.
 
 - **Kurallar:** `js/kariyer-kural.js` (ücret, seviye, meslek, kıyafet); sunucu ile oyun aynı dosyayı okur. Parayı, süreyi ve yeri sunucu denetler (`kariyer.mjs`).
 - **Kayıt:** SQLite, `kayit/kariyer.db` (yeri `KARIYER` ortam değişkeniyle değişir). Yayındaki kapsayıcının diski geçici olduğu için kopyası Azure Blob deposunda durur (`kariyer-depo.mjs`, `KARIYER_DEPO`): açılışta indirilir, değişiklik oldukça 15 saniyede bir ve kapanışta yüklenir. Sunucu aniden çökerse en çok son 15 saniye kaybolur. Aynı anda tek sunucu yazar (blob kirası); depoya ulaşılamazsa kariyer kapalı kalır, boş kayıtla başlanmaz. Haftanın her günü için bir eski kopya (`.yedek0`-`.yedek6`) durur; silinen profil bunlardan en geç o günün kopyası yenilenince çıkar. Depo bir kez kurulur: `node araclar/yayinla.mjs --kayit`.
@@ -156,7 +162,7 @@ Yeni görev ve sahne yazma kuralları `tasarim/gorev-kilavuzu.md`, bölümlerin 
 
 ## Harita verisini yenileme
 
-Ham veri `ham/` klasöründedir, oyunu oynamak için gerekmez. Sıra:
+Ham veri `ham/` klasöründedir, oyunu oynamak için gerekmez. `node araclar/osm-indir.mjs` şehri, `node araclar/osm-indir.mjs kuzey` Bosna Hersek Mahallesi ile Selçuk Üniversitesi'ni indirir. Sıra:
 
 1. `node araclar/veri-hazirla.mjs --dolgusuz`
 2. `node araclar/raster-uret.mjs dolgu` (merkezdeki boş mahalleler)
@@ -169,7 +175,7 @@ Ham veri `ham/` klasöründedir, oyunu oynamak için gerekmez. Sıra:
 9. `node araclar/arazi-yama.mjs` (Köyceğiz ve Akyokuş için 4 m aralıklı sık arazi; `yerleske-plan.js` değişince de çalıştırılır)
 10. `node araclar/raster-uret.mjs kent` (kaldırım, avlu ve otopark parselleri; bina ya da yol verisi her değiştiğinde yeniden çalıştırılır)
 
-Sesler ayrıdır: `node araclar/ses-kirp.mjs`, `ham/ses/` içindeki kayıtlardan gereken bölümü kesip `public/ses/` altına yazar (yeniden sıkıştırmaz). Ezan kaydı yoktur, ezan duyulmaz; `public/ses/ezan.mp3` (ya da `ezan-ogle.mp3` gibi vakit vakit) konup `npm run liste` çalıştırılınca vakti gelince camilerden kendiliğinden okunur.
+Sesler ayrıdır: `node araclar/ses-kirp.mjs`, `ham/ses/` içindeki kayıtlardan gereken bölümü kesip `public/ses/` altına yazar (yeniden sıkıştırmaz). Ezan kaydı `public/ses/ezan.ogg` dosyasıdır (Wikimedia Commons, "Beautiful adhan", CC0); vakti gelince camilerden okunur. Vakit vakit ayrı kayıt için `ezan-ogle.mp3` gibi dosyalar konup `npm run liste` çalıştırılır.
 
 Otobüs hatları da ayrıdır: `node araclar/otobus-hazirla.mjs`, `ham/otobus/` içindeki belediye güzergâhlarını yol ağına oturtup `public/veri/otobus.bin` yazar; hat hat uyumu ve haritada bulunmayan geçişleri bildirir. Yol verisi (`yol.bin`, `altgecit.json`) değişince yeniden çalıştırılır. Hangi hatların kaç otobüsle dolaşacağı dosyanın başındaki `HAT` listesindedir.
 
@@ -200,6 +206,7 @@ Otobüs hatları da ayrıdır: `node araclar/otobus-hazirla.mjs`, `ham/otobus/` 
 - Akyokuş Kasrı'nın tabanı haritadandır; kotlar, kuzey cephe ve yaya köprüsünün yüksekliği tahmindir.
 - Arazi yüksekliği uydu verisidir; havaalanı ve simge yapıların altı düzlenmiştir.
 - Uçak NF-5'e benzer davranır, ancak oynanış için itkisi ve kaldırması artırılmıştır.
+- Bosna Hersek Mahallesi ve Selçuk Üniversitesi kampüsünde yollar, binalar, camiler, tramvay hattı ve duraklar OpenStreetMap'tendir. Oval Çarşı'nın önündeki meydanın eşyası, büfeler, vitrinler, dükkân adları, halay ve kampüs tabelası (`js/bosna.js`) tahmindir; dükkân adları gerçek işletme değildir.
 - Tramvayın sefer aralığı (350 sn), duruş süresi, koltuk düzeni ve sürücü bölmesinin yeri tahmindir. Durak adları OpenStreetMap'tendir; Otogar'ın kuzeyindeki iki adsız durakta durulmaz, durakta peron modeli yoktur.
 - Otobüs hatlarının numarası, adı ve güzergâhı gerçektir (Mayıs 2024). Durak yerleri veride yoktur: gerçek durak sayısı hat boyuna eşit aralıkla dağıtıldı. Sefer saatleri ve otobüs sayısı da tahmindir. 87 numara şehir sınırının dışına çıkmadan güney çevre yolunda döner.
 - Sesler Konya'da kaydedilmedi. Çimde mi taşta mı yüründüğü ağaç sıklığından ve açıklıktan tahmin edilir. Tramvay çanı, anons ve kapı kanadı sesi için kayıt yoktur, bunlar sessizdir.

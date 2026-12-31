@@ -8,7 +8,7 @@ export class OdaOyun {
     this.oyuncular = new Oyuncular({ sahne: h.sahne, isle: h.isle }); this.ekran = odaEkrani({ ag, pencere: h.pencere, ses: h.ses, mesaj: h.mesaj, oku: h.oku, yaz: h.yaz, basla: () => h.basla(), cik: () => this.cik(), yanina: (no, bin) => this.yanina(no, bin), binilir: o => !!this.koltuk(o), dunya: () => h.dunya() });
     ag.on('geldi', e => h.mesaj(`${e.oyuncu.ad} odaya girdi`, 2.5)); ag.on('gitti', e => h.mesaj(`${e.oyuncu.ad} ayrıldı`, 2.5)); ag.on('dunya', d => { if (!ag.kurucu) h.dunyaKur(d); });
     ag.on('durum', () => this.isit());
-    ag.on('olay', e => { if (e.ad === 'oyun') h.oyunGeldi?.(e.kim, e.veri); else if (e.ad === 'carpma') { const s = this.carp.gelen(e.kim, e.veri); if (s) this._uygula(s); } });
+    this.carp.sakin = no => !!h.duruyor?.(no); ag.on('olay', e => { if (e.ad === 'oyun') h.oyunGeldi?.(e.kim, e.veri); else if (e.ad === 'carpma') { const s = this.carp.gelen(e.kim, e.veri); if (s) this._uygula(s); } });
   }
   /** Yenilenirse dönülecek oda; dönüş sürerken eskisi */
   get kimlik() { return this.ag.kimlik || this.donen || null; }

@@ -10,7 +10,7 @@ function alan(tur, z, e0, b0, e1, b1) {
 }
 const cevre = (tur, z, d) => alan(tur, z, ENLEM - d, BOYLAM - d / 0.789, ENLEM + d, BOYLAM + d / 0.789);
 cevre('yukseklik', 12, 0.27); cevre('yukseklik', 9, 1.2);
-alan('uydu', 14, 37.82, 32.41, 38.01, 32.61); cevre('uydu', 12, 0.27); cevre('uydu', 9, 1.2);
+alan('uydu', 14, 37.82, 32.41, 38.06, 32.61); cevre('uydu', 12, 0.27); cevre('uydu', 9, 1.2);
 console.log(isler.length, 'karo');
 let toplam = 0, hata = 0;
 async function isci() {

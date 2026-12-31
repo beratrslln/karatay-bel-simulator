@@ -1,10 +1,10 @@
 // Harita ekranındaki cadde ve sokak adları: ham/osm/ulasim.json → public/veri/adlar.json
 // Çalıştırma: node araclar/ad-hazirla.mjs   (internet kullanmaz)
 import fs from 'node:fs';
-const S = [-8000, -15000, 10000, 5600], SINIF = { trunk: 0, primary: 0, secondary: 1, tertiary: 2, unclassified: 3, residential: 3, living_street: 3, pedestrian: 3 }, ARA = [1500, 1000, 700, 450];
+const S = [-8000, -18000, 10000, 5600], SINIF = { trunk: 0, primary: 0, secondary: 1, tertiary: 2, unclassified: 3, residential: 3, living_street: 3, pedestrian: 3 }, ARA = [1500, 1000, 700, 450];
 // OSM'deki eski ad yerine caddenin bugünkü adı (Google Sokak Görünümü ve cadde sakini)
 const AD = { 288902833: 'Demircan Caddesi' };
-const E = JSON.parse(fs.readFileSync('ham/osm/ulasim.json', 'utf8')).elements, xz = p => [(p.lon - 32.4985) * 87981, -(p.lat - 37.8720) * 110992], grup = new Map(), gor = new Set();
+const E = ['ham/osm/ulasim.json', 'ham/osm-kuzey/ulasim.json'].filter(d => fs.existsSync(d)).flatMap(d => JSON.parse(fs.readFileSync(d, 'utf8')).elements).filter((e, i, l) => { const v = l.v ??= new Set(); return !v.has(e.id) && v.add(e.id); }), xz = p => [(p.lon - 32.4985) * 87981, -(p.lat - 37.8720) * 110992], grup = new Map(), gor = new Set();
 for (const e of E) { const t = e.tags || {}, s = SINIF[t.highway]; if (s === undefined || !t.name || !e.geometry || gor.has(e.id)) continue; gor.add(e.id); const a = AD[e.id] || t.name.trim(); if (!grup.has(a)) grup.set(a, []); grup.get(a).push({ s, n: e.geometry.filter(Boolean).map(xz) }); }
 // her yol için yazının oturacağı en düz parçalar: aynı ad kendine yakın yinelenmez
 const adlar = [], L = []; for (const [ad, yollar] of grup) {

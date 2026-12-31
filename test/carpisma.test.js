@@ -96,3 +96,7 @@ test('arabadaki ya da tramvaydaki oyuncu itilmez, itmez; inince çarpışma geri
   const uzak = jet(500, 1, 500, [0, 0, 0], { yerde: true }), dene = (ba, bb) => { const c = new Carpisma(); let n = 0; for (let i = 0; i < 400; i++) n += c.adim(DT, { no: 1, jet: uzak, yaya: { ...yaya(0, 0, 0), binek: ba } }, [{ no: 2, bekliyor: false, yas: 0, jet: { ...uzak, x: 540 }, yaya: { ...yaya(0.3, 0, 0), binek: bb } }]).length; return n; };
   assert.equal(dene({ tur: 'araba' }, null), 0); assert.equal(dene(null, { tur: 'tram' }), 0); assert.ok(dene(null, null) > 10);
 });
+test('halayda, masada, namazda duran oyuncular itişmez', () => {
+  const kos = sakin => { const c = new Carpisma(); c.sakin = sakin; let n = 0; for (let i = 0; i < 400; i++) { const x = i < 330 ? -3 : 0; n += c.adim(DT, { no: 1, jet: jet(-500, 1.42, 0), yaya: yaya(x, 0, 0) }, [{ no: 2, yas: 50, jet: jet(500, 1.42, 0), yaya: yaya(0.2, 0, 0) }]).length; } return n; };
+  assert.ok(kos(null) > 0); assert.equal(kos(no => no === 0), 0); assert.equal(kos(no => no === 2), 0);
+});

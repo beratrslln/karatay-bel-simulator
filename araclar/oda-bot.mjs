@@ -138,7 +138,8 @@ export class Bot {
     }
     T._iz(a, 0, p); if (!this.yolda) { this.yolda = true; T._iz(a, 2, q); y.x = p.x; y.z = p.z; y.bas = Math.atan2(q.x - p.x, -(q.z - p.z)); }
     const ileri = (p.x - y.x) * Math.sin(y.bas) - (p.z - y.z) * Math.cos(y.bas); this.kacik = Math.hypot(p.x - y.x, p.z - y.z);   // dar dönüşte geri kalırsa kılavuz bekler, araba 3,5 m/sn ile yetişir
-    const v = v0 + sin((this.kacik > 3 && kv >= 0 ? 3.5 : kv + sin(ileri * 1.5, -3, 3) * Math.min(1, Math.abs(kv) * 0.5)) - v0, -8 * dt, 3.5 * dt), e = sin(this._egri(T, a, (kv < 0 ? -1 : 1) * (4 + Math.abs(v) * 0.35)), -0.19, 0.19); this.egri = (this.egri || 0) + sin(e - (this.egri || 0), -0.3 * dt, 0.3 * dt);
+    const tut = Math.min(0.19, 8.5 / Math.max(1, v0 * v0));   // lastik yana en çok 8,5 m/sn² tutar: hızlı girilen virajda geniş alır
+    const v = v0 + sin((this.kacik > 3 && kv >= 0 ? 3.5 : kv + sin(ileri * 1.5, -3, 3) * Math.min(1, Math.abs(kv) * 0.5)) - v0, -8 * dt, 3.5 * dt), e = sin(this._egri(T, a, (kv < 0 ? -1 : 1) * (4 + Math.abs(v) * 0.35)), -tut, tut); this.egri = (this.egri || 0) + sin(e - (this.egri || 0), -0.3 * dt, 0.3 * dt);
     const w = this.egri * v, b = y.bas + w * dt / 2; y.x += Math.sin(b) * v * dt; y.z -= Math.cos(b) * v * dt; y.bas = sar(y.bas + w * dt); y.surat = Math.abs(v); T._iz(a, 1.3, p); T._iz(a, -1.3, q); y.y += ((p.y + q.y) / 2 - y.y) * (y.y ? Math.min(1, dt * 10) : 1); B.egim += (Math.atan2(p.y - q.y, 2.6) - B.egim) * Math.min(1, dt * 10);
     B.hiz = v; B.yatis = sin(v * w * 0.004, -0.06, 0.06); B.direksiyon = Math.atan(2.7 * this.egri); B.fren = a.fren > 0.5; B.geri = v < -0.05; B.devir += (sin(0.12 + 0.8 * (Math.abs(v) % 7) / 7, 0, 1) - B.devir) * Math.min(1, dt * 6);
   }
