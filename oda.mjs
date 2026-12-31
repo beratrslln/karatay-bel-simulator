@@ -97,7 +97,7 @@ class Baglanti {
   }
 }
 
-export function odaKur(sunucu, { yol = '/oda', yayin = 25, sessiz = 15000, sakla = 90000, dalgin = 900000, bosSakla = 300000, enCokBag = 200, enCokOda = 200, enCokIleti = 4096, durumSn = 60, denetimSn = 30, isaretSn = 60 } = {}) {
+export function odaKur(sunucu, { yol = '/oda', yayin = 25, sessiz = 15000, sakla = 90000, dalgin = 900000, bosSakla = 300000, enCokBag = 200, enCokOda = 200, enCokIleti = 4096, durumSn = 60, denetimSn = 30, isaretSn = 60, kariyer = null } = {}) {
   const odalar = new Map(), baglar = new Set(), simdi = () => Math.round(performance.now());   // sunucu saati: açılıştan beri ms
   const yolla = (b, o) => b.yaz(jsonCerceve(o)), hata = (b, kod, metin = METIN[kod]) => yolla(b, { t: 'hata', kod, metin });
   const herkese = (oda, o, haric) => { const c = jsonCerceve(o); for (const x of oda.oyuncular.values()) if (x !== haric) x.bag?.yaz(c); };
@@ -116,7 +116,7 @@ export function odaKur(sunucu, { yol = '/oda', yayin = 25, sessiz = 15000, sakla
     yolla(b, { t: 'oda', kod: oda.kod, no: o.no, anahtar: o.anahtar, kurucu: oda.kurucu, dunya: oda.dunya, zaman: simdi(), stun: kendi.stun, oyuncular: [...oda.oyuncular.values()].map(kimlik) }); for (const x of oda.oyuncular.values()) if (!x.bag) yolla(b, { t: 'bekle', no: x.no }); planla(oda);
   };
   const ayril = (oda, o) => {
-    clearTimeout(o.sure); oda.oyuncular.delete(o.no); if (o.bag) { o.bag.oda = o.bag.oyuncu = null; o.bag = null; }
+    clearTimeout(o.sure); oda.oyuncular.delete(o.no); if (o.kariyer) kariyer.odaCik(o.kariyer, o.kBag); if (o.bag) { o.bag.oda = o.bag.oyuncu = null; o.bag = null; }
     if (!oda.oyuncular.size) { oda.bosAn = performance.now(); oda.silme = setTimeout(odaSil, bosSakla, oda); oda.silme.unref(); return; }   // boş oda bir süre durur: sayfasını yenileyen aynı kodla döner
     herkese(oda, { t: 'gitti', no: o.no });
     if (oda.kurucu === o.no) { const s = [...oda.oyuncular.values()]; oda.kurucu = (s.find(x => x.bag) || s[0]).no; herkese(oda, { t: 'kurucu', no: oda.kurucu }); }
@@ -125,6 +125,14 @@ export function odaKur(sunucu, { yol = '/oda', yayin = 25, sessiz = 15000, sakla
     const { oda, oyuncu: o } = b; b.oda = b.oyuncu = null; if (!o) return;
     o.bag = null; o.yeni = false; o.tampon = null; o.sure = setTimeout(ayril, sakla, oda, o); o.sure.unref(); herkese(oda, { t: 'bekle', no: o.no });
   };
+
+  // ---- kariyer (kariyer.mjs) ---- Oyuncu jetonunu söyler; oda onun yerini ve odadakileri kariyere gösterir. Jeton ötekilere hiç gitmez
+  const kartYolla = (b, x) => { const k = x.kariyer && kariyer.kartOku(x.kariyer); if (k) yolla(b, { t: 'kariyer', ne: 'kart', no: x.no, kart: k }); };
+  const kariyerBag = (oda, o) => ({
+    yer: () => { const v = o.bag && o.tampon, d = v && durumOku(new DataView(v.buffer, v.byteOffset, v.length)).d, y = d?.yaya; return y ? { x: y.x, z: y.z, araba: y.binek?.tur === 'araba', hiz: Math.abs(y.surat || 0) } : null; },
+    kisiler: () => [...oda.oyuncular.values()].filter(x => x.kariyer).map(x => [x.kariyer, x.no]), yolla: (no, m) => { const x = oda.oyuncular.get(no); if (!x?.bag) return false; yolla(x.bag, { ...m, kim: o.no }); return true; },
+    kart: k => { if (!k) o.kariyer = 0; herkese(oda, { t: 'kariyer', ne: 'kart', no: o.no, kart: k }); }
+  });
 
   // Ağ takılıp açılınca birikenler birden gelir: 3 saniyelik pay vardır, yoksa en yeni durum atılırdı
   const durum = (b, v) => {
@@ -159,6 +167,10 @@ export function odaKur(sunucu, { yol = '/oda', yayin = 25, sessiz = 15000, sakla
       case 'isaret': {
         if (!o || m.veri == null || typeof m.veri !== 'object' || Buffer.byteLength(JSON.stringify(m.veri)) > ISARET) break;
         const x = m.kime !== o.no && oda.oyuncular.get(m.kime); if (x?.bag) yolla(x.bag, { t: 'isaret', kim: o.no, veri: m.veri }); return;
+      }
+      case 'kariyer': {
+        if (!o || !kariyer) break; if (!kariyer.hazir) { if (!o.kBek) kariyer.hazirOlunca(() => { const j = o.kBek; o.kBek = null; if (o.bag === b) denetim(b, JSON.stringify({ t: 'kariyer', jeton: j })); }); o.kBek = String(m.jeton || '-'); return; } const p = kariyer.kim(m.jeton); if (p && o.kariyer !== p.id) { if (o.kariyer) kariyer.odaCik(o.kariyer, o.kBag); o.kariyer = p.id; o.kBag = kariyerBag(oda, o); kariyer.odaGir(p, o.kBag); }
+        for (const x of oda.oyuncular.values()) kartYolla(b, x); if (p) herkese(oda, { t: 'kariyer', ne: 'kart', no: o.no, kart: kariyer.kart(p) }, o); return;
       }
       case 'olay': {
         const veri = m.veri ?? null; if (!o || m.ad !== 'carpma' && m.ad !== 'kaza' && m.ad !== 'oyun' || Buffer.byteLength(JSON.stringify(veri)) > 512) break;

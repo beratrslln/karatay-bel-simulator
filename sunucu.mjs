@@ -8,7 +8,7 @@ import { promisify } from 'node:util';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { odaKur } from './oda.mjs'; import { dosyalar, metin } from './araclar/dosya-listesi.mjs';
-import { stunAc } from './stun.mjs';
+import { stunAc } from './stun.mjs'; import { Kariyer, kariyerSun } from './kariyer.mjs'; import { KariyerDepo } from './kariyer-depo.mjs';
 
 const KOK = join(fileURLToPath(new URL('.', import.meta.url)), 'public');
 const TUR = {
@@ -24,10 +24,11 @@ const bellek = new Map();
 const liste = { imza: '', metin: '' };
 async function canliListe() { const l = dosyalar(), t = await Promise.all(['index.html', ...l.slice(1)].map(async d => { const b = await stat(join(KOK, d)); return d + b.size + '-' + b.mtimeMs; })), imza = t.join(); if (imza !== liste.imza) { liste.metin = metin(); liste.imza = imza; } return liste.metin; }
 
-async function dosyaSun(istek, cevap) {
+async function dosyaSun(istek, cevap, kariyer) {
   if (process.env.YAYIN === 'deneme') cevap.setHeader('X-Robots-Tag', 'noindex');   // deneme yayını arama motorlarına düşmesin
   try {
     let yol = decodeURIComponent(new URL(istek.url, 'http://x').pathname);
+    if (yol === '/kariyer') return await kariyerSun(kariyer, istek, cevap);
     // bu bilgisayarda localhost ile oynayan, arkadaşına gidecek adresi sorar
     if (yol === '/ag-adresi') { const a = /^(127\.|::1$|::ffff:127\.)/.test(istek.socket.remoteAddress || '') && agAdresleri()[0]; if (!a) { cevap.writeHead(404).end(); return; } cevap.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(JSON.stringify({ adres: `http://${a}:${istek.socket.localPort}` })); return; }
     if (yol === '/dosyalar.js') { const g = Buffer.from(await canliListe()); cevap.writeHead(200, { 'Content-Type': TUR['.js'], 'Cache-Control': 'no-cache', 'Content-Length': g.length }).end(istek.method === 'HEAD' ? undefined : g); return; }
@@ -51,18 +52,23 @@ async function dosyaSun(istek, cevap) {
   } catch { cevap.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Bulunamadı'); }
 }
 
-// Dinlemeye başlamadan kurar: sunucuKur().sunucu.listen(kapı)
-export function sunucuKur(odaAyar) {
-  const sunucu = createServer(dosyaSun), oda = odaKur(sunucu, odaAyar); let stun = null;
+/** Kayıt yeri yazılamıyorsa oyun yine açılır; profiller o çalışma boyunca bellekte kalır */
+const kariyerAc = yol => { try { return new Kariyer({ yol }); } catch (h) { console.error(`Kariyer kaydı açılamadı (${yol}): ${h.message}. Profiller KALICI DEĞİL.`); return new Kariyer(); } };
+
+// Dinlemeye başlamadan kurar: sunucuKur().sunucu.listen(kapı). kariyerYolu: profillerin veritabanı; verilmezse bellekte durur, sunucu kapanınca gider; null: kaydı sonra kariyer-depo.mjs açar
+export function sunucuKur(odaAyar, kariyerYolu) {
+  const kariyer = kariyerYolu === null ? new Kariyer({ yol: null }) : kariyerAc(kariyerYolu), sunucu = createServer((i, c) => dosyaSun(i, c, kariyer)), oda = odaKur(sunucu, { ...odaAyar, kariyer }); let stun = null;
   // STUN aynı numaralı UDP kapısındadır; açılamazsa oyun sunucu yolundan sürer
   sunucu.on('listening', async () => { const { port, address } = sunucu.address(), s = await stunAc({ kapi: port, adres: address }).catch(() => null); if (!sunucu.listening) { s?.kapat(); return; } stun = s; oda.stun = s && port; });
   sunucu.on('close', () => { stun?.kapat(); stun = null; oda.stun = null; });
-  return { sunucu, oda };
+  return { sunucu, oda, kariyer };
 }
 
 const agAdresleri = () => Object.entries(networkInterfaces()).filter(([ad]) => !/vethernet|virtual|vmware|vbox|docker|wsl|hyper-v/i.test(ad)).flatMap(([, l]) => l).filter(a => a.family === 'IPv4' && !a.internal && !a.address.startsWith('169.254.')).map(a => a.address);
 const dogrudan = () => { try { return realpathSync(process.argv[1]).toLowerCase() === realpathSync(fileURLToPath(import.meta.url)).toLowerCase(); } catch { return false; } };
 if (dogrudan()) {
   const KAPI = Number(process.argv[2] || process.env.PORT || 5190);
-  sunucuKur().sunucu.listen(KAPI, () => { console.log(`Konya uçuşu: http://localhost:${KAPI}`); for (const a of agAdresleri()) console.log(`Telefondan: http://${a}:${KAPI}`); });
+  const yol = process.env.KARIYER || join(fileURLToPath(new URL('.', import.meta.url)), 'kayit', 'kariyer.db'), adres = process.env.KARIYER_DEPO, { sunucu, oda, kariyer } = sunucuKur(undefined, adres ? null : yol), depo = adres && new KariyerDepo({ kariyer, adres, yol }); if (depo) depo.basla();
+  for (const s of ['SIGTERM', 'SIGINT']) process.once(s, async () => { setTimeout(() => process.exit(1), 25000).unref(); /* Azure 30 saniye tanır */ oda.kapat(); if (depo) await depo.kapat(); else kariyer.kapat(); process.exit(0); });   // kayıt düzgün kapanır
+  sunucu.listen(KAPI, () => { console.log(`Konya uçuşu: http://localhost:${KAPI}`); for (const a of agAdresleri()) console.log(`Telefondan: http://${a}:${KAPI}`); });
 }

@@ -42,6 +42,15 @@ Arkadaşın arabasına ya da uçağına yolcu olarak binilir: yanına yürünüp
 
 Yayınlarken: sunucu WebSocket (`/oda`) desteklemelidir, yalnız dosya sunan barındırma yetmez. Doğrudan yol için aynı numaralı UDP kapısı da açılmalıdır; kapalıysa oyun sunucu yoluyla sürer.
 
+## Kariyer ve cep telefonu
+
+Odaya ilk girişte takma ad, karakter ve semtle bir kart çıkarılır; gerçek ad, e-posta, yaş istenmez. Başlangıç işleri (yaya kurye, temizlik, park bahçe) herkese açıktır, 3. seviyede ehliyetle taksicilik ve arabalı kurye açılır, üst basamaklar kilitli görünür. Telefon **F**, işaretli yerde iş **E**. Hikâyede kariyer yoktur.
+
+- **Kurallar:** `js/kariyer-kural.js` (ücret, seviye, meslek, kıyafet); sunucu ile oyun aynı dosyayı okur. Parayı, süreyi ve yeri sunucu denetler (`kariyer.mjs`).
+- **Kayıt:** SQLite, `kayit/kariyer.db` (yeri `KARIYER` ortam değişkeniyle değişir). Yayındaki kapsayıcının diski geçici olduğu için kopyası Azure Blob deposunda durur (`kariyer-depo.mjs`, `KARIYER_DEPO`): açılışta indirilir, değişiklik oldukça 15 saniyede bir ve kapanışta yüklenir. Sunucu aniden çökerse en çok son 15 saniye kaybolur. Aynı anda tek sunucu yazar (blob kirası); depoya ulaşılamazsa kariyer kapalı kalır, boş kayıtla başlanmaz. Haftanın her günü için bir eski kopya (`.yedek0`-`.yedek6`) durur; silinen profil bunlardan en geç o günün kopyası yenilenince çıkar. Depo bir kez kurulur: `node araclar/yayinla.mjs --kayit`.
+- **Görev yerleri:** `kariyer-yer.bin`, cadde kaldırımlarından `node araclar/kariyer-yer.mjs` ile çıkarılır; harita verisi değişince yeniden çalıştırılır.
+- **Örnek alınan düzen:** [QBCore](https://github.com/qbcore-framework/qb-core), [qb-phone](https://github.com/qbcore-framework/qb-phone), [NPWD](https://github.com/project-error/npwd), [ox_core](https://github.com/overextended/ox_core). Yalnız fikirleri alındı, kodları kopyalanmadı.
+
 ## Oyun
 
 Ana menüde altta üç kart vardır: **Hikâye**, **Online**, **Serbest**. Arkadaki büyük resim seçili karta göre değişir: Hikâye’de sıradaki görevin sahnesi, Online’da üstünden iki uçak geçen on yer sırayla, Serbest’te seçilen uçak. Resimler geceden gündüze döner; Ayarlar’daki "Menüde gün doğuşu" bunu kapatır, bilgisayar yetişemezse kendiliğinden kapanır. Fare, dokunma, klavye okları ya da oyun koluyla gezilir. Hikâye, bırakılan görevden sürer; biten görevin sahneleri yeniden izlenebilir. Hikâye dokuz görevdir; sonunda bütün şehri Canlı Karatay haritasından yönettiğin serbest oyun açılır. Arabada **T** radyo kanalını değiştirir. **Serbest** kipte uçağını menüden seçersin:

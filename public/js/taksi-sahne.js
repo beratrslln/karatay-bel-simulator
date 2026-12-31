@@ -5,7 +5,7 @@ const TUR = ['mantolu', 'kabanli', 'ogrenci', 'dede'], HALKA = 3.4;
 export class TaksiSahne {
   /** o: Taksi'nin istedikleri ve { sahne, meydan, isle } */
   constructor(o) {
-    this.o = o; this.t = new Taksi({ ...o, kazan: (s, top) => { o.kazandi?.(`${lira(s.tl)}, ${s.puan} yıldız`, lira(top)); } }); const ins = insanlar(this.t.k.length, rastgele(91)), M = o.meydan.ins.material; ins.material.dispose(); ins.material = M; const K = this.K = new Kalabalik(ins); K.zemin = (x, z) => o.yaya.zemin(x, z); K.grup.name = 'taksi-yolcu'; TUR.forEach((ad, i) => K.tur(i, ad)); for (let i = 0; i < TUR.length; i++) K.koy(i, 1e5, 0, 0, 0); K.grup.visible = false;
+    this.o = o; this.t = new Taksi({ ...o, kazan: (s, top) => { if (o.vardi?.(s)) return; /* online kariyer: ücreti sunucu yazar */ o.kazandi?.(`${lira(s.tl)}, ${s.puan} yıldız`, lira(top)); } }); const ins = insanlar(this.t.k.length, rastgele(91)), M = o.meydan.ins.material; ins.material.dispose(); ins.material = M; const K = this.K = new Kalabalik(ins); K.zemin = (x, z) => o.yaya.zemin(x, z); K.grup.name = 'taksi-yolcu'; TUR.forEach((ad, i) => K.tur(i, ad)); for (let i = 0; i < TUR.length; i++) K.koy(i, 1e5, 0, 0, 0); K.grup.visible = false;
     const h = this.halka = new THREE.Mesh(new THREE.RingGeometry(HALKA - 0.28, HALKA, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#52cdbf', transparent: true, opacity: 0.75, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 })); h.name = 'taksi-halka'; h.renderOrder = 7; h.visible = false; o.isle(K.grup); o.isle(h); o.sahne.add(K.grup, h); this.hd = { v: new THREE.Vector3(), ad: '' };
   }
   adim(dt, araba) { this.t.adim(dt, araba); }

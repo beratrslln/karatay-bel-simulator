@@ -1,8 +1,8 @@
-// Oyunu yayınlar. Güncelleme: node araclar/yayinla.mjs "ne değişti" · yalnız depoya: --yalniz-gonder · Azure'u ilk kez kurmak: --kur · bu ayki ücretsiz hak: --kota (sınıra yaklaşınca oyunu durdurur) · yeniden açmak: --ac
-import { spawnSync } from 'node:child_process'; import { mkdtempSync, readFileSync, rmSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url';
+// Oyunu yayınlar. Güncelleme: node araclar/yayinla.mjs "ne değişti" · yalnız depoya: --yalniz-gonder · Azure'u ilk kez kurmak: --kur · kariyer kaydının kalıcı deposunu kurmak (bir kez): --kayit · bu ayki ücretsiz hak: --kota (sınıra yaklaşınca oyunu durdurur) · yeniden açmak: --ac
+import { spawnSync } from 'node:child_process'; import { createHash } from 'node:crypto'; import { mkdtempSync, readFileSync, rmSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url';
 const KOK = fileURLToPath(new URL('..', import.meta.url)), DEPO = 'beratrslln/karatay-bel-simulator', IMAJ = 'ghcr.io/' + DEPO;
 const GRUP = 'konya-simulasyon', ORTAM = 'konya-ortam', UYG = 'konya-simulasyon', BOLGE = 'austriaeast';   // öğrenci aboneliğinin izin verdiği bölgelerden
-const GIRER = ['public', 'test', 'araclar', '.github', 'oda.mjs', 'stun.mjs', 'sunucu.mjs', 'package.json', 'README.md', '.gitignore', 'Dockerfile', '.dockerignore'];
+const GIRER = ['public', 'test', 'araclar', '.github', 'oda.mjs', 'stun.mjs', 'sunucu.mjs', 'kariyer.mjs', 'kariyer-depo.mjs', 'kariyer-yer.bin', 'package.json', 'README.md', '.gitignore', 'Dockerfile', '.dockerignore'];
 const YASAK = [
   ['anahtar', /AIza[\w-]{30}|gh[pousr]_\w{30}|github_pat_\w{20}|sk-[\w-]{30}|\bAKIA[A-Z0-9]{16}\b|AccountKey=\w|-----BEGIN [A-Z ]*PRIVATE/],
   ['parola', /\b(api[_-]?key|parola|password|passwd|secret|şifre)["']?\s*[:=]\s*["'][^"'\s]{6,}["']/i],
@@ -61,8 +61,25 @@ function kota() {
   az(`rest --method post --url https://management.azure.com${kimlik}/stop?api-version=2024-03-01`); console.log('SINIRA YAKLAŞILDI: canlı oyun durduruldu. Ay başında: node araclar/yayinla.mjs --ac'); return false;
 }
 
+// Kariyer kaydı (kariyer-depo.mjs): depo hesabı, kap, kapsayıcının kimliği ve yalnız o kaba yazma izni. Parola ya da anahtar üretilmez, herkese açık erişim kapalıdır. Yeniden çalıştırmak zararsızdır.
+const KAP = 'kariyer', KIMLIK = 'konya-kayit', depoAdresi = () => az(`containerapp show -g ${GRUP} -n ${UYG} --query "properties.template.containers[0].env[?name=='KARIYER_DEPO'].value | [0]"`);
+async function kayitKur() {
+  if (az('provider show -n Microsoft.Storage --query registrationState') !== 'Registered') dur('önce şu çalıştırılmalı: az provider register --namespace Microsoft.Storage --wait');
+  const hesap = 'konyakayit' + createHash('sha256').update(az('account show --query id')).digest('hex').slice(0, 10);
+  if (az(`storage account show -g ${GRUP} -n ${hesap} --query name`, true) === null) az(`storage account create -g ${GRUP} -n ${hesap} -l ${BOLGE} --sku Standard_LRS --kind StorageV2 --access-tier Hot --min-tls-version TLS1_2 --https-only true --allow-blob-public-access false --allow-shared-key-access false`);
+  if (az(`storage container-rm show -g ${GRUP} --storage-account ${hesap} -n ${KAP} --query name`, true) === null) az(`storage container-rm create -g ${GRUP} --storage-account ${hesap} -n ${KAP}`);
+  // kimlik ayrı kurulur: "express" ortamı kapsayıcının kendi (system-assigned) kimliğini desteklemez
+  if (az(`identity show -g ${GRUP} -n ${KIMLIK} --query name`, true) === null) az(`identity create -g ${GRUP} -n ${KIMLIK} -l ${BOLGE}`);
+  const kimlik = alan => az(`identity show -g ${GRUP} -n ${KIMLIK} --query ${alan}`), kim = kimlik('principalId'), kapsam = az(`storage account show -g ${GRUP} -n ${hesap} --query id`) + '/blobServices/default/containers/' + KAP;
+  // yeni kimlik dizinde birkaç saniye sonra görünür
+  for (let i = 0; az(`role assignment create --assignee-object-id ${kim} --assignee-principal-type ServicePrincipal --role "Storage Blob Data Contributor" --scope ${kapsam} --query id`, i < 5) === null; i++) await bekle(10000);
+  az(`containerapp identity assign -g ${GRUP} -n ${UYG} --user-assigned ${kimlik('id')}`);
+  az(`containerapp update -g ${GRUP} -n ${UYG} --set-env-vars KARIYER_KIMLIK=${kimlik('clientId')} KARIYER_DEPO=https://${hesap}.blob.core.windows.net/${KAP}/kariyer.db.gz --query name`); console.log('Kariyer kaydının deposu hazır: ' + hesap);
+}
+
 const arg = process.argv.slice(2), KUR = arg.includes('--kur'), YALNIZ = arg.includes('--yalniz-gonder'), ileti = arg.filter(a => !a.startsWith('--')).join(' ').trim();
 if (arg.includes('--kota')) { kota(); process.exit(0); }
+if (arg.includes('--kayit')) { await kayitKur(); process.exit(0); }
 if (arg.includes('--ac')) { if (kota()) az(`rest --method post --url https://management.azure.com${az(`containerapp show -g ${GRUP} -n ${UYG} --query id`)}/start?api-version=2024-03-01`); process.exit(0); }
 if (!KUR && !ileti) dur('ne değiştiğini yaz: node araclar/yayinla.mjs "ne değişti"');
 if (git('branch', '--show-current') !== 'main') dur('dal main değil');
@@ -83,9 +100,10 @@ if (KUR) {
   surum = await kopyada(surumu); await imajBekle(etiket);
   if (az(`group show -n ${GRUP} --query name`, true) === null) az(`group create -n ${GRUP} -l ${BOLGE}`);
   if (az(`containerapp env show -g ${GRUP} -n ${ORTAM} --query name`, true) === null) az(`containerapp env create -g ${GRUP} -n ${ORTAM} -l ${BOLGE} --logs-destination none`);
-  az(`containerapp create -g ${GRUP} -n ${UYG} --environment ${ORTAM} --image ${IMAJ}:${etiket} --ingress external --target-port 8080 --cpu 0.25 --memory 0.5Gi --min-replicas 0 --max-replicas 1 --env-vars YAYIN=deneme`);
+  az(`containerapp create -g ${GRUP} -n ${UYG} --environment ${ORTAM} --image ${IMAJ}:${etiket} --ingress external --target-port 8080 --cpu 0.25 --memory 0.5Gi --min-replicas 0 --max-replicas 1 --env-vars YAYIN=deneme`); await kayitKur();
 } else {
   if (az(`containerapp show -g ${GRUP} -n ${UYG} --query name`, true) === null) dur('depoya gönderildi ama Azure kurulu değil ya da az girişi kapalı. İlk kurulum: node araclar/yayinla.mjs --kur');
+  if (!depoAdresi()) dur('depoya gönderildi ama canlıya geçilmedi: kariyer kaydının kalıcı yeri yok, profiller silinirdi. Bir kez: node araclar/yayinla.mjs --kayit');
   if (!kota()) dur('ücretsiz hak bitmek üzere, canlıya geçilmedi'); await imajBekle(etiket); az(`containerapp update -g ${GRUP} -n ${UYG} --image ${IMAJ}:${etiket}`);
 }
 await canliBak(surum);

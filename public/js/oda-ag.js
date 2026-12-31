@@ -200,6 +200,8 @@ export class OdaAg {
   _bitir(metin) { this._kapat(); this._durumYap('kapali', metin); }
   _kapat() { const w = this._ws; this._ws = null; if (w) sus(w); this._dogKapat(); this.birak(this._dongu); this.birak(this._yeniden); this.birak(this._dunyaZ); this._dongu = this._yeniden = this._dunyaZ = null; this.oyuncular.clear(); this._uzak.clear(); this.liste.length = 0; this.kod = this._anahtar = this.dunya = null; this.no = 0; this.kurucu = false; this._sunucuGec = 0; this._var = false; }
   _json(o) { if (this._ws?.readyState !== 1) return false; try { this._ws.send(JSON.stringify(o)); return true; } catch { return false; } }
+  /** Kariyer profilini sunucuya tanıtır (kariyer.js); null: profilim yok, yalnız ötekilerin kartlarını ver */
+  kariyerYolla(jeton) { return this._json({ t: 'kariyer', jeton }); }
   olayYolla(ad, veri, kime) { return this._json(kime == null ? { t: 'olay', ad, veri } : { t: 'olay', ad, kime, veri }); }
   dunyaYolla({ saat, hava }) { if (!this.kurucu) return; this.dunya = { saat, hava }; if (this._dunyaZ) return; const yolla = () => { this._dunyaZ = null; this._dunyaAn = this.simdi(); if (this.kurucu && this.dunya) this._json({ t: 'dunya', ...this.dunya }); }; if (this.simdi() - this._dunyaAn >= 120) yolla(); else this._dunyaZ = this.zamanla(yolla, 120); }   // güneş sürüklenirken saniyede yüzlerce ileti olmasın, sonuncusu hep gitsin
 
@@ -233,6 +235,7 @@ export class OdaAg {
       case 'kurucu': this.kurucu = m.no === this.no; break;
       case 'dunya': this.dunya = { saat: m.saat, hava: m.hava }; this._bildir('dunya', this.dunya); break;
       case 'isaret': if (this._dog) this._dog.isaretGeldi(m.kim, m.veri); else if (this._Dog !== null && this._isaretler.length < 100) this._isaretler.push([m.kim, m.veri]); break;
+      case 'kariyer': this._bildir('kariyer', m); break;
       case 'olay': this._bildir('olay', { kim: m.kim, ad: m.ad, veri: m.veri }); break;
     } if (this._ws) this._is(an);
   }

@@ -2,9 +2,12 @@
 FROM node:22-alpine
 WORKDIR /oyun
 ENV NODE_ENV=production PORT=8080
-COPY package.json sunucu.mjs oda.mjs stun.mjs ./
+COPY package.json sunucu.mjs oda.mjs stun.mjs kariyer.mjs kariyer-depo.mjs kariyer-yer.bin ./
 COPY araclar/dosya-listesi.mjs araclar/
 COPY public public
+# online kariyerin profilleri: burası geçicidir, kalıcı kopya KARIYER_DEPO adresindedir (kariyer-depo.mjs)
+ENV KARIYER=/oyun/kayit/kariyer.db
+RUN mkdir kayit && chown node kayit
 # kök kullanıcıyla çalışmaz
 USER node
 EXPOSE 8080
