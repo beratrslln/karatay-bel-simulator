@@ -1,6 +1,6 @@
 // Mesleklerin oynanışı: adımı başlatır, kişiyi işin başına yürütür, işi yaptırır, sunucuya bildirir; yerdeki işareti, eldeki eşyayı ve odadakilerin gördüğü hareketi yönetir. kariyer-oyun.js çağırır.
 // Adımların anlamı is-kural.js'te, sokaktaki eşyalar ve kişiler is-sahne.js'te (yaya işleri), iş araçları is-arac.js ve is-yol.js'tedir. Parayı ve süreyi sunucu denetler.
-import { ADIM, VARDIYA, bosYerler, kaldirma } from './is-kural.js'; import { MESLEK } from './kariyer-kural.js'; import { sureKisa } from './taksi.js'; import { KariyerKisi } from './kariyer-kisi.js'; import { IsSesi } from './is-sesi.js'; import { YerIsareti } from './hikaye/yer-isareti.js'; import { IsEsya, bedenNo } from './is-esya.js'; import { IS_DURUS, tasima } from './is-durus.js'; import * as THREE from 'three'; import { evren } from './atmosfer.js'; import { meydanIsik } from './insan.js';
+import { ADIM, VARDIYA, bosYerler, kaldirma } from './is-kural.js'; import { MESLEK } from './kariyer-kural.js'; import { sureKisa } from './taksi.js'; import { KariyerKisi } from './kariyer-kisi.js'; import { IsSesi } from './is-sesi.js'; import { YerIsareti } from './hikaye/yer-isareti.js'; import { IsEsya, bedenNo } from './is-esya.js'; import { IS_DURUS, tasima } from './is-durus.js'; import { hatYolu } from './otobus-durak.js'; import * as THREE from 'three'; import { evren } from './atmosfer.js'; import { meydanIsik } from './insan.js';
 const { sin, cos, atan2, hypot, max, min } = Math, sar = a => atan2(sin(a), cos(a)), KAL = 16, CATALDA = 6.4, GECE_ISI = 0.55, HAL = { paket: 'isPaket', cop: 'isCop', kap: 'isKap', supurge: 'isSap', kurek: 'isSap', tokmak: 'isSap', koni: 'isKap', kon: 'isIt', sedye: 'isIt' };
 /** Yaya işlerinin sahneleri; ötekiler araç ister (is-yol.js). Hiçbiri iş alınmadan yüklenmez */
 const SAHNE = { kurye: 'KuryeSahne', temizlik: 'TemizlikSahne', park: 'ParkSahne' };
@@ -53,6 +53,7 @@ export class IsOyun {
 
   /** g: süren görev ya da null; canli: oyuncu ortak şehirde ve serbest */
   adim(dt, g, canli) {
+    if (this.yerel) { this.yokT = this.o.yaya() ? 0 : (this.yokT || 0) + dt; const d = this.S?.d, y = this.o.yaya(); if (g || !this.o.serbest() || this.yokT > 4 || y && d && !this.o.binek() && hypot(d.x - y.x, d.z - y.z) > 90) this.seferBitir(); else { g = this.yerel; canli = this.yokT === 0; } }
     this.zaman += dt; this.canli = canli; this.sesi.adim(dt); if (this.bilet && !this.bilet.sesi) this.bilet.sesi = this.sesi; const p = this.k.p; if (canli || !p?.gorev) { const G = canli && IsOyun.bilir(g) ? g : IsOyun.bilir(p?.gorev) ? this.g : null; if (G?.no !== this.g?.no) this._degis(G); else if (G) { this.g = G; if (this.S && G.asama > this.i) this._asama(G.asama); } }
     for (let i = this.eski.length; i--;) { const S = this.eski[i], y = this.o.yaya(); S.t += dt; S.adim?.(dt, y, 99); if ((S.kal -= dt) < 0 || y && S.g.adim.every(a => hypot(a.x - y.x, a.z - y.z) > 90)) { S.boz(); this.eski.splice(i, 1); } }
     const S = this.S, y = this.o.yaya(); if (!S) return; S.t += dt; this.hataT -= dt; if (!canli) return; const a = this.a, A = a && ADIM[a.tur]; if (y && !this.o.binek()) this.yolM += (y.surat || 0) * dt; if (!A) return; this.yakin = this._yakin(y);
@@ -70,13 +71,20 @@ export class IsOyun {
     y.vx = y.vz = 0; q.hiz = 0; const f = sar(q.bas - (y.govde ?? y.bas)); y.govde = (y.govde ?? y.bas) + f * (1 - Math.exp(-dt * 14)); if (Math.abs(f) > 0.08 && q.t < 3) return; y.govde = q.bas; if (A.bas && !this.o.basili()) { this.d = 'bos'; return; } this.d = 'is'; this._yolla();
   }
   async _bitir() {
-    const S = this.S, g = this.g, i = this.i; this.d = 'yolla'; S.bitir?.(i); this._yolla(); if (i === S.g.adim.length - 1) S.tamam = true;
+    const S = this.S, g = this.g, i = this.i; this.d = 'yolla'; S.bitir?.(i); this._yolla(); if (i === S.g.adim.length - 1) S.tamam = true; if (g.yerel) { this.o.tik(); if (S.tamam) this.seferBitir(); else { g.asama = i + 1; this._asama(i + 1); } return; }
     try { await this.k.iste('adim', { no: g.no, asama: i, puan: S.puan?.() }); if (this.S === S && this.i > i || this.S !== S) { this.o.tik(); return; } if (this.S === S) this._asama(i + 1); }
     catch (h) {
       if (this.S !== S || this.i !== i) return; if (h.kod === 'hizli' && ++this.kez < 9) { this.hataT = 1.1; setTimeout(() => { if (this.S === S && this.i === i) this._bitir(); }, 1100); return; } if (h.kod === 'ag' && ++this.kez < 40) { if (this.kez === 1) this.o.mesaj('Bağlantı yok, iş kaydı bekliyor', 3); this.hataT = 3; setTimeout(() => { if (this.S === S && this.i === i) this._bitir(); }, 3000); return; }
       S.tamam = false; this.o.mesaj(h.message, 3); this.t = 0; this.d = 'bos'; this.hataT = 1.2; if (h.kod === 'sira') this.k.iste('al').catch(() => {});
     }
   }
+
+  // ---- haritadan başlatılan hat seferi: iş değildir, para kazandırmaz; sunucuya gitmez, adımları burada ilerler (otobus-durak.js seferKur) ----
+  seferAl(g) { this.yerel = g; this.yokT = 0; }
+  /** Sefer biter: son durağa varıldıysa özetler */
+  seferBitir() { const g = this.yerel, S = this.S; if (!g) return; this.yerel = null; if (S?.g !== g) return; if (S.tamam) { const n = S.Y?.sayac || 0; this.o.basari(); this.o.mesaj(`${g.hat} seferi bitti\n${g.adim.length - 1} durak, ${n} yolcu, ${S.puan()} yıldız`, 6); } else this.o.mesaj('Sefer bitti', 2); }
+  /** Otobüste sıradaki durağa giden güzergâh ya da null: [x, z, …] */
+  hatYol(a, y) { const g = this.S?.g, B = this.T?.o.trafik?.otobus, h = g?.hat && a.m >= 0 && B?.hat.find(q => q.no === g.hat), o = h && g.adim[this.i - 1]; if (!h) return null; return hatYolu(B, h, o?.m ?? a.m - 120, a.m, y); }
 
   // ---- ekranda ----
   /** İşaretin yeri: { x, z, r } */
@@ -118,7 +126,7 @@ export class IsOyun {
     let ben = null; if (this.bP) { const P = this.bP, r = P.e && S ? S.E.elde(P.e.e, P, 'ben', P.e.v) : null; ben = { P, e: P.e?.e, uc: r?.uc, kap: P.e?.e === 'kap' ? r?.p : null }; } this.bP = null; this._otekiArac(dt || 0);
     for (const [no, v] of this.oteki) if (v.e && v.P && v.P.kare === this.kare - 1) (this.oE ||= new IsEsya(o)).elde(v.e, v.P, no, v.v); this.oE?.bitir(); this._otekiSedye(zaman);
     for (const s of S ? [S, ...this.eski] : this.eski) { s.ciz?.(y, s.E, s === S ? ben : null, zaman, kam, dt); this._kisiler(s, zaman); s.E.bitir(); }
-    this._otekiYolcu(kam, zaman); this.K?.bitir(zaman);
+    this._otekiYolcu(kam, zaman); for (const s of this.o.dis?.() || []) this._kisiler(s, zaman); this.K?.bitir(zaman);
   }
   /** Başka oyuncunun otobüsünde şoför ve yolcular */
   _otekiYolcu(kam, zaman) {
@@ -130,7 +138,7 @@ export class IsOyun {
     if (this.sM?.Sedye) for (const [no, v] of var_) { const { Sedye, TUTMA, YUKSEK, hastaDur } = this.sM, P = v.P, x = P.x + sin(P.bas) * TUTMA, z = P.z - cos(P.bas) * TUTMA, y = this.o.zemin(x, z); let s = L.get(no); if (!s) { s = new Sedye(this.o.isle); this.o.sahne.add(s.grup); L.set(no, s); } s.yol = v.yol; s.ortu.visible = v.v > 0; s.koy(x, y, z, P.bas, YUKSEK); if (v.v > 0) hastaDur(this._kisi(), 's' + no, x, y, z, P.bas, YUKSEK, zaman); } for (const [no, s] of L) if (!var_.some(q => q[0] === no)) { s.temizle(); L.delete(no); }
   }
   /** Gece iş sürerken sokak lambasının ışığı oyuncuya, görevliye ve elindekine vurur; yoksa koyu yerde kapkara kalırlardı */
-  isik(dt) { const h = this.acik ? evren[3] * GECE_ISI : 0, v = this.isi = (this.isi || 0) + (h - (this.isi || 0)) * min(1, dt * 2); if (v > 0.01) { const e = meydanIsik.value; meydanIsik.value = this.sonIsi = e === this.sonIsi ? v : max(e, v); this.isikli = true; } else if (this.isikli) { this.isikli = false; meydanIsik.value = 0; } }
+  isik(dt) { const h = this.acik || this.o.binek()?.tur === 'otobus' /* hat otobüsünün iç ışığı */ ? evren[3] * GECE_ISI : 0, v = this.isi = (this.isi || 0) + (h - (this.isi || 0)) * min(1, dt * 2); if (v > 0.01) { const e = meydanIsik.value; meydanIsik.value = this.sonIsi = e === this.sonIsi ? v : max(e, v); this.isikli = true; } else if (this.isikli) { this.isikli = false; meydanIsik.value = 0; } }
   _kisi() { const o = this.o; if (!this.K && !o.meydan?.ins) return null; const K = this.K ||= new KariyerKisi({ sahne: o.sahne, meydan: o.meydan, isle: o.isle, zemin: o.zemin, sayi: 16 }); return K.hazir ? K : null; }
   _kisiler(S, zaman) {
     const K = S.kisiler.length ? this._kisi() : null; if (!K) return;

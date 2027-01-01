@@ -2,7 +2,7 @@
 // Durum: u32 z, u8 bayrak, jet { i32×3 konum cm, i16×4 dönüş, i16×3 hız 2 cm/s, u8×3 devir ay takim } = 34 bayt; yürüyorsa + yaya { i32×3 konum cm, i16 bas, i16 egim, u16 surat cm/s } = 52 bayt.
 // Uçağın türü ayrı bayt tutmaz: dönüşün (dördeyin) boyunda taşınır. Boy 32767 ise NF-5, yüzde 10'ar kısaldıkça sıradaki tür (ucaklar.js). Okuyan zaten boya böldüğü için eski sürüm bunu görmez, NF-5 çizer.
 // Araba kullanan ya da tramvaydaki yaya: suratın en üst biti 1 olur ve sona binek eklenir. İlk bayt: alt dört bit tür, üst dört bit araba biçimi.
-//   1 araba { u8×3 r1, u8×3 r2, i16 egim, i16 yatis (1/10000 rad), i16 hiz cm/s (geri eksi), i8 direksiyon (1/100 rad), u8 bayrak, u8 kayma, u8 devir } = 69 bayt; 2 tram { u8 no, u8 bölüm, i16×2 bölüm içi yer cm } = 59 bayt;
+//   1 araba { u8×3 r1, u8×3 r2, i16 egim, i16 yatis (1/10000 rad), i16 hiz cm/s (geri eksi), i8 direksiyon (1/100 rad), u8 bayrak, u8 kayma, u8 devir } = 69 bayt; 2 tram { u8 no, u8 bölüm, i16×2 bölüm içi yer cm } = 59 bayt; hat otobüsünün yolcusu da budur, bölümü 9'dur;
 //   3 yolcu { u8 sürücünün numarası, u8 koltuk (alt dört bit) ve araç (16: uçak) } = 55 bayt. Yeri okuyan, sürücünün çizilen yerinden bulur.
 // Toplu paket: u8 sayı, sonra her oyuncu için u8 no + durum.
 export const SURUM = 3, KISI = 8, HIZ = 30, RENKLER = ['#c9222a', '#1f9e9a', '#ffcf5e', '#3f6fd8', '#e07b2a', '#8a4fbf', '#4f9d3a', '#e7e2d6'];
@@ -15,7 +15,7 @@ const aci = v => { v = +v; return Number.isFinite(v) ? Math.round(v * ACI % 6553
 const gor = b => b instanceof DataView ? b : ArrayBuffer.isView(b) ? new DataView(b.buffer, b.byteOffset, b.byteLength) : b instanceof ArrayBuffer ? new DataView(b) : null;
 
 export function durumYaz(d) {
-  const j = d?.jet || {}, y = d?.yaya || null, b = y?.binek, bt = b?.tur === 'araba' ? ARABA : b?.tur === 'tram' ? TRAM : b?.tur === 'yolcu' ? YOLCU : 0, v = new DataView(new ArrayBuffer(y ? YAYA_BOY + BINEK_BOY[bt] : JET_BOY)), z = +d?.z;
+  const j = d?.jet || {}, y = d?.yaya || null, b = y?.binek, bt = b?.tur === 'araba' ? ARABA : b?.tur === 'tram' || b?.tur === 'otobus' ? TRAM : b?.tur === 'yolcu' ? YOLCU : 0, v = new DataView(new ArrayBuffer(y ? YAYA_BOY + BINEK_BOY[bt] : JET_BOY)), z = +d?.z;
   v.setUint32(0, Number.isFinite(z) ? (Math.round(z) % U32 + U32) % U32 : 0, true);
   v.setUint8(4, (d?.bekliyor ? BEKLIYOR : 0) | (j.duman ? DUMAN : 0) | (j.yerde ? YERDE : 0) | (j.askida ? ASKIDA : 0) | (j.kaza ? KAZA : 0) | (y ? YAYA : 0) | (y?.kos ? KOS : 0) | (y?.yerde ? YAYA_YERDE : 0));
   v.setInt32(5, i32(j.x * 100), true); v.setInt32(9, i32(j.y * 100), true); v.setInt32(13, i32(j.z * 100), true);
@@ -58,7 +58,7 @@ export function durumOku(gorus, konum = 0) {
 }
 
 function binekOku(v, k) {
-  const t = v.getUint8(k); if ((t & 15) === TRAM) return { tur: 'tram', no: v.getUint8(k + 1), bol: v.getUint8(k + 2), lx: v.getInt16(k + 3, true) / 100, lz: v.getInt16(k + 5, true) / 100 };
+  const t = v.getUint8(k); if ((t & 15) === TRAM) return { tur: v.getUint8(k + 2) === 9 ? 'otobus' : 'tram', no: v.getUint8(k + 1), bol: v.getUint8(k + 2), lx: v.getInt16(k + 3, true) / 100, lz: v.getInt16(k + 5, true) / 100 };
   if ((t & 15) === YOLCU) { const e = v.getUint8(k + 2); return { tur: 'yolcu', no: v.getUint8(k + 1), koltuk: e & 15, arac: e & 16 ? 'ucak' : 'araba' }; }
   const f = v.getUint8(k + 14), u = i => v.getUint8(k + i); return { tur: 'araba', b: t >> 4, r1: [u(1), u(2), u(3)], r2: [u(4), u(5), u(6)], egim: v.getInt16(k + 7, true) / 1e4, yatis: v.getInt16(k + 9, true) / 1e4, hiz: v.getInt16(k + 11, true) / 100, direksiyon: v.getInt8(k + 13) / 100, fren: !!(f & FREN), far: !!(f & FAR), geri: !!(f & GERI), el: !!(f & EL), taksi: !!(f & TAKSI), kayma: u(15) / 255, devir: u(16) / 255 };
 }

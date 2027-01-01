@@ -5,11 +5,11 @@ const an = (x, z) => Math.round(x * 4) * 1048576 + Math.round(z * 4), sin = (v, 
 const HIZ = [10.5, 10, 8.2, 6.6, 5.6, 5, 7], DURAK = 14, KAVSAK = 1.6;   // yol sınıfına göre ortalama hız (m/sn), durakta geçen süre ve dönüş başına kayıp (sn): duraklar ve ışıklarla birlikte yolda ölçülen hıza yakındır
 const RENK = [[[176, 24, 26], [176, 24, 26]], [[240, 241, 238], [240, 186, 22]]];
 
-/** otobus.bin'in içi: { yollar: trafiğin ağına eklenecek yollar, hat: [{ sira, no, ad, adet, dugum, durak }], adet: toplam otobüs } */
+/** otobus.bin'in içi: { yollar: trafiğin ağına eklenecek yollar, hat: [{ sira, no, ad, adet, dugum, durak (m), durakAd, bas (yönlerin ilk durakları) }], adet: toplam otobüs } */
 export function otobusAc(d) {
   const yollar = [], hat = []; let q = 0, t = 0, r = 0;
   for (let i = 0; i < d.ekBoy.length; i++) { const m = d.ekBoy[i], n = new Float32Array(m * 3); let x = d.ekIlk[i * 2], z = d.ekIlk[i * 2 + 1]; for (let k = 0; k < m; k++, q += 3) { x += d.ekNokta[q]; z += d.ekNokta[q + 1]; n[k * 3] = x / 10; n[k * 3 + 1] = d.ekNokta[q + 2] / 10; n[k * 3 + 2] = z / 10; } yollar.push({ s: d.ekTur[i * 3], gen: d.ekTur[i * 3 + 1] / 4, tek: !!d.ekTur[i * 3 + 2], oto: true, n }); }
-  d.meta.hat.forEach((h, i) => { let { x, z } = h, m = 0; const dugum = new Float32Array(h.n * 2), durak = new Float32Array(h.d); for (let k = 0; k < h.n; k++, t += 2) { x += d.dugum[t]; z += d.dugum[t + 1]; dugum[k * 2] = x / 10; dugum[k * 2 + 1] = z / 10; } for (let k = 0; k < h.d; k++) durak[k] = m += d.durak[r++]; hat.push({ sira: i + 1, no: h.no, ad: h.ad, adet: h.adet, dugum, durak }); });
+  d.meta.hat.forEach((h, i) => { let { x, z } = h, m = 0; const dugum = new Float32Array(h.n * 2), durak = new Float32Array(h.d); for (let k = 0; k < h.n; k++, t += 2) { x += d.dugum[t]; z += d.dugum[t + 1]; dugum[k * 2] = x / 10; dugum[k * 2 + 1] = z / 10; } for (let k = 0; k < h.d; k++) durak[k] = m += d.durak[r++]; hat.push({ sira: i + 1, no: h.no, ad: h.ad, adet: h.adet, dugum, durak, durakAd: h.da || [], bas: h.db || [0] }); });
   return { yollar, hat, adet: hat.reduce((n, h) => n + h.adet, 0) };
 }
 /** Kavşak dizisini trafiğin yol parçalarına çevirir: { P: [{ o, yon, u (baştan metre) }], boy }. İki kavşak arasında birden çok yol varsa en kısası */
@@ -58,6 +58,8 @@ export class Otobusler {
     this.sayac++; this.hepsi = !this.T.ilk; this.zaman += dt; const o = this.T.tram.odaSaat?.() ?? null; if (o === null) return;
     const d = o - this.zaman; if (Math.abs(d) < 3) { this.zaman += d * Math.min(1, dt * 3); return; } this.zaman = o; this.hepsi = true; for (const a of this.a) { if (a.o) this.birak(a); a.fark = 0; }
   }
+  /** Saat sn kadar ileri alınır (haritadan durağa gidilince beklenmesin diye). Odada saat ortaktır, alınmaz */
+  ileri(sn) { if (!(sn > 0) || this.T.tram.odaSaat?.() != null) return false; this.zaman += sn; for (const a of this.a) { if (a.o) this.birak(a); a.fark = 0; a.ux = 1e9; a.ara = 0; } return true; }
   /** Otobüsün karesi. M2: trafiğin görünme uzaklığının karesi. Döner: yolda ve çizilecek mi */
   adim(a, dt, kam, uz2, M2) {
     const T = this.T, h = a.hat; if (a.o) {

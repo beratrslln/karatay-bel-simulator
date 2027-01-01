@@ -1,12 +1,9 @@
 // Otobüs şoförlüğü: sürülen belediye otobüsü (gövde, içi, açılan kapılar, hat tabelası) ve durakların sahnesi: bekleyenler ön kapıdan biner, inecekler orta kapıdan iner, tarife yazılır.
 // Otobüsün dış biçimi trafikteki otobüsle aynıdır (arac.js BICIM); yakından görülüp içine binildiği için burada ayrıntılı örülür. Model ekseni: -z ileri, +x sağ (kaldırım yanı), taban yerde.
-import * as THREE from 'three'; import { BICIM } from './arac.js'; import { evren, farD } from './atmosfer.js'; import { ADIM, kay, yanasti } from './is-kural.js'; import { geceIsi, Yapi, agYap, mal } from './is-orgu.js'; import { hareketli } from './hareket.js'; import { AracliSahne } from './is-yol.js'; import { sureKisa } from './taksi.js';
+import * as THREE from 'three'; import { BICIM } from './arac.js'; import { evren, farD } from './atmosfer.js'; import { ADIM, kay, yanasti } from './is-kural.js'; import { geceIsi, Yapi, agYap, mal } from './is-orgu.js'; import { hareketli } from './hareket.js'; import { AracliSahne } from './is-yol.js'; import { sureKisa } from './taksi.js'; import { AYAKTA, KAPI, KOLTUK, ON, TABAN } from './otobus-plan.js'; export { AYAKTA, KAPI, KOLTUK };
 const { PI, sin, cos, atan2, hypot, max, min, floor, round, abs } = Math, kir = (v, a = 0, b = 1) => max(a, min(b, v)), yum = u => { u = kir(u); return u * u * (3 - 2 * u); }, rast = i => { const v = sin(i * 91.7 + 7.31) * 43758.5453; return v - floor(v); };
-const B = BICIM[4], ON = 5.72, L = B.L, TABAN = 0.36, R = B.r, ara = (l, d) => { for (let i = 1; i < l.length; i++) if (d <= l[i][0]) { const a = l[i - 1], b = l[i]; return a[1] + (b[1] - a[1]) * (d - a[0]) / (b[0] - a[0]); } return l.at(-1)[1]; }, ters = (l, y) => { for (let i = 1; i < l.length; i++) if (l[i][1] >= y) { const a = l[i - 1], b = l[i]; return a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1] || 1); } return l.at(-1)[0]; };
-/** Kapılar: burundan uzaklık (m); ön kapı binilen, orta kapı inilen */
-export const KAPI = [{ a: 1.02, b: 2.0 }, { a: 5.32, b: 6.82 }]; const PENCERE = [[0.24, 1.0], [2.06, 3.5], [3.62, 5.22], [6.94, 8.4], [8.52, 10.04], [10.16, 11.62]], SOL = [[0.24, 1.94], [2.06, 3.5], [3.62, 5.22], [5.34, 6.82], [6.94, 8.4], [8.52, 10.04], [10.16, 11.62]], KAPI_UST = 2.62;
-/** Koltuklar [x, burundan uzaklık] ve ayakta durulan yerler */
-export const KOLTUK = [[-0.95, 3.85], [-0.5, 3.85], [0.95, 3.85], [0.5, 3.85], [-0.95, 4.62], [-0.5, 4.62], [0.95, 4.62], [-0.95, 5.4], [-0.5, 5.4], [-0.95, 6.18], [-0.5, 6.18], [-0.95, 7.4], [-0.5, 7.4], [0.95, 7.4], [0.5, 7.4], [-0.47, 8.7], [0.47, 8.7], [-0.95, 9.5], [-0.5, 9.5], [0.95, 9.5], [0.5, 9.5], [-0.95, 10.3], [-0.5, 10.3], [0.95, 10.3], [0.5, 10.3]], AYAKTA = [[0.12, 2.7], [-0.1, 4.2], [0.62, 5.9], [0.1, 6.5], [0, 7.9]];
+const B = BICIM[4], L = B.L, R = B.r, ara = (l, d) => { for (let i = 1; i < l.length; i++) if (d <= l[i][0]) { const a = l[i - 1], b = l[i]; return a[1] + (b[1] - a[1]) * (d - a[0]) / (b[0] - a[0]); } return l.at(-1)[1]; }, ters = (l, y) => { for (let i = 1; i < l.length; i++) if (l[i][1] >= y) { const a = l[i - 1], b = l[i]; return a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1] || 1); } return l.at(-1)[0]; };
+const PENCERE = [[0.24, 1.0], [2.06, 3.5], [3.62, 5.22], [6.94, 8.4], [8.52, 10.04], [10.16, 11.62]], SOL = [[0.24, 1.94], [2.06, 3.5], [3.62, 5.22], [5.34, 6.82], [6.94, 8.4], [8.52, 10.04], [10.16, 11.62]], KAPI_UST = 2.62;
 /** Teker yuvalarının arasında kalan yan döşeme */
 const YANLAR = [[0.25, B.on - 0.66], [B.on + 0.66, B.arka - 0.66], [B.arka + 0.66, L - 0.25]], Z = d => d - ON;
 
@@ -62,6 +59,8 @@ export class OtobusGovde {
   }
   /** Tabelalar */
   hat(no, ad) { for (const n of this.tab) { n.material.map?.dispose(); n.material.map = tabela(no || '•', ad, n.userData.w, n.userData.h, n.userData.son); n.material.needsUpdate = true; } }
+  /** Gövde boyası: false kırmızı, true sarı etekli beyaz (otobus.js RENK) */
+  renk(beyaz) { beyaz = !!beyaz; if (this.beyaz === beyaz) return; this.beyaz = beyaz; const G = parcalar(); if (beyaz && !G.boya2) { const g = G.boya2 = G.boya.clone(), c = g.attributes.color, p = g.attributes.position, U = new THREE.Color('#f0f1ee'), A = new THREE.Color('#f0ba16'); for (let i = 0; i < c.count; i++) if (c.getX(i) > c.getY(i) * 4) { const r = p.getY(i) > 1 ? U : A; c.setXYZ(i, r.r, r.g, r.b); } } this.golgeler[0].geometry = beyaz ? G.boya2 : G.boya; }
   _kanat() { const u = yum(this.kapi), a = min(1, u * 4), b = kir((u - 0.18) / 0.82); this.kanat.forEach(k => k.forEach(n => { const { z, w, s } = n.userData; n.position.set(1.255 + 0.075 * a, 0.32, z + (s ? 1 : -1) * w * 0.94 * b); })); }
   boya() {} soluk() {} ic(v) { this.icte = v; }
   isik(I) { const L = this.lamba, g = evren[3], s = I.sinyal || this.ek.sinyal, y = s && (this.sT = (this.sT || 0) + 1) % 44 < 24 ? 1 : 0; L.far.emissiveIntensity = I.far ? 2.6 : 0; L.park.emissiveIntensity = I.far ? 1.8 : 0.5; L.stop.emissiveIntensity = I.fren ? 2.4 : I.far ? 0.6 : 0; L.geri.emissiveIntensity = I.geri ? 1.8 : 0; L.sinyal.emissiveIntensity = y * 2.2; L.tavan.emissiveIntensity = 0.15 + 1.3 * g; this.mal.ic.emissiveIntensity = 0.16 * g; this.farAcik = I.far ? 1 : 0; }
@@ -84,20 +83,48 @@ export function otekiKisiler(m, kod, sofor, t) {
   const L = [], e = m.grup.matrixWorld.elements, bas = atan2(-e[8], e[10]), V = new THREE.Vector3(); if (sofor) { m.yer(-0.72, 1.33, 0.2, V); L.push({ no: 'sofor', x: V.x, y: V.y, z: V.z, bas, surat: 0, ad: 'isSur', faz: t % 3, gorunum: sofor }); }
   for (const k of Array.isArray(kod) ? kod : []) { const i = floor(k / 10), y = YERLER[i], g = YOLCU[k % 10]; if (!y || !g) continue; const otur = i < KOLTUK.length; m.yer(y[0], y[1], 0, V); L.push({ no: 'y' + i, x: V.x, y: V.y - (otur ? 0.02 : 0), z: V.z, bas: bas + (otur ? 0 : (i & 1 ? 1 : -1) * 1.3), surat: 0, ad: otur ? 'isOtur' : 'isTutun', faz: (t + i) % 4, gorunum: g }); } return L;
 }
-export class OtobusSahne extends AracliSahne {
-  constructor(o, g) { super(o, g); this.yolcu = []; this.sayac = 0; this.dur_ = null; this.saat = 0; this.sars = 0; this.gec_ = 0; this.v0 = 0; this.kisiSayi = 16; }
-  gec(i) { this.dur_ = null; this.kBek = 0; if (i >= 1 && !this.basladi) { this.basladi = true; this.saat = i > 1 ? this.g.adim[i - 1].t || 0 : 0; } if (i > 1 && !this.yolcu.length) { let n = 0; for (const a of this.g.adim.slice(1, i)) n = max(0, n - (a.i || 0)) + (a.n || 0); for (let k = 0; k < min(n, 9); k++) this._yolcu({ hal: 'icerde', yer: this._yerBul() }); } }
-  _yolcu(o) { const no = this.sayac++, p = { no, g: YOLCU[(this.g.no + no * 4) % YOLCU.length], x: 0, z: 0, b: 0, l: [], v: 0, t: rast(no) * 3, ...o }; this.yolcu.push(p); if (p.yer && p.hal === 'icerde') { p.x = p.yer[0]; p.d = p.yer[1]; } return p; }
+/** Otobüse inen, binen ve içeride duran yolcular. Şoförün otobüsünde de (OtobusSahne) hattında giden otobüste de (otobus-oyun.js) aynıdır. o: { no: kim olacaklarını seçen sayı, zemin(x, z), bip(): kart okundu } */
+export class Yolcular {
+  constructor(o) { Object.assign(this, o); this.l = []; this.sayac = 0; this.ayrik = null; /* oyuncunun oturduğu koltuk */ }
+  ekle(o) { const no = this.sayac++, p = { no, g: YOLCU[(this.no + no * 4) % YOLCU.length], x: 0, z: 0, b: 0, l: [], v: 0, t: rast(no) * 3, ...o }; this.l.push(p); if (p.yer && p.hal === 'icerde') { p.x = p.yer[0]; p.d = p.yer[1]; } return p; }
   /** Boş koltuk, yoksa ayakta */
-  _yerBul() { const dolu = new Set(this.yolcu.map(p => p.yer)), s = KOLTUK.filter(k => !dolu.has(k)); if (s.length && rast(this.sayac * 3 + 1) > 0.18) return s[floor(rast(this.sayac * 7 + 2) * min(s.length, 14))]; return AYAKTA.find(k => !dolu.has(k)) || s[0] || AYAKTA[0]; }
-  /** Kaldırımda bekleyenler */
-  _bekleyen(a, i) { if (a.bek || !a.n) return; a.bek = true; const D = a.b, bos = EN_YOLCU - this.yolcu.length; for (let k = 0; k < min(a.n, bos); k++) { const q = kay(a.kx, a.kz, D, 2.2 - k * 0.95 + rast(i * 9 + k) * 0.3, 0.25 + rast(i * 5 + k) * 0.5); this._yolcu({ hal: 'durakta', durak: i, x: q.x, z: q.z, b: D - PI / 2 + (rast(k + i) - 0.5) * 1.2, sira: k }); } }
+  yerBul() { const dolu = new Set(this.l.map(p => p.yer)); dolu.add(this.ayrik); const s = KOLTUK.filter(k => !dolu.has(k)); if (s.length && rast(this.sayac * 3 + 1) > 0.18) return s[floor(rast(this.sayac * 7 + 2) * min(s.length, 14))]; return AYAKTA.find(k => !dolu.has(k)) || s[0] || AYAKTA[0]; }
+  doldur(n) { for (let k = 0; k < n; k++) this.ekle({ hal: 'icerde', yer: this.yerBul() }); }
+  get icerde() { return this.l.filter(p => p.hal === 'icerde' || p.hal === 'biniyor').length; }
+  get dolu() { const s = this.dS ||= new Set(); s.clear(); for (const p of this.l) if (p.yer) s.add(p.yer); return s; }
+  /** i'nci durakta kaldırımda bekleyenler. a: { b: yön, kx, kz, n } */
+  bekle(a, i) { const D = a.b, bos = EN_YOLCU - this.l.length; for (let k = 0; k < min(a.n, bos); k++) { const q = kay(a.kx, a.kz, D, 2.2 - k * 0.95 + rast(i * 9 + k) * 0.3, 0.25 + rast(i * 5 + k) * 0.5); this.ekle({ hal: 'durakta', durak: i, x: q.x, z: q.z, b: D - PI / 2 + (rast(k + i) - 0.5) * 1.2, sira: k }); } }
+  /** Kapılar açıldı: n kişi iner, i'nci durakta bekleyenler biner */
+  indirBindir(n, i) { const ic = this.l.filter(p => p.hal === 'icerde'); ic.sort((p, q) => abs(p.d - 6) - abs(q.d - 6)).slice(0, n).forEach((p, k) => { p.hal = 'iniyor'; p.bek = k * 0.75; p.yer = null; p.l = [['i', 0, p.d], ['i', 0.05, 6.07], ['i', 0.75, 6.07], ['k', 1, 0.75], ['k', 1, 1.7], ['u', k]]; }); this.l.filter(p => p.hal === 'durakta' && p.durak === i).forEach((p, k) => { p.hal = 'biniyor'; p.bek = 0.2 + k * 0.95; p.yer = this.yerBul(); p.l = [['k', 0, 0.95], ['i', 0.75, 1.51], ['o', 0.32, 1.95], ['i', 0, 2.7], ['i', 0, p.yer[1] - (p.yer[0] ? 0.05 : 0)], ['i', p.yer[0], p.yer[1]]]; }); }
+  /** Kapıda biri var: kapılar kapanamaz */
+  get mesgul() { return this.l.some(p => p.hal === 'iniyor' && p.l[0]?.[0] === 'i' || p.hal === 'biniyor' && (p.l[0]?.[0] === 'k' || p.l[0]?.[0] === 'i' && p.x > 0.5 && !p.gecti)); }
   _kapiOnu(b, k, uz = 0.62) { const K = KAPI[k]; return kay(b.x, b.z, b.bas, 5.75 - (K.a + K.b) / 2, 1.275 + uz); }
+  /** Yürüyen kişi sıradaki noktaya gider; true: vardı */
+  _yuru(p, x, z, dt, h = YURU) { const dx = x - p.wx, dz = z - p.wz, u = hypot(dx, dz), a = min(u, h * dt); p.v = h; if (u > 0.02) { p.wx += dx / u * a; p.wz += dz / u * a; p.b = atan2(dx, -dz); } return u - a < 0.05; }
+  /** X: otobüsün yeri { x, z, bas }; m: gövdesi, dünya yeri güncel; L: çizilecek kişilere eklenir */
+  adim(dt, X, m, L) {
+    const V = this.V ||= new THREE.Vector3(); let k = 0; for (const p of [...this.l]) {
+      p.t += dt; p.v = 0; if (p.bek > 0 && p.hal !== 'durakta') p.bek -= dt; else if (p.l.length) {
+        const [t, q, r] = p.l[0]; if (t === 'k') { const h = this._kapiOnu(X, q, r); if (p.wx === undefined || p.icte) { const w = p.icte ? m.yer(p.x, p.d, 0, V) : V.set(p.x, 0, p.z); p.wx = w.x; p.wz = w.z; p.icte = false; } if (this._yuru(p, h.x, h.z, dt)) p.l.shift(); p.x = p.wx; p.z = p.wz; }
+        else if (t === 'u') { const e = kay(X.x, X.z, X.bas, -0.4 - q * 0.6 + (q & 1 ? -9 : 9), 3.0); if (p.uz === undefined) p.uz = e; if (this._yuru(p, p.uz.x, p.uz.z, dt, 1.25)) p.l.shift(); p.x = p.wx; p.z = p.wz; p.git = (p.git || 0) + dt; if (p.git > 9) p.l.length = 0; }
+        else { if (!p.icte) { p.icte = true; const s = sin(X.bas), c = cos(X.bas), ax = p.x - X.x, az = p.z - X.z; if (p.hal === 'biniyor') { p.d = 5.75 - (ax * s - az * c); p.x = ax * c + az * s; } } const dx = q - p.x, dd = r - p.d, u = hypot(dx, dd), e = min(u, YURU * dt); p.v = YURU; if (u > 0.02) { p.x += dx / u * e; p.d += dd / u * e; p.yb = atan2(dx, -dd); } if (t === 'o') { p.oku ||= 0; if (u - e < 0.05) { p.v = 0; if ((p.oku += dt) > 0.35) { p.gecti = true; p.l.shift(); this.bip?.(); } } } else if (u - e < 0.05) p.l.shift(); if (p.hal === 'biniyor' && p.x < 0.5) p.gecti = true; }
+        if (!p.l.length) { if (p.hal === 'biniyor') { p.hal = 'icerde'; } else if (p.hal === 'iniyor') { this.l.splice(this.l.indexOf(p), 1); continue; } }
+      }
+      if (p.hal === 'icerde' && !p.icte) p.icte = true; const ic = p.icte, otur = ic && p.hal === 'icerde' && p.yer && KOLTUK.includes(p.yer), w = ic ? m.yer(p.x, p.d, 0, V) : null; if (k++ >= EN_YOLCU) continue; L.push({ no: 'y' + p.no, x: w ? w.x : p.x, y: w ? w.y - (otur ? 0.02 : 0) : this.zemin(p.x, p.z), z: w ? w.z : p.z, bas: ic ? X.bas + (p.hal === 'icerde' ? otur ? 0 : (p.no & 1 ? 1 : -1) * 1.3 : p.yb || 0) : p.b, surat: p.v, ad: p.v ? null : otur ? 'isOtur' : p.hal === 'icerde' ? 'isTutun' : null, faz: p.t % 4, gorunum: p.g });
+    }
+  }
+}
+export class OtobusSahne extends AracliSahne {
+  constructor(o, g) { super(o, g); this.Y = new Yolcular({ no: g.no, zemin: o.zemin, bip: () => { if (!o.sesi?.cal('bip')) o.tik(); } }); this.dur_ = null; this.saat = 0; this.sars = 0; this.gec_ = 0; this.v0 = 0; this.kisiSayi = 16; }
+  gec(i) { this.dur_ = null; this.kBek = 0; if (i >= 1 && !this.basladi) { this.basladi = true; this.saat = i > 1 ? this.g.adim[i - 1].t || 0 : 0; } if (i > 1 && !this.yolcu.length) { /* sayfa yenilendi */ let n = 0; for (const a of this.g.adim.slice(1, i)) n = max(0, n - (a.i || 0)) + (a.n || 0); this.Y.doldur(min(n, 9)); } }
+  get yolcu() { return this.Y.l; }
+  /** Kaldırımda bekleyenler */
+  _bekleyen(a, i) { if (a.bek || !a.n) return; a.bek = true; this.Y.bekle(a, i); }
   s_durak(dt, a, b, i) {
     const son = a.tur === 'son', A = ADIM[a.tur]; if (!this.dur_) { this._dur(dt, a, b); this.durdu = yanasti(b, b.surat, b.bas, a, A.yakin); return false; }
     const D = this.dur_; D.t += dt; if (D.kapa) { D.kapa += dt; if (D.kapa > 1.3) { b.kilit = ''; return true; } return false; } b.kasa.m.hareket('kapi', 1);
-    if (D.t > 0.9 && !D.basladi) { D.basladi = true; const ic = this.yolcu.filter(p => p.hal === 'icerde'), n = son ? ic.length : min(a.i || 0, ic.length); ic.sort((p, q) => abs(p.d - 6) - abs(q.d - 6)).slice(0, n).forEach((p, k) => { p.hal = 'iniyor'; p.bek = k * 0.75; p.yer = null; p.l = [['i', 0, p.d], ['i', 0.05, 6.07], ['i', 0.75, 6.07], ['k', 1, 0.75], ['k', 1, 1.7], ['u', k]]; }); this.yolcu.filter(p => p.hal === 'durakta' && p.durak === i).forEach((p, k) => { p.hal = 'biniyor'; p.bek = 0.2 + k * 0.95; p.yer = this._yerBul(); p.l = [['k', 0, 0.95], ['i', 0.75, 1.51], ['o', 0.32, 1.95], ['i', 0, 2.7], ['i', 0, p.yer[1] - (p.yer[0] ? 0.05 : 0)], ['i', p.yer[0], p.yer[1]]]; }); }
-    const mesgul = this.yolcu.some(p => p.hal === 'iniyor' && p.l[0]?.[0] === 'i' || p.hal === 'biniyor' && (p.l[0]?.[0] === 'k' || p.l[0]?.[0] === 'i' && p.x > 0.5 && !p.gecti)); if (D.t > A.sn && !mesgul || D.t > 16) { D.kapa = 0.01; b.kasa.m.hareket('kapi', 0); this.o.sesi?.cal('havaKapi', 0.9, 0.9); this.T.A.cal?.('araba-kapi', 0.45); } return false;
+    if (D.t > 0.9 && !D.basladi) { D.basladi = true; this.Y.indirBindir(son ? 99 : a.i || 0, i); }
+    if (D.t > A.sn && !this.Y.mesgul || D.t > 16) { D.kapa = 0.01; b.kasa.m.hareket('kapi', 0); this.o.sesi?.cal('havaKapi', 0.9, 0.9); this.T.A.cal?.('araba-kapi', 0.45); } return false;
   }
   s_son(...a) { return this.s_durak(...a); }
   aracDugme(a) { return (a.tur === 'durak' || a.tur === 'son') && !this.dur_ && this.durdu && this.surus(a) ? 'Kapıyı aç' : ''; }
@@ -107,26 +134,17 @@ export class OtobusSahne extends AracliSahne {
   agArac() { const v = super.agArac(), n = yolcuKod(this.yolcu); return n.length ? { ...v, n } : v; }
   oran() { const D = this.dur_; return D ? kir(D.t / 7) : -1; }
   puan() { return max(1, 5 - floor(this.sars / 2) - this.gec_); }
-  aracHedef(a, i) { const h = super.aracHedef(a, i); if (this.dur_) h.gizli = true; return h; }
+  aracHedef(a, i) { const h = super.aracHedef(a, i); if (this.dur_) h.gizli = true; if (a.ad && !h.ad) h.ad = a.ad; return h; }
   ust(a, i) {
-    const y = super.ust(a, i); if (a.tur === 'bin' || !this.surus(a)) return `${this.g.hat} ${this.g.hatAd}: otobüsüne bin\n${this.g.adim.length - 1} durak seni bekliyor`; const n = this.g.adim.length - 1, f = round(this.saat - a.t), ic = this.yolcu.filter(p => p.hal === 'icerde' || p.hal === 'biniyor').length; if (this.dur_) return `${this.g.hat} ${this.g.hatAd}\n${this.dur_.kapa ? 'Kapılar kapanıyor' : 'Yolcular inip biniyor'}`;
-    return `${this.g.hat} · ${y || (a.tur === 'son' ? 'Son durak' : 'Durak')} ${i}/${n} · ${ic} yolcu\n${f > 5 ? `Tarifenin ${sureKisa(f)} gerisindesin` : f < -5 ? `Tarifeye ${sureKisa(-f)} var` : 'Tam vaktinde'}`;
+    const y = super.ust(a, i); if (a.tur === 'bin' || !this.surus(a)) return `${this.g.hat} ${this.g.hatAd}: otobüsüne bin\n${this.g.adim.length - 1} durak seni bekliyor`; const n = this.g.adim.length - 1, f = round(this.saat - a.t), ic = this.Y.icerde; if (this.dur_) return `${this.g.hat} ${this.g.hatAd}\n${this.dur_.kapa ? 'Kapılar kapanıyor' : 'Yolcular inip biniyor'}`;
+    return `${this.g.hat} · ${y || a.ad || (a.tur === 'son' ? 'Son durak' : 'Durak')} ${i}/${n} · ${ic} yolcu\n${f > 5 ? `Tarifenin ${sureKisa(f)} gerisindesin` : f < -5 ? `Tarifeye ${sureKisa(-f)} var` : 'Tam vaktinde'}`;
   }
-  /** Yürüyen kişi sıradaki noktaya gider; true: vardı */
-  _yuru(p, x, z, dt, h = YURU) { const dx = x - p.wx, dz = z - p.wz, u = hypot(dx, dz), a = min(u, h * dt); p.v = h; if (u > 0.02) { p.wx += dx / u * a; p.wz += dz / u * a; p.b = atan2(dx, -dz); } return u - a < 0.05; }
   adim(dt, y, i) {
     super.adim(dt, y, i); const d = this.d, m = d?.m, b = this.T.surus('otobus'); if (i < 99 && this.basladi) this.saat += dt; if (m && !this.tabela) { this.tabela = true; m.hat(this.g.hat || '', this.g.hatAd || ''); m.ek.tepe = 0; } if (!m) return; if (!b) m.adim(dt); m.grup.updateMatrixWorld(true);
     if (i < 99) this.g.adim.forEach((q, j) => { if (j >= i && q.n && y && hypot(q.x - y.x, q.z - y.z) < 130) this._bekleyen(q, j); });
     if (b) { const v = b.a?.u || 0, iv = (v - this.v0) / max(dt, 0.001); this.v0 = v; this.iv = (this.iv || 0) + (iv - (this.iv || 0)) * min(1, dt * 6); this.sT = (this.sT || 0) - dt; if (this.iv < -4.2 && this.sT <= 0 && this.yolcu.some(p => p.hal === 'icerde')) { this.sT = 4; this.sars++; this.o.mesaj('Yavaş fren yap, yolcular sarsılıyor', 2); } }
-    const L_ = this.kisiler; L_.length = 0; const X = b ? { x: b.x, z: b.z, bas: b.bas } : { x: d.x, z: d.z, bas: d.b }, V = this.V ||= new THREE.Vector3(); let k = 0; for (const p of [...this.yolcu]) {
-      p.t += dt; p.v = 0; if (p.bek > 0 && p.hal !== 'durakta') p.bek -= dt; else if (p.l.length) {
-        const [t, q, r] = p.l[0]; if (t === 'k') { const h = this._kapiOnu(X, q, r); if (p.wx === undefined || p.icte) { const w = p.icte ? m.yer(p.x, p.d, 0, V) : V.set(p.x, 0, p.z); p.wx = w.x; p.wz = w.z; p.icte = false; } if (this._yuru(p, h.x, h.z, dt)) p.l.shift(); p.x = p.wx; p.z = p.wz; }
-        else if (t === 'u') { const e = kay(X.x, X.z, X.bas, -0.4 - q * 0.6 + (q & 1 ? -9 : 9), 3.0); if (p.uz === undefined) p.uz = e; if (this._yuru(p, p.uz.x, p.uz.z, dt, 1.25)) p.l.shift(); p.x = p.wx; p.z = p.wz; p.git = (p.git || 0) + dt; if (p.git > 9) p.l.length = 0; }
-        else { if (!p.icte) { p.icte = true; const s = sin(X.bas), c = cos(X.bas), ax = p.x - X.x, az = p.z - X.z; if (p.hal === 'biniyor') { p.d = 5.75 - (ax * s - az * c); p.x = ax * c + az * s; } } const dx = q - p.x, dd = r - p.d, u = hypot(dx, dd), e = min(u, YURU * dt); p.v = YURU; if (u > 0.02) { p.x += dx / u * e; p.d += dd / u * e; p.yb = atan2(dx, -dd); } if (t === 'o') { p.oku ||= 0; if (u - e < 0.05) { p.v = 0; if ((p.oku += dt) > 0.35) { p.gecti = true; p.l.shift(); if (!this.o.sesi?.cal('bip')) this.o.tik(); } } } else if (u - e < 0.05) p.l.shift(); if (p.hal === 'biniyor' && p.x < 0.5) p.gecti = true; }
-        if (!p.l.length) { if (p.hal === 'biniyor') { p.hal = 'icerde'; } else if (p.hal === 'iniyor') { this.yolcu.splice(this.yolcu.indexOf(p), 1); continue; } }
-      }
-      if (p.hal === 'icerde' && !p.icte) p.icte = true; const ic = p.icte, otur = ic && p.hal === 'icerde' && p.yer && KOLTUK.includes(p.yer), w = ic ? m.yer(p.x, p.d, 0, V) : null; if (k++ >= EN_YOLCU) continue; L_.push({ no: 'y' + p.no, x: w ? w.x : p.x, y: w ? w.y - (otur ? 0.02 : 0) : this.o.zemin(p.x, p.z), z: w ? w.z : p.z, bas: ic ? X.bas + (p.hal === 'icerde' ? otur ? 0 : (p.no & 1 ? 1 : -1) * 1.3 : p.yb || 0) : p.b, surat: p.v, ad: p.v ? null : otur ? 'isOtur' : p.hal === 'icerde' ? 'isTutun' : null, faz: p.t % 4, gorunum: p.g }); }
+    const L_ = this.kisiler; L_.length = 0; const X = b ? { x: b.x, z: b.z, bas: b.bas } : { x: d.x, z: d.z, bas: d.b }; this.Y.adim(dt, X, m, L_);
     // şoför: kendi kişin, dışarıdan bakınca direksiyonda görünür
-    if (b && b.kamera_ !== 'surucu' && this.o.k.p?.gorunum) { const w = m.yer(-0.72, 1.33, 0.2, V); L_.push({ no: 'sofor', x: w.x, y: w.y, z: w.z, bas: X.bas, surat: 0, ad: 'isSur', faz: this.t % 3, gorunum: this.o.k.p.gorunum }); }
+    if (b && b.kamera_ !== 'surucu' && this.o.k.p?.gorunum) { const w = m.yer(-0.72, 1.33, 0.2); L_.push({ no: 'sofor', x: w.x, y: w.y, z: w.z, bas: X.bas, surat: 0, ad: 'isSur', faz: this.t % 3, gorunum: this.o.k.p.gorunum }); }
   }
 }

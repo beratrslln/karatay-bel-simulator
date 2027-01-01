@@ -101,7 +101,8 @@
 <section id="haritaArayuz" aria-label="Harita" hidden>
   <canvas tabindex="0" aria-label="Konya haritası. Sürükleyerek gez, başlamak istediğin yere dokun."></canvas>
   <div id="haritaDugme"><button type="button" id="hYakin" aria-label="Yakınlaştır"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" id="hUzak" aria-label="Uzaklaştır"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button type="button" id="hUcak" aria-label="Uçağımı göster"><svg viewBox="0 0 24 24"><path d="M12 2l2 7.5 8 6-8-.8 1.6 5.3L12 18.4 8.4 20 10 14.7l-8 .8 8-6z"/></svg></button></div>
-  <div id="haritaKart" hidden><h2></h2><p></p><div class="satir"><button type="button" id="hGit" class="ana"></button><button type="button" id="hYuru" class="cizgili">Burada yürü</button><button type="button" id="hBak" class="cizgili">Yakından bak</button></div></div>
+  <div id="haritaHat" role="group" aria-label="Otobüs hatları" hidden></div>
+  <div id="haritaKart" hidden><h2></h2><p></p><div class="satir"><button type="button" id="hGit" class="ana"></button><button type="button" id="hYuru" class="cizgili">Burada yürü</button><button type="button" id="hBak" class="cizgili">Yakından bak</button></div><div class="satir" id="hatSatir" hidden><button type="button" id="hDurak" class="ana"></button><button type="button" id="hSur" class="cizgili"></button></div></div>
   <p id="haritaIpucu">Başlamak istediğin yere dokun</p>
   <p id="haritaKaynak">Harita verisi: © OpenStreetMap katkıcıları</p>
   <button type="button" id="haritaKapat" class="ana">Haritayı kapat</button>
