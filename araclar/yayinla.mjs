@@ -2,7 +2,7 @@
 import { spawnSync } from 'node:child_process'; import { createHash } from 'node:crypto'; import { mkdtempSync, readFileSync, rmSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url';
 const KOK = fileURLToPath(new URL('..', import.meta.url)), DEPO = 'beratrslln/karatay-bel-simulator', IMAJ = 'ghcr.io/' + DEPO;
 const GRUP = 'konya-simulasyon', ORTAM = 'konya-ortam', UYG = 'konya-simulasyon', BOLGE = 'austriaeast';   // öğrenci aboneliğinin izin verdiği bölgelerden
-const GIRER = ['public', 'test', 'araclar', '.github', 'oda.mjs', 'stun.mjs', 'sunucu.mjs', 'kariyer.mjs', 'kariyer-depo.mjs', 'kariyer-yer.bin', 'package.json', 'README.md', '.gitignore', 'Dockerfile', '.dockerignore'];
+const GIRER = ['public', 'test', 'araclar', '.github', 'oda.mjs', 'stun.mjs', 'sunucu.mjs', 'kariyer.mjs', 'kariyer-depo.mjs', 'is-gorev.mjs', 'is-yer.json', 'kariyer-yer.bin', 'package.json', 'README.md', '.gitignore', 'Dockerfile', '.dockerignore'];
 const YASAK = [
   ['anahtar', /AIza[\w-]{30}|gh[pousr]_\w{30}|github_pat_\w{20}|sk-[\w-]{30}|\bAKIA[A-Z0-9]{16}\b|AccountKey=\w|-----BEGIN [A-Z ]*PRIVATE/],
   ['parola', /\b(api[_-]?key|parola|password|passwd|secret|şifre)["']?\s*[:=]\s*["'][^"'\s]{6,}["']/i],
