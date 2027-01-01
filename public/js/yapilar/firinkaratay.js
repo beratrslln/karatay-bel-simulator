@@ -1,0 +1,27 @@
+// Karatay'daki etliekmek lokantası: Ufuk Sokağı ile Piri Esat Caddesi'nin köşesindeki altı katlı apartmanın altı.
+// Taban: OSM w308734038. Kiremit rengi kuşaklı kavisli köşe balkonları, boz kahve yan duvar, beyaz doğramalar; zeminde sarı-siyah tenteli dükkânlar. Kaynak: Sokak Görünümü, Eylül 2023 (37.86670, 32.50449, yön 320) ve Mart 2026 (37.86646, 32.50380, yön 60).
+// TAHMİN: arka cephe, damdaki kulübe ve kat yükseklikleri. Gerçekte aynı yerde unlu mamuller satan bir fırın vardır.
+import { ara, balkon, cepheYol, Dukkan, komsu, P, PI, serit, SIVA, tabela, TASL, tente, YOLTAS, ZK } from './firin-ortak.js';
+export const OSM = ['w308734038'];
+export const AGAC_YOK = 0.55;
+const T = [[-29.2, 0], [-19.6, -25.5], [14.9, -13.7], [13.1, -7.9], [7.5, 0]], KAT_H = 2.95, N = 5, UST = ZK + N * KAT_H, TEPE = UST + 0.9, KRM = '#a59c8b', KIR = '#8d5242', BOZ = '#7b6a5b';
+
+export function kur() {
+  const B = new Dukkan(3, 404), { K } = B, on = cepheYol([-29.2, 0], [7.5, 0], [0, 1]), u = x => x + 29.2; B.zeminKat({ mal: SIVA(), renk: '#5a4a3c', cerceve: '#2a211c', tepe: TEPE, kaide: [0.36, '#6d675c'], isik: { yan: 12, on: 15 } });
+  // zeminin komşu dükkânları
+  const dv = (a, b, o) => B.cephe(cepheYol([a, 0], [b, 0], [0, 1]), -0.6, ZK, komsu(B, null, 0.2, b - a - 0.2, o), { mal: SIVA(), renk: '#6d6156', derin: 0.22 }); dv(-29.2, -21, {}); dv(-21, -12.4, { p: [P.panjur, P.giris] }); dv(-12.4, -3.6, {}); dv(3.6, 7.5, { p: [P.lobi] }); for (const [a, b, r] of [[-28.8, -21.2, '#28425a'], [-20.8, -12.6, '#5b1f1c'], [-12.2, -3.9, '#2b2d2f']]) serit(B, on, u(a), u(b), 3.25, 3.95, 0.14, r, { alt: true });
+  tabela(B, on, u(-3.45), u(3.45), 3.3, 0.64, 'cini', 0.2, '#3a0f0d'); tente(B, on, u(-3.6), u(7.3), 3.2, 1.5, 0.5, ['#b98a22', '#1f1d1b']); tente(B, on, u(-12.2), u(-4), 3.2, 1.3, 0.45, ['#6a1f1b', '#6a1f1b']); for (const x of [-2.4, 0, 2.4]) B.lamba(x, 2.75, 0.9, '#ffd7a0', 1.6);
+  // üst katlar
+  const Y = B.yollar(T), pen = (L, k, o = {}) => B.dizi(1.2, L - 1.2, o.en || 1.5, o.bos || 1.5, k + 0.95, k + 2.3, [P.ikili, P.ikiliStor, P.ikiliPerde], { yan: 0.42 }); Y.forEach((yl, i) => { const l = []; for (let k = 0; k < N; k++) { const y = ZK + k * KAT_H; if (!i) continue; if (i < 4) l.push(...pen(yl.L, y, i === 2 ? { bos: 1 } : {})); } if (i === 4) { for (let k = 0; k < N; k++) { const y = ZK + k * KAT_H; l.push(...B.dizi(2, 26, 1.6, 1.45, y + 0.9, y + 2.35, [P.ikili, P.ikiliStor, P.ikiliPerde], { yan: 0.42 }), { a: 28.6, b: 30.6, c: y + 0.12, d: y + 2.35, p: P.ikili, y: B.r() < 0.5 }, { a: 32.6, b: 34.8, c: y + 0.12, d: y + 2.35, p: P.ikiliPerde, y: B.r() < 0.5 }); } B.cephe(yl.k(0)[0] < 0 ? yl : on, ZK, TEPE, l, { mal: SIVA(), renk: KRM, derin: 0.18 }); return; } B.cephe(yl, -0.6, TEPE, [...(yl.L > 6 ? B.dizi(1, yl.L - 1, 2, 1.6, 0.5, 2.9, [P.panjur, P.lobi], { yan: 0.2 }) : []), ...l], { mal: SIVA(), renk: i === 3 ? KRM : BOZ, derin: 0.18 }); });
+  for (let k = 0; k <= N; k++) { const y = ZK + k * KAT_H; for (const yl of [on, Y[3]]) serit(B, yl, 0, yl.L, y - 0.2, y + 0.1, 0.09, KIR); }
+  // köşenin kavisli balkonları: kiremit rengi dolu korkuluk
+  const c = [7.5, 0], m = 9, G = (r, y0, y1, renk, ek) => { const g = K.g(ek || SIVA(), renk); for (let i = 0; i < m; i++) { const a0 = ara(-0.62, PI * 0.56, i / m) - PI * 0.06, a1 = ara(-0.62, PI * 0.56, (i + 1) / m) - PI * 0.06, p = a => [c[0] - 1.2 + Math.sin(a) * r, c[1] - 1.6 + Math.cos(a) * r], q0 = p(a0), q1 = p(a1), am = (a0 + a1) / 2, n = [Math.sin(am), 0, Math.cos(am)]; g.dort([q0[0], y0, q0[1]], [q1[0], y0, q1[1]], [q1[0], y1, q1[1]], [q0[0], y1, q0[1]], n); g.dort([q0[0] - n[0] * 0.12, y0, q0[1] - n[2] * 0.12], [q1[0] - n[0] * 0.12, y0, q1[1] - n[2] * 0.12], [q1[0] - n[0] * 0.12, y1, q1[1] - n[2] * 0.12], [q0[0] - n[0] * 0.12, y1, q0[1] - n[2] * 0.12], n.map(v => -v)); for (const [y, s] of [[y0, -1], [y1, 1]]) g.dort([c[0] - 1.2, y, c[1] - 1.6], [q0[0], y, q0[1]], [q1[0], y, q1[1]], [c[0] - 1.2, y, c[1] - 1.6], [0, s, 0]); } };
+  for (let k = 0; k < N; k++) { const y = ZK + k * KAT_H; G(3.35, y - 0.2, y + 0.02, '#8f867a'); G(3.35, y + 0.02, y + 0.92, KIR); } G(3.45, UST - 0.1, UST + 0.25, KIR); B.asili(4.2, 10, -1.5, 1.8, ZK - 0.2, UST);
+  for (let k = 0; k < N; k++) for (const [a, b] of [[-27, -23.4], [-14.6, -11]]) balkon(B, on, u(a), u(b), ZK + k * KAT_H, 1.15, { tip: 'dolu', renk: '#8f867a', kor: KIR, h: 0.9 });
+  B.dam(T, TEPE, { par: 0.8 }); B.kutu(-9, -4, -13, -8, UST, UST + 2.7, SIVA(), BOZ); B.klima(-18, -8, UST + 0.1, 3); B.klima(3, -9, UST + 0.1, 2);
+  B.dolu([[-28.6, -3.95, -9, 0, TEPE], [-24, -3.95, -17, -9, TEPE], [-19, 5, -20, -15.3, TEPE], [3.95, 7.5, -13, 0, TEPE], [7.5, 11, -12.5, -5.2, TEPE]]); B.kutu(3.7, 4.2, 0.05, 0.4, 0, 3, 'metal', '#6d7072', { ince: true });
+  B.disMasa(1.5, 1.6, PI / 2); B.disMasa(-1.1, 1.6, PI / 2); B.odun(4, 5.4, 0.42, B.h(4.7, 0.6) + 0.08, 0.9);
+  // binanın önü caddeye kadar kilit taşı: dükkân önü yürüme yolu, eğik park yerleri, kaldırım boyunda kızıl şerit
+  B.dose(TASL(), '#6b6a66', [[-33, 0], [-29.2, 0], [7.5, 0], [12.5, -7], [13, -7], [4.7, 11.1], [-32.4, 6.6], [-33, 6.6]], { don: -0.1 }); B.dose(YOLTAS(), '#82503f', [[-33, 6.6], [-32.4, 6.6], [4.7, 11.1], [4.4, 11.65], [-32.5, 7.35], [-33, 7.35]], { don: -0.1, boy: 60 }); B.bordur([[-33, 7.2], [-33, 0]], 0.1);
+  B.park([-30, 6.75], [3.6, 10.85], -4.6, { dolu: 0.36, cizgi: '#a9a598', egik: -1.2 }); for (const [u, v] of [[-28.6, 6.2], [-17.4, 7.6]]) B.agac(u, v, 6.5, 'cinar', { cesit: 0 }); B.sokakLambasi(-10.2, 9.75, 7); return B.bitir();
+}

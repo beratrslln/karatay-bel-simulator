@@ -100,7 +100,7 @@ class TramBinek {
   in() {
     const t = this.t, y = this.yu, D = this.k.o.yaya, K = this.k; if (this.cik) return this.cikti ? this.cik : null; if (t.kapi < ACIK) return null; const e = icKapi(t, y.bol, -y.x, -y.z), boy = this.koltuk >= 0 ? GOZ_OTUR : GOZ;
     K.binek = null; K.kutu.length = 0; K._yaninda(t); K.binek = this; let yer = null; for (const kapi of [e.kapi, ...KAPILAR.keys()]) { for (const [x, z] of inisler(t, kapi)) if (!D._dolu(x, z, 0.38)) { yer = [x, z, kapi]; break; } if (yer) break; }   // indiği yer tramvayın kendisine de çarpmasın
-    yer ||= [...D.bosNokta(...inisler(t, e.kapi)[0], 8), e.kapi]; K.kutu.length = 0; const [x, z, kapi] = yer, n = cikisYolu(t, y.bol, -y.x, -y.z, kapi), s = n.at(-1); n.forEach((q, i) => { q[1] += i ? GOZ : boy; }); n[0] = [...this._goz()]; n.push([x, D.zemin(x, z) + GOZ, z]);
+    yer ||= [...D.bosNokta(...inisler(t, e.kapi)[0], 8), e.kapi]; K.kutu.length = 0; const [x, z, kapi] = yer, n = cikisYolu(t, y.bol, -y.x, -y.z, kapi), s = n.at(-1); n.forEach((q, i) => { q[1] += i ? GOZ : boy; }); n[0] = [...this._goz()]; n.push([x, D.kat(x, z) + GOZ, z]);
     const bas = Math.atan2(x - s[0], -(z - s[2])), d = bas - pusula(t, y), don = Math.atan2(Math.sin(d), Math.cos(d)); this.cik = { x, z, bas, b0: y.bas, e0: y.egim, don }; this.koltuk = -1; this.yol = new Yol(n); this.yolT = 0; this.yolSure = Math.min(sin(Math.max(this.yol.boy / 2.4, Math.abs(don) / 2), 0.7, 2.6), Math.max(0.7, t.bek - 0.4)); this.neden = ''; return null;   // süre: tramvay kalkmadan inmiş olur
   }
   bitir() { this.k.binek = null; }

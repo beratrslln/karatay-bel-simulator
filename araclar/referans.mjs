@@ -16,12 +16,14 @@ export const YAPILAR = {   // ad: [enlem, boylam, yarıçap m]
   ozelhast3: [37.865746, 32.491132, 90], ozelhast4: [37.87949, 32.44871, 110], ozelhast5: [37.86655, 32.48728, 90], ozelhast13: [37.866825, 32.499338, 100],
   ozelhast6: [37.878122, 32.488908, 90], ozelhast7: [37.877864, 32.489117, 90], ozelhast8: [37.87698, 32.49426, 90], karataypol: [37.866735, 32.503805, 100],
   kadindogum: [37.91041, 32.50084, 180],
-  m1avm: [37.95106, 32.49621, 330], otogar: [37.95049, 32.50946, 240], selcuker: [37.94874, 32.49158, 170], kelebek: [37.94858, 32.46187, 170], kelebekpark: [37.949436, 32.463349, 230]
+  m1avm: [37.95106, 32.49621, 330], otogar: [37.95049, 32.50946, 240], selcuker: [37.94874, 32.49158, 170], kelebek: [37.94858, 32.46187, 170], kelebekpark: [37.949436, 32.463349, 230],
+  // kuzey (ham/osm-kuzey): Bosna Hersek merkezi, Osmanlı Caddesi, Selçuk Üniversitesi
+  bosna: [38.01025, 32.52578, 260], osmanli: [38.01039, 32.52157, 330], sumerkez: [38.02426, 32.51271, 330], sutip: [38.02102, 32.51191, 280], subati: [38.02560, 32.50770, 480]
 };
-const oku = a => JSON.parse(readFileSync(new URL('../ham/osm/' + a, import.meta.url), 'utf8')).elements;
-const hepsi = []; for (const d of readdirSync(new URL('../ham/osm/', import.meta.url))) if (/^(bina_|alanlar|parcalar|ulasim)/.test(d)) hepsi.push(...oku(d));
+const oku = a => JSON.parse(readFileSync(new URL('../ham/' + a, import.meta.url), 'utf8')).elements, YALNIZ = process.argv.slice(2);   // ad verilirse yalnız onlar yazılır
+const hepsi = []; for (const k of ['osm/', 'osm-kuzey/']) for (const d of readdirSync(new URL('../ham/' + k, import.meta.url))) if (/^(bina|alanlar|parcalar|ulasim)/.test(d)) hepsi.push(...oku(k + d));
 mkdirSync(new URL('../public/veri/referans/', import.meta.url), { recursive: true });
-for (const [ad, [e, b, R]] of Object.entries(YAPILAR)) {
+for (const [ad, [e, b, R]] of Object.entries(YAPILAR)) { if (YALNIZ.length && !YALNIZ.includes(ad)) continue;
   const [ox, oz] = xz(e, b), sekiller = [], gor = new Set();
   const cevir = g => g.map(p => { const [x, z] = xz(p.lat, p.lon); return [+(x - ox).toFixed(2), +(z - oz).toFixed(2)]; });
   const yakin = n => n.some(p => Math.hypot(...p) < R);

@@ -1,0 +1,7 @@
+// Camilerin işçisi: içeriyi örer, ışığını işler ve dokuların resmini çizer; hepsi arka planda, oyuncu camiye yaklaşırken görüntü takılmaz. Sayfadaki ucu cami-ic-kur.js.
+// Gelen: { no, ad, hafif } bir caminin yapısı; { no, l: [[desen, ayar], ...], k } dokular; { birak: no } artık istenmiyor.
+import { camiOr } from './cami-ic.js'; import { desenAdi, desenCiz, noktalar } from './cami-ic-resim.js';
+const birak = new Set(), nefes = () => new Promise(t => setTimeout(t)); let sira = Promise.resolve();
+async function yapi({ no, ad, hafif }) { const g = camiOr(ad, hafif); let r, t = performance.now(); do { r = g.next(); if (performance.now() - t > 30) { await nefes(); if (birak.has(no)) return; t = performance.now(); } } while (!r.done); self.postMessage({ no, yapi: r.value }, r.value.ag.flatMap(a => [a.p.buffer, a.n.buffer, a.u.buffer, a.r.buffer, a.s.buffer, a.i.buffer])); }
+async function doku({ no, l, k }) { for (const [ad, o] of l) { await nefes(); if (birak.has(no)) return; const e = desenCiz(ad, o, k), d = noktalar(e); self.postMessage({ no, doku: desenAdi(ad, o), w: e.width, h: e.height, d }, [d.buffer]); } }
+self.onmessage = ({ data }) => { if (data.birak) { birak.add(data.birak); return; } sira = sira.then(async () => { if (!birak.has(data.no)) await (data.l ? doku : yapi)(data); birak.delete(data.no); }).catch(h => self.postMessage({ no: data.no, hata: String(h?.message || h) })); };

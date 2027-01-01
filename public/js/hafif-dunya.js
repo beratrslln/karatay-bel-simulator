@@ -74,7 +74,7 @@ function dokuluMalzeme(m) {
   if (m.userData.led) { const y = malzemeKur('hafif-led', { side: m.side, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { map: D(m.map), guc: D(m.userData.led) },   // LED çizgisi: gece ışığını arkasındakine ekler, gündüz çizilmez
     vertexShader: 'attribute vec4 color; varying vec3 vR; varying vec2 vU; uniform float evren[8]; uniform float guc; void main() { vU = uv; vR = color.rgb * evren[3] * guc; vec3 i = (modelMatrix * vec4(position, 1.0)).xyz - cameraPosition; i *= 1.0 - 0.022 * smoothstep(120.0, 320.0, length(i)); gl_Position = evren[3] < 0.01 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * viewMatrix * vec4(i + cameraPosition, 1.0); }',
     fragmentShader: `uniform sampler2D map; varying vec3 vR; varying vec2 vU; void main() { gl_FragColor = vec4(texture2D(map, vU).rgb * vR, 1.0);${SON}` }); y.esas = m; y.dokusu = m.map; return y; }
-  const kes = m.alphaTest > 0, y = malzemeKur('hafif-dokulu', { side: m.side, transparent: m.transparent, depthWrite: m.depthWrite, defines: { ...(kes ? { KES: m.alphaTest.toFixed(2) } : {}), ...(m.side === THREE.DoubleSide ? { CIFT: 1 } : {}), ...(m.map ? { DOKU: 1 } : {}) }, uniforms: { ...YAPI_ISIK, map: D(m.map), renk: D(m.color), ay: D(Number(m.defines?.AYDINLATMA) || 0), cam: D(Number(m.defines?.CAM_ISIK) || 0), parla: D(Math.min(0.5, (m.metalness || 0) * 0.4 + Math.max(0, 0.6 - (m.roughness ?? 1)) * 0.35)), saydam: D(m.opacity) },
+  const kes = m.alphaTest > 0, y = malzemeKur('hafif-dokulu', { side: m.side, polygonOffset: m.polygonOffset, polygonOffsetFactor: m.polygonOffsetFactor, polygonOffsetUnits: m.polygonOffsetUnits, transparent: m.transparent, depthWrite: m.depthWrite, defines: { ...(kes ? { KES: m.alphaTest.toFixed(2) } : {}), ...(m.side === THREE.DoubleSide ? { CIFT: 1 } : {}), ...(m.map ? { DOKU: 1 } : {}) }, uniforms: { ...YAPI_ISIK, map: D(m.map), renk: D(m.color), ay: D(Number(m.defines?.AYDINLATMA) || 0), cam: D(Number(m.defines?.CAM_ISIK) || 0), parla: D(Math.min(0.5, (m.metalness || 0) * 0.4 + Math.max(0, 0.6 - (m.roughness ?? 1)) * 0.35)), saydam: D(m.opacity) },
     vertexShader: `attribute vec4 color; uniform vec3 renk; uniform float ay, parla; varying vec3 vR, vP, vGe, vGn; varying vec4 vS; varying vec2 vU; ${ISIK} ${YAPI_KOSE_BAS.replace('uniform float evren[8];', '')}
       void main() { vU = uv; ${YAPI_KOSE('position')} vec3 n = normalize(mat3(modelMatrix) * normal), isin = (modelMatrix * vec4(position, 1.0)).xyz - cameraPosition;
         #ifdef CIFT
@@ -166,13 +166,17 @@ export function kutuAg(m, malz, uzak) {
 }
 
 // ---------- simge yapılar ----------
-const KUC = 16; let kucuk = null;
-/** Dokunun küçültülmüş hâli: [r, g, b] (0-1, sRGB) * KUC * KUC */
-function dokuOku(t) { const g = t?.image; if (!g || !(g.width > 0)) return null; try { kucuk ||= new OffscreenCanvas(KUC, KUC).getContext('2d', { willReadFrequently: true }); kucuk.clearRect(0, 0, KUC, KUC); kucuk.imageSmoothingQuality = 'high'; kucuk.drawImage(g, 0, 0, KUC, KUC); return kucuk.getImageData(0, 0, KUC, KUC).data; } catch { return null; } }
+const KUC = 16, SIRA = 32;
+/** Dokuların 16x16'ya küçültülmüş hâli (sRGB): resim → piksel. Hepsi tek tuvale yan yana çizilip bir kerede okunur: tek tek okumak her seferinde ekran kartını bekletir, yüzlerce dokuda açılışı 40 sn uzatıyordu */
+function dokulariOku(resimler) {
+  const l = [...new Set(resimler)].filter(g => g && g.width > 0), son = new Map(); if (!l.length) return son; let c; try { c = new OffscreenCanvas(KUC * SIRA, KUC * Math.ceil(l.length / SIRA)).getContext('2d'); } catch { return son; } c.imageSmoothingQuality = 'high';
+  const olan = l.map((g, i) => { try { c.drawImage(g, i % SIRA * KUC, Math.floor(i / SIRA) * KUC, KUC, KUC); return true; } catch { return false; } }), W = c.canvas.width, D = c.getImageData(0, 0, W, c.canvas.height).data;
+  l.forEach((g, i) => { if (!olan[i]) return; const d = new Uint8ClampedArray(KUC * KUC * 4), x = i % SIRA * KUC, y = Math.floor(i / SIRA) * KUC; for (let k = 0; k < KUC; k++) { const b = ((y + k) * W + x) * 4; d.set(D.subarray(b, b + KUC * 4), k * KUC * 4); } son.set(g, d); }); return son;
+}
 const srgb = v => v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055, dogru = v => v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
 /** Malzemenin renk okuyucusu: (u, v) → doğrusal renk çarpanı. Döşenen dokunun ortalaması, yapıya özel dokunun o yeri okunur */
-function renkOkur(m) {
-  const d = dokuOku(m.map), c = m.color; if (!d) return () => [c.r, c.g, c.b]; const T = []; for (let i = 0; i < KUC * KUC; i++) T.push([dogru(d[i * 4] / 255) * c.r, dogru(d[i * 4 + 1] / 255) * c.g, dogru(d[i * 4 + 2] / 255) * c.b]);
+function renkOkur(m, dokular) {
+  const d = dokular.get(m.map?.image), c = m.color; if (!d) return () => [c.r, c.g, c.b]; const T = []; for (let i = 0; i < KUC * KUC; i++) T.push([dogru(d[i * 4] / 255) * c.r, dogru(d[i * 4 + 1] / 255) * c.g, dogru(d[i * 4 + 2] / 255) * c.b]);
   if (m.userData.olcek) { const o = [0, 0, 0]; for (const t of T) for (let e = 0; e < 3; e++) o[e] += t[e] / T.length; return () => o; } const f = v => v - Math.floor(v); return (u, v) => T[Math.min(KUC - 1, f(m.map.flipY ? 1 - v : v) * KUC | 0) * KUC + Math.min(KUC - 1, f(u) * KUC | 0)];
 }
 /**
@@ -192,13 +196,14 @@ export function kabalastir(l, goz_, kap, x, y, z) {
 }
 /** Bütün simge yapıların uzaktan görünen kaba hâli tek ağda. seviye: [[göz boyu, bu uzaklığa kadar], ...] */
 export function simgeUzakKur(liste, seviye) {
-  const kap = { p: [], n: [], c: [], say: 0 }, d = new Dilimler(), okur = new Map(), oku = m => { let r = okur.get(m); if (!r) okur.set(m, r = renkOkur(m)); return r; };
+  const kap = { p: [], n: [], c: [], say: 0 }, d = new Dilimler(), okur = new Map(), oku = m => { let r = okur.get(m); if (!r) okur.set(m, r = renkOkur(m, dokular)); return r; };
+  const resim = []; for (const yp of liste) (yp.g.userData.kaba || yp.g).traverse(o => { if (o.isMesh && o.K) { const m = o.material.esas || o.material; if (m.map) resim.push(m.map.image); } }); const dokular = dokulariOku(resim);
   for (const yp of liste) {
     const l = [], kaba = yp.g.userData.kaba || yp.g; let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9;
     kaba.traverse(o => { const g = o.geometry, a = g?.attributes; if (!o.isMesh || !a?.position?.array || !g.index?.array || o.material.transparent || (o.material.esas || o.material).alphaTest > 0 || !o.K) return; const m = o.material.esas || o.material, cam = Number(m.defines?.CAM_ISIK) || 0, ay = Number(m.defines?.AYDINLATMA) || 0; l.push({ p: a.position.array, n: a.normal.array, u: a.uv.array, c: a.color.array, i: g.index.array, K: o.K, renk: oku(m), ek: cam ? 128 + Math.round(cam * 127) : Math.round(Math.min(1, ay) * 126), isik: !cam && yp.isik ? (...a) => haritaOku(yp.isik, ...a) : null }); for (let h = 0; h < o.H.length; h += HS) { x0 = Math.min(x0, o.H[h + 3]); y0 = Math.min(y0, o.H[h + 4]); z0 = Math.min(z0, o.H[h + 5]); x1 = Math.max(x1, o.H[h + 6]); y1 = Math.max(y1, o.H[h + 7]); z1 = Math.max(z1, o.H[h + 8]); } });
     let yakin = 0; if (l.length) for (const [gz, uzak] of seviye) { d.ekle(kabalastir(l, gz, kap, yp.x, yp.y, yp.z), yakin, uzak); yakin = uzak; } d.hucre(x0, y0, z0, x1, y1, z1); yp.uzakNo = d.bas.length - 2; yp.isik = null; const led = []; yp.g.traverse(o => { if (o.material?.name === 'hafif-led') led.push(o); }); for (const o of led) yp.g.parent?.add(o);   // LED çizgileri kaba hâlin üstünde de yanar
   }
-  const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(kap.p), 3)); q.setAttribute('normal', new THREE.BufferAttribute(Int8Array.from(kap.n), 4, true)); q.setAttribute('color', new THREE.BufferAttribute(Uint8Array.from(kap.c), 4, true)); q.setIndex(new THREE.BufferAttribute(d.dizin(), 1)); q.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6); const o = new HucreAg(q, sadeMalzeme(), d.veri); o.name = 'uzak-simgeler'; return o;
+  const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(kap.p), 3)); q.setAttribute('normal', new THREE.BufferAttribute(Int8Array.from(kap.n), 4, true)); q.setAttribute('color', new THREE.BufferAttribute(Uint8Array.from(kap.c), 4, true)); q.setIndex(new THREE.BufferAttribute(d.dizin(), 1)); q.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6); const o = new HucreAg(q, Object.assign(sadeMalzeme(), { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), d.veri); o.name = 'uzak-simgeler'; return o;
 }
 /** Yapının ağır malzemeleri aynı dokuyu kullanan hafif eşleriyle değişir (yalnız bu yapılarda; paylaşılan malzemenin kendisi bozulmaz) */
 export function malzemeHafiflet(kok, es = new Map()) { kok.traverse(o => { if (!o.isMesh || !o.geometry.attributes.color || o.geometry.attributes.color.itemSize !== 4) return; const deg = m => { if (!m.isMeshStandardMaterial) return m; let y = es.get(m); if (!y) es.set(m, y = dokuluMalzeme(m)); return y; }; o.material = Array.isArray(o.material) ? o.material.map(deg) : deg(o.material); }); return es; }

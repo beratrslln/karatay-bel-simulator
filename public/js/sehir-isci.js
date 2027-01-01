@@ -9,7 +9,7 @@ import earcut from './earcut.js';
 import { kumele, kaydir, koseDiz, KS, HS } from './kume.js';
 import { KAT, AKSLAR, ATLAS, AKS, KATY, DY } from './cephe-katman.js';
 const B = 50;                                    // 1 m = 50 birim
-let D, Y, CAMI, YOL, RAY, AGAC, haric, camiParca, kareler, yolYok = [];
+let D, Y, CAMI, YOL, RAY, AGAC, haric, camiParca, kareler, simgeKare, yolYok = [];
 // Duvar boyaları; sık görülen renk listede birden çok kez geçer
 const CEPHE = [[242, 239, 231], [240, 236, 226], [238, 230, 212], [236, 228, 208], [240, 233, 218], [231, 219, 196], [228, 214, 188], [224, 217, 206], [226, 221, 213], [230, 228, 224], [216, 214, 210], [204, 202, 198], [236, 211, 184], [234, 204, 176], [230, 194, 170], [222, 184, 160], [238, 220, 168], [236, 208, 142], [206, 214, 192], [205, 214, 220], [218, 190, 158], [206, 172, 146], [246, 244, 240], [240, 234, 224]];
 const KIREMIT = [[232, 156, 120], [226, 148, 112], [238, 168, 130], [214, 146, 118], [236, 160, 116], [204, 134, 108], [228, 140, 104], [198, 142, 122], [240, 172, 128], [220, 158, 134]];
@@ -67,12 +67,12 @@ function duzYuz(g, n, y, m, alt = false, ao = 1) {
 // ---------- komşuluk: bitişik nizamda ortak duvar pencere taşımaz ----------
 const KARE = 48, kareNo = (x, z) => Math.floor(x / KARE) * 4096 + Math.floor(z / KARE);
 function komsulukKur() {
-  kareler = new Map(); const N = D.yuk.length;
-  for (let i = 0; i < N; i++) { if (haric.has(D.meta.kimlik[i])) continue; const x = D.kutu[i * 5] / 10 + D.mer[i * 2] / 10, z = D.kutu[i * 5 + 1] / 10 + D.mer[i * 2 + 1] / 10, R = Math.hypot(D.kutu[i * 5 + 2], D.kutu[i * 5 + 3]) / 20; for (let a = Math.floor((x - R) / KARE); a <= Math.floor((x + R) / KARE); a++) for (let b = Math.floor((z - R) / KARE); b <= Math.floor((z + R) / KARE); b++) { const k = a * 4096 + b; let l = kareler.get(k); if (!l) kareler.set(k, l = []); l.push(i); } }
+  kareler = new Map(); simgeKare = new Map(); const N = D.yuk.length;   // simgeKare: yerine simge yapı konan binalar. Bitişiğindeki tente ve balkon onların içine girmesin
+  for (let i = 0; i < N; i++) { const kareler_ = haric.has(D.meta.kimlik[i]) ? simgeKare : kareler, x = D.kutu[i * 5] / 10 + D.mer[i * 2] / 10, z = D.kutu[i * 5 + 1] / 10 + D.mer[i * 2 + 1] / 10, R = Math.hypot(D.kutu[i * 5 + 2], D.kutu[i * 5 + 3]) / 20; for (let a = Math.floor((x - R) / KARE); a <= Math.floor((x + R) / KARE); a++) for (let b = Math.floor((z - R) / KARE); b <= Math.floor((z + R) / KARE); b++) { const k = a * 4096 + b; let l = kareler_.get(k); if (!l) kareler_.set(k, l = []); l.push(i); } }
 }
 /** (x,z) noktasını kaplayan başka binanın yüksekliği, yoksa 0 */
-function dolu(x, z, ben) {
-  const l = kareler.get(kareNo(x, z)); if (!l) return 0; let h = 0; const { kos, mer, bas, yuk } = D;
+function dolu(x, z, ben, K = kareler) {
+  const l = K.get(kareNo(x, z)); if (!l) return 0; let h = 0; const { kos, mer, bas, yuk } = D;
   for (const j of l) { if (j === ben || yuk[j] / 10 <= h) continue; const X = x * 10 - mer[j * 2], Z = z * 10 - mer[j * 2 + 1]; let ic = false; for (let i = bas[j], k = bas[j + 1] - 1; i < bas[j + 1]; k = i++) { const z1 = kos[i * 2 + 1], z2 = kos[k * 2 + 1]; if ((z1 > Z) !== (z2 > Z) && X < (kos[k * 2] - kos[i * 2]) * (Z - z1) / (z2 - z1) + kos[i * 2]) ic = !ic; } if (ic) h = yuk[j] / 10; }
   return h;
 }
@@ -99,7 +99,7 @@ function duvarlar(i, P, n, gx, gz) {
   const bak = P.tur !== 5;
   for (const d of l) {
     if (d.L < 0.05) { d.tip = 0; continue; } const { p, q, nn } = d, nokta = (t, o) => dolu(p[0] + (q[0] - p[0]) * t + nn[0] * o + gx, p[1] + (q[1] - p[1]) * t + nn[2] * o + gz, i);
-    if (bak) { const a = nokta(0.5, 0.7), b = nokta(d.L > 4 ? 0.2 : 0.4, 0.7), c = nokta(d.L > 4 ? 0.8 : 0.6, 0.7), say = (a > 0) + (b > 0) + (c > 0); if (say === 3 && Math.min(a, b, c) > P.h + 0.4) { d.tip = 0; continue; } if (say >= 2) { d.tip = 1; d.dar = true; continue; } if (say) d.bos = false; const e = nokta(0.5, 2.3), f = nokta(0.5, 5.5); if (e) d.bos = false; d.dar = !!(e || f); }
+    if (bak) { const a = nokta(0.5, 0.7), b = nokta(d.L > 4 ? 0.2 : 0.4, 0.7), c = nokta(d.L > 4 ? 0.8 : 0.6, 0.7), say = (a > 0) + (b > 0) + (c > 0); if (say === 3 && Math.min(a, b, c) > P.h + 0.4) { d.tip = 0; continue; } if (say >= 2) { d.tip = 1; d.dar = true; continue; } if (say) d.bos = false; const e = nokta(0.5, 2.3), f = nokta(0.5, 5.5); if (e) d.bos = false; d.dar = !!(e || f); if (d.bos && simgeKare.size && [0.2, 0.5, 0.8].some(t => [0.7, 1.6].some(o => dolu(p[0] + (q[0] - p[0]) * t + nn[0] * o + gx, p[1] + (q[1] - p[1]) * t + nn[2] * o + gz, i, simgeKare)))) d.bos = false; }
     if (d.L < 2.2) d.tip = 1; else en = Math.max(en, d.L);
   }
   l.forEach((d, k) => { if (d.tip === 3 && P.apt && !(d.L >= 6 && (d.L > en * 0.6 || kr(P.s, 60 + k) < 0.3))) d.tip = 2; }); return l;

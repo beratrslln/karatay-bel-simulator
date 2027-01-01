@@ -104,12 +104,12 @@ export class SehirSes {
   // ---- her kare
   /** Kulak ve yakındaki araçlar her karede yerine konur: hızlı geçişte ve başını çevirince basamak duyulmaz */
   _izle(kam) { const D = this.dis; if (!kam?.position) return; D.position.copy(kam.position); if (kam.quaternion) D.quaternion.copy(kam.quaternion); D.updateMatrixWorld(); for (const L of [this.arac, this.tram]) for (const s of L) if (s.a && s.uz < 45) { s.p.position.set(s.a.x + s.ex, s.p.position.y, s.a.z + s.ez); s.p.updateMatrixWorld(); } }
-  /** d: { kam, yer (kameranın yerden yüksekliği), durum, binek, yaya, saat (0-24), hava, gunduz (0..1), dur } */
+  /** d: { kam, yer (kameranın yerden yüksekliği), durum, binek, yaya, saat (0-24), hava, gunduz (0..1), dur, ic (halı serili bir yapının içinde) } */
   guncelle(dt, d) {
     const S = this.o.ses, k = S?.k; if (!k || k.state !== 'running' || S.acik === false) return; this.bir += dt; if (this.hazir) this._izle(d.kam); if (this.bir < ADIM) return; const h = this.bir; this.bir = 0; if (!this.hazir) { this.kurulus ||= this._kur(k); if (!this.kurulus.next().done) return; this.hazir = true; } this.t = k.currentTime; this.kare++;
     const q = this.kul, p = d.kam?.position, u = d.kam?.quaternion; if (!p) return; const zipla = hypot(p.x - q.x, p.y - q.y, p.z - q.z) > 60; q.x = p.x; q.y = p.y; q.z = p.z; if (u) { q.sx = 1 - 2 * (u.y * u.y + u.z * u.z); q.sy = 2 * (u.x * u.y + u.w * u.z); q.sz = 2 * (u.x * u.z - u.w * u.y); q.fx = -2 * (u.x * u.z + u.w * u.y); q.fz = -(1 - 2 * (u.x * u.x + u.y * u.y)); }
     const yer = max(0, d.yer ?? 2); this.zeminY = q.y - yer; const saat = d.saat ?? 12, gunduz = d.gunduz ?? 1, ucus = d.durum === 'ucus' || d.durum === 'menu' || d.durum === 'sonuc', dur = !!d.dur || d.durum === 'dur' || d.durum === 'yukle';
-    const b = this._binek(d.binek, h), jet = ucus ? 1 / (1 + 7 * (S.jetGuc || 0)) * (1 - yum(25, 170, yer)) * (S.jetIc ? 0.45 : 1) : 1; this.cikisP.koy(dur ? 0 : this.kat ?? 1, this.t, dur ? 0.03 : 0.25); this.cevreP.koy(this.acik ? b.gec * jet : 0, this.t, 0.12); const boguk = min(b.f, 17000 / (1 + yer / 45), S.jetIc && ucus ? 900 : 2e4); this.perdeP.koy(max(180, boguk), this.t, 0.1); this.yer = yer;
+    const b = this._binek(d.binek, h), jet = ucus ? 1 / (1 + 7 * (S.jetGuc || 0)) * (1 - yum(25, 170, yer)) * (S.jetIc ? 0.45 : 1) : 1; this.cikisP.koy(dur ? 0 : this.kat ?? 1, this.t, dur ? 0.03 : 0.25); this.halida = !!d.ic; this.cevreP.koy(this.acik ? b.gec * jet * (d.ic ? 0.22 : 1) : 0, this.t, d.ic ? 0.35 : 0.12); const boguk = min(b.f, d.ic ? 620 : 2e4, 17000 / (1 + yer / 45), S.jetIc && ucus ? 900 : 2e4); this.perdeP.koy(max(180, boguk), this.t, 0.1); this.yer = yer;
     const duyar = this.acik && jet > 0.001 && !dur; this.duyar = duyar; if ((duyar || d.binek) && !this.basladi) { this.basladi = true; for (const ad of ONCE) this._iste(ad); }
     this._trafik(h, duyar, zipla, d.binek); this._tramlar(h, duyar, zipla, d.binek); if (this.kare % 2) this._yataklar(saat, gunduz, duyar, d); else if (duyar) { this._cevreBak(); this._perdeBak(); } if (this.t > this.agacT) { this.agacT = this.t + 1.1; if (duyar) this._agacBak(); } if (duyar) this._olaylar(h, saat, gunduz, d); this._ezan(saat, duyar && d.durum !== 'menu', d.akis);
   }
@@ -184,7 +184,7 @@ export class SehirSes {
   /** Kaydı o an yolda olan kapı, marş, korna sesi 0,9 sn içinde inerse yine çalınır */
   _gecikenler() { for (const [ad, [guc, son]] of [...this.geciken]) { if (this.k.currentTime > son) this.geciken.delete(ad); else if (this.cal(ad, guc)) this.geciken.delete(ad); } }
   /** Kendi adımın (ses.js çağırır); kayıt inene kadar sessizdir */
-  adim(kos, sert) { if (!this.hazir) return true; this.t = this.k.currentTime; this._icTek(sert && !this.cimde ? 'adim-tas' : 'adim-cim', (kos ? 0.62 : 0.36) * (0.85 + Math.random() * 0.3), { hiz: (kos ? 1.06 : 1) * (0.94 + Math.random() * 0.12), f: 11000 }); return true; }
+  adim(kos, sert) { if (!this.hazir) return true; this.t = this.k.currentTime; if (this.halida) { this._icTek('adim-cim', 0.13 * (0.85 + Math.random() * 0.3), { hiz: 0.8 + Math.random() * 0.08, f: 1300 }); return true; } this._icTek(sert && !this.cimde ? 'adim-tas' : 'adim-cim', (kos ? 0.62 : 0.36) * (0.85 + Math.random() * 0.3), { hiz: (kos ? 1.06 : 1) * (0.94 + Math.random() * 0.12), f: 11000 }); return true; }
 
   // ---- ezan: yalnız kayıt varsa. Tek okuyuş bütün minarelerden, her birinden uzaklığı kadar geç gelir
   _ezan(saat, duyar, akis = false) {

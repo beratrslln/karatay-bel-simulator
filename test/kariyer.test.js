@@ -1,6 +1,6 @@
 // Online kariyer: profil, para, görev denetimi, belge, taksi, kurtarma kodu; HTTP ucu ve odadaki kartlar
 import test from 'node:test'; import assert from 'node:assert/strict'; import { mkdtempSync, readFileSync, rmSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
-import { Kariyer, yerOku } from '../kariyer.mjs'; import { sunucuKur } from '../sunucu.mjs'; import { MESLEK, BELGE, KIYAFET, engel, gorunumDuzelt, lira, seviye, seviyeXp, ucret, urunFiyat } from '../public/js/kariyer-kural.js'; import { FIRIN } from '../public/js/mekan-kural.js'; import { SURUM, durumYaz } from '../public/js/oda-paket.js';
+import { Kariyer, yerOku } from '../kariyer.mjs'; import { sunucuKur } from '../sunucu.mjs'; import { MESLEK, BELGE, KIYAFET, engel, gorunumDuzelt, lira, seviye, seviyeXp, ucret, urunFiyat } from '../public/js/kariyer-kural.js'; import { enAzMs } from '../public/js/is-kural.js'; import { FIRIN } from '../public/js/mekan-kural.js'; import { SURUM, durumYaz } from '../public/js/oda-paket.js';
 const G = { cins: 'kadin', kiyafet: 'kotCeketli', renk: 1, ten: 0, sac: 1 }, yerler = yerOku(), red = (f, kod) => assert.throws(f, h => h.kod === kod, kod);
 function kur(ek = {}) {
   let an = 1e12; const K = new Kariyer({ yerler, simdi: () => an, ...ek }), y = { x: 571, z: 144, araba: false, hiz: 0 };
@@ -8,7 +8,7 @@ function kur(ek = {}) {
   return { K, kisi, gec: s => { an += s * 1000; }, zengin: (k, para, xp) => K.db.prepare('UPDATE profil SET para = ?, xp = ? WHERE id = ?').run(para, xp, k.p.id) };
 }
 /** Görevi başından sonuna yapar; hiz: m/sn */
-function yap(s, k, hiz = 5) { let g = k.is('isAl').profil.gorev, y; for (let i = 0; i < g.adim.length; i++) { const a = g.adim[i], d = Math.hypot(a.x - k.yer.x, a.z - k.yer.z); s.gec(d / hiz + 1); Object.assign(k.yer, { x: a.x, z: a.z }); y = k.is('adim', { no: g.no, asama: i }); } return { g, y }; }
+function yap(s, k, hiz = 5) { let g = k.is('isAl').profil.gorev, y; for (let i = 0; i < g.adim.length; i++) { const a = g.adim[i], d = Math.hypot(a.x - k.yer.x, a.z - k.yer.z); s.gec(d / hiz + 1 + enAzMs(a.tur) / 1000); Object.assign(k.yer, { x: a.x, z: a.z }); y = k.is('adim', { no: g.no, asama: i }); } return { g, y }; }
 
 test('seviye, ücret ve görünüş kuralları', () => {
   assert.deepEqual([0, 69, 70, 209, 210, 1050, 7350].map(seviye), [1, 1, 2, 2, 3, 6, 15]); assert.equal(seviyeXp(3), 210); assert.equal(lira(1234567), '1.234.567 TL');

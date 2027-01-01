@@ -9,7 +9,7 @@ export function bosluk(yaya, x0, y0, z0, dx, dy, dz, uz) {
   const n = Math.ceil(uz / 0.15); for (let k = 1; k <= n; k++) { const t = k / n * uz, x = x0 + dx * t, y = y0 + dy * t, z = z0 + dz * t; if (y < yaya.zemin(x, z) + 0.2) return Math.max(0.35, t - 0.15); if (dolu(yaya, x, y, z)) return Math.max(0.3, t - 0.24); } return uz;
 }
 function dolu(Y, x, y, z) {
-  if (Y.tabanlar?.it(x, z, 0.2)) return true; const kutu = k => { if (y > k.h + 0.1 || y < k.y0 - 0.1) return false; const dx = x - k.x, dz = z - k.z; return Math.abs(dx * k.cs - dz * k.sn) < k.a + 0.18 && Math.abs(dx * k.sn + dz * k.cs) < k.b + 0.18; }; for (const k of Y.kutular(x, z)) if (kutu(k)) return true; for (const k of Y.ucaklar) if (kutu(k)) return true; return !!Y.ucak && kutu(Y.ucak);
+  if (Y.tabanlar?.it(x, z, 0.2)) return true; const kutu = k => { if (y > k.h + 0.1 || y < k.y0 - 0.1) return false; const dx = x - k.x, dz = z - k.z; return Math.abs(dx * k.cs - dz * k.sn) < k.a + 0.18 && Math.abs(dx * k.sn + dz * k.cs) < k.b + 0.18; }; for (const k of Y.kutular(x, z)) if (kutu(k)) return true; for (const k of Y.ucaklar) if (kutu(k)) return true; for (const k of Y.perdeler || []) /* yürüyeni durdurmaz, kamerayı durdurur: açık cami kapısının kanadı (ic-mekan.js) */ if (kutu(k)) return true; return !!Y.ucak && kutu(Y.ucak);
 }
 
 export class Arkadan {

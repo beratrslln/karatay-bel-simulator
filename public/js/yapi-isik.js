@@ -1,7 +1,7 @@
 // Simge yapıların gece aydınlatması: her yapının çevresindeki projektör ve lambaların ışığı küçük bir üç boyutlu haritaya bir kez yazılır, yüzey geceleyin haritayı okur.
 // Böylece ışık kaynağından yayılır, uzaklaştıkça söner ve kaynağa bakmayan yüz karanlık kalır; piksel başına yalnız bir doku okunur.
 import * as THREE from 'three'; import { HS } from './kume.js';
-const SIRA = 4, ENCOK = 4, YUVA = 512;   // haritada yan yana ve üst üste yuva sayısı; sıkıştırılan en büyük ışık; çizelgedeki yer sayısı
+const SIRA = 4, ENCOK = 4, YUVA = 1021;   // haritada yan yana ve üst üste yuva sayısı; sıkıştırılan en büyük ışık; çizelgedeki yer sayısı: asal ve bol, yüzden çok yapıda da çakışmasız çarpan bulunur
 /** Birleşik ağlardaki (yapi-ag.js) yapıların yeri: [x, y, z (ağın ortak noktasından, m), gece ışığı çizelgesindeki sırası ya da -1]. 0. satır boştur */
 export const TABLO_YER = 128;
 /** three.js malzeme kurarken değerleri kopyalar; bunlar ortaktır, kopyası kendisidir */
@@ -18,7 +18,7 @@ export const TABLO_DUNYA = `\n#if ${TABLO_VAR}\n  worldPosition.xyz += yapiT.xyz
 export const TABLO_KOSE = `\n#if ${TABLO_VAR}\n  vec4 yapiT = vec4( 0.0, 0.0, 0.0, -2.0 ); { int yn = int( ( 1.0 - color.a ) * 65535.0 + 0.5 ); if ( yn > 0 ) yapiT = texelFetch( yapiTablo, ivec2( yn, 0 ), 0 ); } mvPosition.xyz += yapiT.xyz;\n#endif\n`;
 /** Köşe: yapının haritadaki yeri, yapının dünyadaki yerinden bulunur (malzeme paylaşıldığı için ağ başına değer verilemez) */
 export const YAPI_KOSE_BAS = 'varying vec3 vYapi; flat varying vec4 vYuva; uniform highp sampler2D yapiYer; uniform vec2 yapiKar; uniform float evren[8];';
-export const YAPI_KOSE = p => `vYuva = vec4(-1.0); vYapi = vec3(0.0); if (evren[3] > 0.004) { vec2 yo = floor(modelMatrix[3].xz + 0.5); int yi = int(mod(yo.x * yapiKar.x + yo.y * yapiKar.y, ${YUVA}.0)); bool yt = false;
+export const YAPI_KOSE = p => `vYuva = vec4(-1.0); vYapi = vec3(0.0); if (evren[3] > 0.004) { vec2 yo = floor(modelMatrix[3].xz + 0.5); int yi = (int(yo.x) * int(yapiKar.x) + int(yo.y) * int(yapiKar.y)) % ${YUVA}; if (yi < 0) yi += ${YUVA}; bool yt = false;
 #if ${TABLO_VAR}
   if (yapiT.w > -1.5) { yt = true; yi = int(floor(yapiT.w + 0.5)); }
 #endif

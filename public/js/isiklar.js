@@ -16,8 +16,8 @@ const R = new THREE.Color();
 export function isikEkle(d, x, y, z, renk, boy = 3, gun = 0, guc = 1) { R.set(renk); d.push(x, y, z, R.r * guc, R.g * guc, R.b * guc, boy, gun); }
 
 /** Ana yollara 42 m arayla, iki yana sırayla sokak lambası */
-export function sokakLambalari(cizgiler, yukseklik, d) {
+export function sokakLambalari(cizgiler, yukseklik, d, yok = []) { const bos = (x, z) => yok.some(([a, b, c, e, r]) => { const X = c - a, Z = e - b, t = Math.max(0, Math.min(1, ((x - a) * X + (z - b) * Z) / (X * X + Z * Z || 1))); return Math.hypot(a + X * t - x, b + Z * t - z) < r; });
   for (const c of cizgiler) { if (c.s > 3 || c.uzak && !c.kol) continue; const n = c.n, ara = c.s <= 1 ? 40 : 46; let kal = ara * 0.5, yan = 1; const b = c.gen / 2 + 0.6;
-    for (let i = 3; i < n.length; i += 3) { const ax = n[i - 3], az = n[i - 1], dx = n[i] - ax, dz = n[i + 2] - az, L = Math.hypot(dx, dz); if (L < 0.5) continue; while (kal < L) { const t = kal / L, x = ax + dx * t - dz / L * b * yan, z = az + dz * t + dx / L * b * yan; isikEkle(d, x, yukseklik(x, z) + 8.5, z, c.s <= 1 ? '#ffd7a0' : '#ffc98a', 5.2, 0, c.s <= 1 ? 1.15 : 0.9); yan = -yan; kal += ara; } kal -= L; }
+    for (let i = 3; i < n.length; i += 3) { const ax = n[i - 3], az = n[i - 1], dx = n[i] - ax, dz = n[i + 2] - az, L = Math.hypot(dx, dz); if (L < 0.5) continue; while (kal < L) { const t = kal / L, x = ax + dx * t - dz / L * b * yan, z = az + dz * t + dx / L * b * yan; if (!bos(x, z)) isikEkle(d, x, yukseklik(x, z) + 8.5, z, c.s <= 1 ? '#ffd7a0' : '#ffc98a', 5.2, 0, c.s <= 1 ? 1.15 : 0.9); yan = -yan; kal += ara; } kal -= L; }
   }
 }

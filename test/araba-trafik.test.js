@@ -24,3 +24,26 @@ test('görevin iş aracı yolda dururken kimse içinden geçmez; ansızın belir
     for (let i = 0; i < 30 * 20; i++) { t.guncelle(kam, 1 / 30); kare++; for (const q of t.a) if (q.o && Math.abs(q.x - o.x) < 14 && Math.abs(q.z - o.z) < 14 && iciceMi(q, BOY[q.b], EN[q.b], o)) girdi++; } assert.equal(o.v, 0); }
   assert.equal(dene, 5); assert.equal(ust, 0, 'üstünde kalan'); assert.ok(girdi < kare * 0.004, 'içinden geçen kare ' + girdi + '/' + kare);
 });
+
+test('yapının PARK_YOK alanında kenara araba konmaz, başka yerlerdeki dizilim değişmez', async () => {
+  const { PARK_YOK } = await import('../public/js/yapilar/sugiris.js'), yakin = (p, [a, b, c, d, r]) => { const u = c - a, v = d - b, k = Math.max(0, Math.min(1, ((p.x - a) * u + (p.z - b) * v) / (u * u + v * v))); return Math.hypot(p.x - a - u * k, p.z - b - v * k) < r; };
+  const kur2 = parkYok => new Trafik({ cizgiler, tramlar: [] }, () => 0, { sayi: 40, park: 400, ince: false, parkYok }), A = kur2([]), B = kur2(PARK_YOK), al = (t, x, z) => { t._parkKur({ x, z }); return t.parkli.slice(0, t.parkSay).map(p => ({ no: p.no, x: p.x, z: p.z })); };
+  const a = al(A, 1236, -16034), b = al(B, 1236, -16034), no = new Set(b.map(p => p.no)), kalkan = a.filter(p => !no.has(p.no));
+  assert.ok(kalkan.length > 5, 'kalkan ' + kalkan.length); assert.ok(kalkan.every(p => PARK_YOK.some(k => yakin(p, k)))); assert.ok(b.every(p => !PARK_YOK.some(k => yakin(p, k)))); assert.deepEqual(al(A, 40, 60), al(B, 40, 60));
+});
+
+test('yapının otoparkındaki arabalar verdiği yerde durur ve yakındayken çizilir', async () => {
+  const { kur: yap } = await import('../public/js/yapilar/sukultur.js'), L = yap().userData.parkArac; assert.ok(L.length > 60, 'araba ' + L.length); for (const p of L) { assert.ok([p.x, p.y, p.z, p.aci, p.egim].every(Number.isFinite)); assert.ok(p.b >= 0 && p.b < 3 && Math.abs(p.egim) < 0.2); }
+  const X = 5000, Z = 5000, t = new Trafik({ cizgiler: [], tramlar: [] }, () => 0, { sayi: 1, park: 0, ince: false, parkSabit: L.map(p => ({ ...p, x: p.x + X, z: p.z + Z })) }), k = { x: X, y: 20, z: Z }, yaz = []; t.ag.yaz = p => yaz.push(p);
+  t.guncelle(k, 1 / 30); assert.equal(yaz.length, 60, 'hafif düzeyde en çok 60'); const uz = p => Math.hypot(p.x - X, p.z - Z), en = Math.max(...yaz.map(uz)); assert.ok(t.sabit.filter(p => !yaz.includes(p)).every(p => uz(p) >= en - 1e-6), 'en yakınlar seçilir'); const a = yaz.map(p => [p.x, p.z]); yaz.length = 0; for (let i = 0; i < 30; i++) t.guncelle(k, 1 / 30); assert.deepEqual(yaz.slice(0, 60).map(p => [p.x, p.z]), a);
+  yaz.length = 0; t.guncelle({ x: X + 3000, y: 20, z: Z }, 1 / 30); assert.equal(yaz.length, 0);
+});
+test('başka oyuncunun otobüsü kenara yanaşınca altında kalan park arabası kalkar (_altBos), yanındaki ve arabanınki kalır', () => {
+  const t = kur(); t.guncelle(kam, 1 / 30); const p = { ...t.parkli[4] }, yan = { ...p, x: p.x + Math.cos(p.aci) * 3.2, z: p.z - Math.sin(p.aci) * 3.2 }, don = o => { t.oteki = [{ no: 2, x: o.x, y: 0, z: o.z, aci: o.aci, L: o.L, W: 1.25, H: 3, v: 0, vx: 0, vz: 0 }]; for (let i = 0; i < 20; i++) t.guncelle(kam, 1 / 30); return t.alinan.has(p.no); };
+  assert.equal(don({ ...yan, L: 12 }), false, 'yan şeritten geçen'); assert.equal(don({ ...p, L: 4.5 }), false, 'otomobil'); assert.equal(don({ ...p, L: 12 }), true); t.oteki = [];
+});
+test('arkasında çalışılan iş aracına (ard) gelen araç, sedyeye ve konteynere yer bırakıp durur', () => {
+  const t = kur(); for (let i = 0; i < 300; i++) t.guncelle(kam, 1 / 30); const L = t.a.filter(a => a.o && !a.gec && a.v > 5 && a.b < 3 && a.o.boy > 120 && (a.yon > 0 ? a.o.boy - a.s : a.s) > 80 && Math.hypot(a.x - kam.x, a.z - kam.z) < 260).slice(0, 6); let duran = 0; assert.ok(L.length > 2);
+  for (const a of L) { if (!a.o || a.gec || (a.yon > 0 ? a.o.boy - a.s : a.s) < 60) continue; const yol = a.o, c = t._iz(a, 45, {}), o = { ...engelYap(c.x, c.z, Math.atan2(c.dx ?? a.dx, c.dz ?? a.dz), c.y), ard: 5 }; t.surulen = [o]; for (let i = 0; i < 30 * 12; i++) { t.guncelle(kam, 1 / 30); if (a.o !== yol || a.gec) break; if (a.v < 0.05 && Math.hypot(a.x - o.x, a.z - o.z) < 25) { const bos = Math.hypot(a.x - o.x, a.z - o.z) - BOY[a.b] / 2 - o.L / 2; assert.ok(bos > 4.6, 'boşluk ' + bos.toFixed(1)); duran++; break; } } }
+  assert.ok(duran > 0, 'arkada duran araç yok');
+});

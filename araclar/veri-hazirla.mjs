@@ -125,7 +125,7 @@ B.sort((p, q) => p.pj - q.pj || p.pi - q.pi);
   const d = paketle({ PARCA, ...SINIR, parcalar, kimlik }, { mer, bas, yuk, tur, cati, tohum, kos, kutu, kaynak });
   writeFileSync(U('public/veri/bina.bin'), d); console.log('bina', N, 'parça', parcalar.length, (d.length / 1e6).toFixed(2) + ' MB', 'kat tahmini', tahmin, 'cami', camiler.length, 'dolgu evi', dolgu, 'türü etiketten', JSON.stringify(sayim));
 }
-writeFileSync(U('public/veri/cami.json'), JSON.stringify(camiler));
+writeFileSync(U('public/veri/cami.json'), JSON.stringify(camiler).replaceAll('İsmail Hakkı Konyalı', 'İbrahim Hakkı Konyalı'));   // haritadaki ad yanlış, levhada İbrahim yazıyor
 
 // ---------- yollar, raylar, pistler ----------
 const ul = oku('ulasim.json'), kentte = new Set(ul.map(e => e.id)); if (existsSync(U('ham/osm/anayol.json'))) for (const e of oku('anayol.json')) if (!kentte.has(e.id)) ul.push(e);   // şehir dışı ana yollar

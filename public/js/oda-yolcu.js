@@ -8,7 +8,7 @@ const KAMAD = { takip: 'Arkadan', koltuk: 'Koltuktan', kanat: 'Kanattan' }, ARAB
 export const aracOf = o => !o ? null : o.yaya ? o.yaya.binek?.tur === 'araba' ? 'araba' : null : o.jet ? 'ucak' : null;
 const biciminde = o => o.yaya.binek.b === 1 ? 1 : 0;
 /** Yolcu koltuğu sayısı */
-export const koltukSay = o => aracOf(o) === 'araba' ? ARABA_KOLTUK[biciminde(o)] : aracOf(o) === 'ucak' ? UCAK_KOLTUK[o.jet.ucak] || 1 : 0;
+export const koltukSay = o => aracOf(o) === 'araba' ? o.yaya.binek.b > 1 ? 0 : ARABA_KOLTUK[biciminde(o)] : aracOf(o) === 'ucak' ? UCAK_KOLTUK[o.jet.ucak] || 1 : 0;
 export const yolcusu = (p, no) => p.yaya?.binek?.tur === 'yolcu' && p.yaya.binek.no === no;
 /** Boş koltuk (1…): istenen boşsa o, değilse en küçüğü; yer yoksa 0. Aynı koltuğa iki kişi oturduysa numarası küçük olan kalır */
 export function bosKoltuk(liste, o, ben, istek = 0) {
@@ -18,7 +18,7 @@ const jetHizi = j => Math.hypot(j.hx, j.hy, j.hz);
 /** Yürüyenin yanında duran, yolcu alacak araç: { o, arac, uzak } ya da null */
 export function yakinArac(liste, y) {
   let en = null; for (const o of liste) {
-    const a = aracOf(o); if (!a || o.bekliyor) continue; let u;
+    const a = aracOf(o); if (!a || o.bekliyor || !koltukSay(o)) continue; let u;   // iş aracına yolcu binmez
     if (a === 'araba') { const q = o.yaya, b = OLCU[biciminde(o) ? 'spor' : 'prius']; if (Math.abs(q.binek.hiz) > 1.4 || Math.abs(q.y - y.y) > 1.8) continue; const s = Math.sin(q.bas), c = -Math.cos(q.bas), dx = y.x - q.x, dz = y.z - q.z; u = Math.hypot(Math.max(0, Math.abs(dx * s + dz * c) - b.boy / 2), Math.max(0, Math.abs(dx * c - dz * s) - b.en / 2)); if (u > ERIM) continue; }
     else { const j = o.jet; if (!j.yerde || j.kaza || jetHizi(j) > 1.5) continue; u = Math.max(0, Math.hypot(y.x - j.x, y.z - j.z) - (UCAK[j.ucak] || UCAK[0]).pay); if (u > UCAK_ERIM || Math.abs(j.y - y.y) > 6) continue; }
     if (!en || u < en.uzak) en = { o, arac: a, uzak: u };

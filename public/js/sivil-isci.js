@@ -1,7 +1,7 @@
 // Sivillerin dosyasını (sivil.bin) ayrı iş parçacığında açar: ağ, hareket dizeyleri ve dokular. Dokular burada BC7'ye sıkıştırılır ve tarayıcıda saklanır; ikinci açılışta doğrudan okunur.
 // Dosyanın düzeni üretimdedir (paket.mjs): bölümler farkla yazılmış, bayt düzlemlerine ayrılmış ve sıkıştırılmıştır.
-import { KARE, SURE, durus, iskelet } from './namaz-durus.js'; import { EK_HAREKET } from './halay-durus.js';
-const EKLER = [['namaz', SURE, KARE, durus], ...EK_HAREKET];   // kaydı olmayan, iskeletten hesaplanan hareketler
+import { KARE, SURE, durus, iskelet } from './namaz-durus.js'; import { EK_HAREKET } from './halay-durus.js'; import { FIRIN_HAREKET } from './firin-durus.js'; import { BOSNA_HAREKET } from './bosna-durus.js'; import { IS_HAREKET } from './is-durus.js';
+const EKLER = [['namaz', SURE, KARE, durus], ...EK_HAREKET, ...FIRIN_HAREKET, ...BOSNA_HAREKET, ...IS_HAREKET];   // kaydı olmayan, iskeletten hesaplanan hareketler
 const DEPO = 'konya-sivil';
 const ac = async b => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
 /** Farkla yazılmış 16 bitlik dizi: önce alçak, sonra yüksek baytlar */

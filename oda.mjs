@@ -140,7 +140,7 @@ export function odaKur(sunucu, { yol = '/oda', yayin = 25, sessiz = 15000, sakla
   // ---- kariyer (kariyer.mjs) ---- Oyuncu jetonunu söyler; oda onun yerini ve odadakileri kariyere gösterir. Jeton ötekilere hiç gitmez
   const kartYolla = (b, x) => { const k = x.kariyer && kariyer.kartOku(x.kariyer); if (k) yolla(b, { t: 'kariyer', ne: 'kart', no: x.no, kart: k }); };
   const kariyerBag = (oda, o) => ({
-    yer: () => { const v = o.bag && o.tampon, d = v && durumOku(new DataView(v.buffer, v.byteOffset, v.length)).d, y = d?.yaya; return y ? { x: y.x, z: y.z, araba: y.binek?.tur === 'araba', hiz: Math.abs(y.surat || 0) } : null; },
+    yer: () => { const v = o.bag && o.tampon, d = v && durumOku(new DataView(v.buffer, v.byteOffset, v.length)).d, y = d?.yaya; return y ? { x: y.x, z: y.z, araba: y.binek?.tur === 'araba', b: y.binek?.b || 0, tur: y.binek?.tur || '', hiz: Math.abs(y.surat || 0) } : null; },
     kisiler: () => [...oda.oyuncular.values()].filter(x => x.kariyer).map(x => [x.kariyer, x.no]), yolla: (no, m) => { const x = oda.oyuncular.get(no); if (!x?.bag) return false; yolla(x.bag, { ...m, kim: o.no }); return true; },
     son: () => { const v = oda.ortak && o.tampon, y = v && durumOku(new DataView(v.buffer, v.byteOffset, v.length)).d?.yaya; return y && y.binek?.tur !== 'yolcu' ? { x: y.x, z: y.z, b: y.bas } : null; },   // şehirden ayrılırken durduğu yer: bir dahaki girişte orada başlar
     kart: k => { if (!k) o.kariyer = 0; herkese(oda, { t: 'kariyer', ne: 'kart', no: o.no, kart: k }); }
